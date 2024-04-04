@@ -5,19 +5,18 @@
 class App
 {
 public:
-	App(const char* title, uint32_t width, uint32_t height);
-	virtual ~App();
+	App() = default;
+	virtual ~App() = default;
 
-	virtual void init() = 0;
-	virtual void update(float t, float dt) = 0;
-	virtual void render() = 0;
-	virtual void exit() = 0;
-
-    /* Main application loop */
-	void run();
+	/* Main application loop */
+	bool quit = false;
+	void run_main_loop();
+	
+	void init();
+	virtual void update(float dt_seconds) = 0;
+	void exit();
 
 public:
-	App() = delete;
 	App(const App&) = delete;
 	App(const App&&) = delete;
 	App& operator=(const App&) = delete;

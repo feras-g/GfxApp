@@ -1,18 +1,34 @@
-#include <Engine/Core/App.h>
+#include <Engine/Common.h>
 
-class SampleGfxApp : public App
+class SampleApp : public App
 {
 public:
-	virtual void init() override;
-	virtual void update(float t, float dt) override;
-	virtual void render() override;
-	virtual void exit() override;
+	void init();
+	void update(float dt) final override;
+	void render();
+	void exit();
 };
+
+void SampleApp::init()
+{
+}
+
+void SampleApp::update(float dt)
+{
+}
+
+void SampleApp::render()
+{
+}
+
+void SampleApp::exit()
+{
+}
 
 int main()
 {
-    SampleGfxApp application("SampleGfxApp", 1280u, 720u);
+	SampleApp application;
 	application.init();
-	application.run();
+	application.run_main_loop();
 	application.exit();
 }
