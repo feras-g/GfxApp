@@ -2,32 +2,58 @@ workspace "Engine"
 	configurations { "Debug", "Release" }
 	architecture "x64"
 
-lib_dir = "./Source/Engine/"
+subsystems_source_root = "./Source/Engine/"
+projects_source_root = "./Source/Projects/"
 
-local libs = os.matchdirs(lib_dir .. "*")
-for i, lib in ipairs(libs) do
-    project(lib)
-		kind "StaticLib"
-		language "C++"
-		cppdialect "C++20"
+-- Retrieve folder names for each engine subsystem and project
+os.chdir(subsystems_source_root)
+subsystems = os.matchdirs("*")
+os.chdir(_WORKING_DIR)
 
-		targetdir (_WORKING_DIR .. "/Build/Bin/%{cfg.buildcfg}-%{cfg.architecture}")
-		objdir (_WORKING_DIR .. "./Build/Obj/%{cfg.buildcfg}-%{cfg.architecture}/%{prj.name}/")
+os.chdir(projects_source_root)
+projects = os.matchdirs("*")
+os.chdir(_WORKING_DIR)
 
-		location(lib_dir .. "/%{prj.name}/")
-		files { 
-			"%{prj.location}/**.h", "%{prj.location}/**.hpp", 
-			"%{prj.location}/**.cpp",
-			"%{prj.location}/*.ini",
-		}
+function generate_project(project_kind, project_name, project_location, libraries_to_link)
+	printf("Generating %s : %s", project_kind, project_name)
+		project(project_name)
+			kind(project_kind)
+			language "C++"
+			cppdialect "C++20"
 
-		filter "configurations:Debug"
-			symbols "On"
+			targetdir (_WORKING_DIR .. "/Build/Bin/%{cfg.buildcfg}-%{cfg.architecture}/%{prj.name}/")
+			objdir (_WORKING_DIR .. "./Build/Obj/%{cfg.buildcfg}-%{cfg.architecture}/%{prj.name}/")
 
-		filter "configurations:Release"
-			optimize "On"
+			location(project_location)
+			includedirs("Source/")
+			files { 
+				subsystems_source_root .. "Common.h",
+				"%{prj.location}/**.h", "%{prj.location}/**.hpp", 
+				"%{prj.location}/**.cpp",
+				"%{prj.location}/*.ini",
+			}
 
-	printf("Generating %s", lib)
+			links(libraries_to_link)
+
+			filter "configurations:Debug"
+				symbols "On"
+
+			filter "configurations:Release"
+				optimize "On"
 end
 
+-- Generates a Visual Studio Project for each engine subsystem. Each subsystem is a static library.
 
+for i, name in ipairs(subsystems) do
+	local location = subsystems_source_root .. "/%{prj.name}/"
+	local kind = "StaticLib"
+	generate_project(kind, name, location, {})
+end
+
+-- Generates a Visual Studio Project for each engine project. Each project is a console app.
+
+for i, name in ipairs(projects) do
+	local kind = "ConsoleApp"
+	local location = projects_source_root .. "/%{prj.name}/"
+	generate_project(kind, name, location, subsystems) -- Projects are linked against the subsystems static libraries
+end
