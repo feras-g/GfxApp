@@ -12,8 +12,8 @@ public:
 	bool quit = false;
 	void run_main_loop();
 	
-	void init();
-	virtual void update(float dt_seconds) = 0;
+	void init(const char* appName);
+	virtual void update(float dt) = 0;
 	void exit();
 
 public:
