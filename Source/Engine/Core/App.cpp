@@ -1,11 +1,13 @@
 #include <Engine/Core/App.h>
 #include <Engine/Util/Timer.h>
 #include <Engine/Window/Window.h>
+#include <Engine/Window/Input.h>
 
 void App::run_main_loop()
 {
 	while(!quit)
     {
+        Input::getInstance().handleEvents();
         update(1.0f);
         /* render */
     }
