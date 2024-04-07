@@ -1,12 +1,12 @@
 #include <Engine/Core/BaseSampleApp.h>
-
+#include <Windows.h>
 #include <stdio.h>
 
 class ExampleSceneApp : public BaseSampleApp
 {
 public:
 	void sampleInit() final override;
-	void update(float dt) ;
+	void tick(float dt) ;
 };
 
 void ExampleSceneApp::sampleInit()
@@ -14,9 +14,9 @@ void ExampleSceneApp::sampleInit()
 	printf("Initializing ExampleSceneApp\n");
 }
 
-void ExampleSceneApp::update(float dt)
+void ExampleSceneApp::tick(float dt)
 {
-	BaseSampleApp::update(dt);
+	BaseSampleApp::tick(dt);
 	printf("Updating ExampleSceneApp\n");
 }
 

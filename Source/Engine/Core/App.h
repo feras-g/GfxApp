@@ -13,7 +13,7 @@ public:
 	void run_main_loop();
 	
 	void init(const char* appName);
-	virtual void update(float dt) = 0;
+	virtual void tick(float dt) = 0;
 	void exit();
 
 public:

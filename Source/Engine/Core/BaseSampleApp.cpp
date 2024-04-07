@@ -8,7 +8,7 @@ void BaseSampleApp::init(const char* appName)
 	sampleInit();
 }
 
-void BaseSampleApp::update(float dt)
+void BaseSampleApp::tick(float dt)
 {
 	printf("Updating BaseSampleApp\n");
 }

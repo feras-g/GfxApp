@@ -3,6 +3,7 @@ workspace "Engine"
 	architecture "x64"
 
 subsystems_source_root = "./Source/Engine/"
+thirdparty_source_root = "./ThirdParty/"
 projects_source_root = "./Source/Projects/"
 
 -- Retrieve folder names for each engine subsystem and project
@@ -25,7 +26,11 @@ function generate_project(project_kind, project_name, project_location, librarie
 			objdir (_WORKING_DIR .. "./Build/Obj/%{cfg.buildcfg}-%{cfg.architecture}/%{prj.name}/")
 
 			location(project_location)
-			includedirs("Source/")
+			includedirs{
+				"Source/",
+				-- GLM
+				thirdparty_source_root .. "glm/"
+			}
 			files { 
 				subsystems_source_root .. "Common.h",
 				"%{prj.location}/**.h", "%{prj.location}/**.hpp", 

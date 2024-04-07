@@ -11,6 +11,6 @@ class BaseSampleApp : public App
 {
 public:
 	void init(const char* appName);
-	void update(float dt) override;
+	void tick(float dt) override;
 	virtual void sampleInit() = 0;
 };

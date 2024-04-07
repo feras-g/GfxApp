@@ -2,6 +2,8 @@
 
 #include <Engine/Window/WindowIncludes.h>
 
+#include <windows.h>
+
 struct WindowInfo
 {
 	uint32_t width = 1280;
@@ -23,7 +25,7 @@ public:
 
 		return *p_window;
 	}
-
+	
 	void init(const WindowInfo& info);
 
 	uint32_t getWidth() const
