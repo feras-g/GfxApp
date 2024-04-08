@@ -5,77 +5,61 @@
 #include <Windowsx.h>
 #include <ShellScalingApi.h>
 
-#include <thread>
-
 class Win32Window : public Window
 {
 public:
-	void initWin32(const WindowInfo& info);
+	int initWin32(const WindowInfo& info);
 	void create(const WindowInfo& info);
 	
 private:
+	static LRESULT CALLBACK StaticWndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+	{
+		return static_cast<Win32Event*>(&Event::getInstance())->handleEvents(hwnd, uMsg, wParam, lParam);
+	}
 	HINSTANCE m_hinstance = nullptr;
 	HWND m_hwnd = nullptr;
-	static LRESULT CALLBACK StaticWndProc(
-		HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
-	{
-		// https://devblogs.microsoft.com/oldnewthing/20191014-00/?p=102992
-		Win32Window* self;
-		if (uMsg == WM_NCCREATE) {
-			LPCREATESTRUCT lpcs = reinterpret_cast<LPCREATESTRUCT>(lParam);
-			self = static_cast<Win32Window*>(lpcs->lpCreateParams);
-			self->m_hwnd = hwnd; // save the window handle too!
-			SetWindowLongPtr(hwnd, GWLP_USERDATA,
-				reinterpret_cast<LONG_PTR>(self));
-		}
-		else {
-			self = reinterpret_cast<Win32Window*>(
-				GetWindowLongPtr(hwnd, GWLP_USERDATA));
-		}
-		if (self) {
-			static_cast<Win32Event*>(&Event::getInstance())->handleEvents(hwnd, uMsg, wParam, lParam);
-		}
-		return DefWindowProc(hwnd, uMsg, wParam, lParam);
-	}
 };
 
 void Window::init(const WindowInfo& info)
 {
-	static_cast<Win32Window*>(this)->initWin32(info);
+	if (static_cast<Win32Window*>(this)->initWin32(info) != 0)
+	{
+		printf("Failed to initialize window\n");
+	}
 }
 
-void Win32Window::initWin32(const WindowInfo& info)
+int Win32Window::initWin32(const WindowInfo& info)
 {
-	// https://github.com/microsoft/Windows-classic-samples/tree/main/Samples/Win7Samples/begin/LearnWin32/HelloWorld
- 
-	// Register the window class.
-	const wchar_t CLASS_NAME[] = L"Sample Window Class";
+	// Register class
+	WNDCLASSEXA wcex = {};
+	wcex.cbSize = sizeof(WNDCLASSEXW);
+	wcex.style = CS_HREDRAW | CS_VREDRAW;
+	wcex.lpfnWndProc = StaticWndProc;
+	wcex.hInstance = m_hinstance;
+	wcex.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+	wcex.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
+	wcex.lpszClassName = "$safeprojectname$WindowClass";
 
-	WNDCLASS wc = { };
+	if (!RegisterClassExA(&wcex))
+	{
+		return 1;
+	}
 
-	wc.lpfnWndProc = StaticWndProc;
-	wc.hInstance = m_hinstance;
-	wc.lpszClassName = CLASS_NAME;
+	// Create window
+	RECT rc = { 0, 0, static_cast<LONG>(info.width), static_cast<LONG>(info.height) };
 
-	RegisterClass(&wc);
+	AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);
 
-	// Create the window.
-	m_hwnd = CreateWindowEx(
-		0,                              // Optional window styles.
-		CLASS_NAME,                     // Window class
-		L"Learn to Program Windows",    // Window text
-		WS_OVERLAPPEDWINDOW,            // Window style
+	m_hwnd = CreateWindowExA(0, wcex.lpszClassName, info.title, WS_OVERLAPPEDWINDOW,
+		CW_USEDEFAULT, CW_USEDEFAULT, rc.right - rc.left, rc.bottom - rc.top,
+		nullptr, nullptr, m_hinstance,
+		this);
 
-		// Size and position
-		CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
+	if (!m_hwnd)
+	{
+		return 1;
+	}
 
-		NULL,       // Parent window    
-		NULL,       // Menu
-		m_hinstance,  // Instance handle
-		(LPVOID)this        // Additional application data
-	);
-	
-	static_cast<Win32Event*>(&Event::getInstance())->hwnd = m_hwnd;
-	
 	ShowWindow(m_hwnd, SW_SHOW);
+	GetClientRect(m_hwnd, &rc);
 }

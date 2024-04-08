@@ -9,5 +9,9 @@ class Win32Event : public Event
 public:
 	void pollEvents();
 	LRESULT CALLBACK handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
-	HWND hwnd;
+	
+	void onClose();
+	void onMouseMove(LPARAM lParam);
+private:
+	HWND m_hwnd = nullptr;
 };

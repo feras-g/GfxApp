@@ -7,8 +7,10 @@ void App::run_main_loop()
 {
 	while(!quit)
     {
-        Event::getInstance().poll();
-        tick(1.0f);
+        if (!Event::getInstance().hasEvents(quit))
+        {
+            tick(1.0f);
+        }
         /* render */
     }
 }
