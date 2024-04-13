@@ -12,6 +12,7 @@ public:
 	
 	void onClose();
 	void onMouseMove(LPARAM lParam);
+	void onWindowSizeChanged(LPARAM lParam);
 private:
 	HWND m_hwnd = nullptr;
 };

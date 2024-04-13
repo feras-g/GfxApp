@@ -3,16 +3,30 @@
 #include <stdio.h>
 
 #include <Engine/Window/Window.h>
+#include <Engine/Window/Input.h>
+#include <Engine/Core/App.h>
 
 LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+	static bool s_in_sizemove = false;
+	static bool s_in_resize = false;
+
 	if (m_hwnd == nullptr)
 	{
 		m_hwnd = hwnd;
 	}
 
+	auto app = reinterpret_cast<App*>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
+
 	switch (uMsg)
 	{
+		case WM_CREATE:
+		if (lParam)
+		{
+			auto params = reinterpret_cast<LPCREATESTRUCTW>(lParam);
+			SetWindowLongPtr(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(params->lpCreateParams));
+		}
+		break;
 		case WM_PAINT:
 		{
 			PAINTSTRUCT ps;
@@ -28,6 +42,40 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 		case WM_MOUSEMOVE:
 		{
 			onMouseMove(lParam);
+		}
+		break;
+		case WM_ENTERSIZEMOVE:
+		{
+			s_in_sizemove = true;
+		}
+		break;
+		case WM_EXITSIZEMOVE:
+		{
+			s_in_sizemove = false;
+
+			if (s_in_resize)
+			{
+				RECT rc;
+				GetClientRect(hwnd, &rc);
+				printf("Resized : width = %d, height = %d\n", rc.right - rc.left, rc.bottom - rc.top);
+				s_in_resize = false;
+			}
+		}
+		break;
+		case WM_SIZE:
+		{
+			if (!s_in_sizemove)
+			{
+				// Handle maximize/minimize window
+				RECT rc;
+				GetClientRect(hwnd, &rc);
+				// rc.right - rc.left, rc.bottom - rc.top
+			}
+			else
+			{
+				s_in_resize = true;
+			}
+
 		}
 		break;
 	}
@@ -56,13 +104,14 @@ void Win32Event::onClose()
 
 void Win32Event::onMouseMove(LPARAM lParam)
 {
-	mousePosClient.x = GET_X_LPARAM(lParam);
-	mousePosClient.y = GET_Y_LPARAM(lParam);
+	Input& input = Input::getInstance();
+	input.mousePosClient.x = GET_X_LPARAM(lParam);
+	input.mousePosClient.y = GET_Y_LPARAM(lParam);
 }
 
 bool Event::hasEvents(bool& quit)
 {
-	printf("Poll Events\n");
+	//printf("Poll Events\n");
 	MSG msg = {};
 	if (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
 	{

@@ -23,7 +23,8 @@ void App::init(const char* appName)
     {
         .width = 1920,
         .height = 1080,
-        .title = appName
+        .title = appName,
+        .user_data = this
     };
     Window::getInstance().init(windowInfo);
 }

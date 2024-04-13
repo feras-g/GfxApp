@@ -10,5 +10,5 @@ void BaseSampleApp::init(const char* appName)
 
 void BaseSampleApp::tick(float dt)
 {
-	printf("Updating BaseSampleApp\n");
+	//printf("Updating BaseSampleApp\n");
 }

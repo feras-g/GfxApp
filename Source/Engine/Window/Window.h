@@ -1,31 +1,26 @@
 #pragma once
 
+#include <Engine/Util/Singleton.hpp>
 #include <Engine/Window/WindowIncludes.h>
 
+
 #include <windows.h>
+
+class App;
 
 struct WindowInfo
 {
 	uint32_t width = 1280;
 	uint32_t height = 720;
 	const char* title = "Engine Window";
+	App* user_data;
 };
 
-class Window
+class Window : public Singleton<Window>
 {
 public:
-	
-	static Window& getInstance()
-	{
-		if (p_window == nullptr)
-		{
-			p_window = new Window;
-			return *p_window;
-		}
+	Window() = default;
 
-		return *p_window;
-	}
-	
 	void init(const WindowInfo& info);
 
 	uint32_t getWidth() const
@@ -43,9 +38,7 @@ public:
 		return (float)info.width / info.height;
 	}
 
-protected:
 	WindowInfo info;
-	static inline Window* p_window;
-	Window() = default;
+protected:
 	~Window() = default;
 };

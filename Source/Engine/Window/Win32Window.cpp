@@ -53,7 +53,7 @@ int Win32Window::initWin32(const WindowInfo& info)
 	m_hwnd = CreateWindowExA(0, wcex.lpszClassName, info.title, WS_OVERLAPPEDWINDOW,
 		CW_USEDEFAULT, CW_USEDEFAULT, rc.right - rc.left, rc.bottom - rc.top,
 		nullptr, nullptr, m_hinstance,
-		this);
+		info.user_data);
 
 	if (!m_hwnd)
 	{
@@ -62,4 +62,6 @@ int Win32Window::initWin32(const WindowInfo& info)
 
 	ShowWindow(m_hwnd, SW_SHOW);
 	GetClientRect(m_hwnd, &rc);
+
+	return 0;
 }
