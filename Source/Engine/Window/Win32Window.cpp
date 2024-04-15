@@ -14,6 +14,7 @@ public:
 	void create(const WindowInfo& info);
 	
 private:
+	
 	static LRESULT CALLBACK StaticWndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	{
 		return static_cast<Win32Event*>(&Event::getInstance())->handleEvents(hwnd, uMsg, wParam, lParam);
@@ -53,11 +54,13 @@ std::string GetLastErrorAsString()
 
 int Win32Window::initWin32(const WindowInfo& info)
 {
-	// Register window class
-	WNDCLASSEXA wc =
+	/* Register Window class
+	 * Uses ANSI encoding for characters
+	 * Function calls must use ANSI variant : RegisterClassA, CreateWindowA, DefWindowProcA
+	*/
+	WNDCLASSA wc =
 	{
 		// Mandatory fields
-		.cbSize = sizeof(WNDCLASSEXA),
 		.lpfnWndProc = StaticWndProc,
 		.hInstance = m_hinstance = GetModuleHandle(NULL),
 		.lpszClassName = "CLASS_NAME",
@@ -68,21 +71,19 @@ int Win32Window::initWin32(const WindowInfo& info)
 	wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
 	wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_GRAYTEXT);
 
-	if (!RegisterClassExA(&wc))
+	if (!RegisterClassA(&wc))
 	{
 		printf("Failed to initialize Win32 Window. Error = %s\n", GetLastErrorAsString().c_str());
 		return 1;
 	}
 
-	// Create window
+	/* 
+	 * Create Window
+	*/
 	RECT rc = { 0, 0, static_cast<LONG>(info.width), static_cast<LONG>(info.height) };
-
 	AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);
 
-	m_hwnd = CreateWindowExA(0, wc.lpszClassName, info.title, WS_OVERLAPPEDWINDOW,
-		CW_USEDEFAULT, CW_USEDEFAULT, rc.right - rc.left, rc.bottom - rc.top,
-		nullptr, nullptr, m_hinstance,
-		info.user_data);
+	m_hwnd = CreateWindowA(wc.lpszClassName, info.title, WS_OVERLAPPEDWINDOW, 0, 0, rc.right - rc.left, rc.bottom - rc.top, nullptr, nullptr, m_hinstance, info.user_data);
 
 	if (!m_hwnd)
 	{

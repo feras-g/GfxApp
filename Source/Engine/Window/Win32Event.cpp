@@ -75,12 +75,11 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 			{
 				s_in_resize = true;
 			}
-
 		}
 		break;
 	}
 	
-	return DefWindowProc(hwnd, uMsg, wParam, lParam);
+	return DefWindowProcA(hwnd, uMsg, wParam, lParam);
 }
 
 void Win32Event::pollEvents()
@@ -88,7 +87,7 @@ void Win32Event::pollEvents()
 	MSG msg = {};
 	while (WM_QUIT != msg.message)
 	{
-		if (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
+		if (PeekMessage(&msg, m_hwnd, 0, 0, PM_REMOVE))
 		{
 			TranslateMessage(&msg);
 			DispatchMessage(&msg);
