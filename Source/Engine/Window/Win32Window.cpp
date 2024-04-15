@@ -5,6 +5,8 @@
 #include <Windowsx.h>
 #include <ShellScalingApi.h>
 
+#include <string>
+
 class Win32Window : public Window
 {
 public:
@@ -20,28 +22,55 @@ private:
 	HWND m_hwnd = nullptr;
 };
 
-void Window::init(const WindowInfo& info)
+bool Window::init(const WindowInfo& info)
 {
-	if (static_cast<Win32Window*>(this)->initWin32(info) != 0)
-	{
-		printf("Failed to initialize window\n");
+	return static_cast<Win32Window*>(this)->initWin32(info);
+}
+
+std::string GetLastErrorAsString()
+{
+	//Get the error message ID, if any.
+	DWORD errorMessageID = ::GetLastError();
+	if (errorMessageID == 0) {
+		return std::string(); //No error message has been recorded
 	}
+
+	LPSTR messageBuffer = nullptr;
+
+	//Ask Win32 to give us the string version of that message ID.
+	//The parameters we pass in, tell Win32 to create the buffer that holds the message for us (because we don't yet know how long the message string will be).
+	size_t size = FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+		NULL, errorMessageID, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPSTR)&messageBuffer, 0, NULL);
+
+	//Copy the error message into a std::string.
+	std::string message(messageBuffer, size);
+
+	//Free the Win32's string's buffer.
+	LocalFree(messageBuffer);
+
+	return message;
 }
 
 int Win32Window::initWin32(const WindowInfo& info)
 {
-	// Register class
-	WNDCLASSEXA wcex = {};
-	wcex.cbSize = sizeof(WNDCLASSEXW);
-	wcex.style = CS_HREDRAW | CS_VREDRAW;
-	wcex.lpfnWndProc = StaticWndProc;
-	wcex.hInstance = m_hinstance;
-	wcex.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-	wcex.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
-	wcex.lpszClassName = "$safeprojectname$WindowClass";
-
-	if (!RegisterClassExA(&wcex))
+	// Register window class
+	WNDCLASSEXA wc =
 	{
+		// Mandatory fields
+		.cbSize = sizeof(WNDCLASSEXA),
+		.lpfnWndProc = StaticWndProc,
+		.hInstance = m_hinstance = GetModuleHandle(NULL),
+		.lpszClassName = "CLASS_NAME",
+	};
+	
+	// Optional fields
+	wc.style = CS_HREDRAW | CS_VREDRAW;
+	wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+	wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_GRAYTEXT);
+
+	if (!RegisterClassExA(&wc))
+	{
+		printf("Failed to initialize Win32 Window. Error = %s\n", GetLastErrorAsString().c_str());
 		return 1;
 	}
 
@@ -50,7 +79,7 @@ int Win32Window::initWin32(const WindowInfo& info)
 
 	AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);
 
-	m_hwnd = CreateWindowExA(0, wcex.lpszClassName, info.title, WS_OVERLAPPEDWINDOW,
+	m_hwnd = CreateWindowExA(0, wc.lpszClassName, info.title, WS_OVERLAPPEDWINDOW,
 		CW_USEDEFAULT, CW_USEDEFAULT, rc.right - rc.left, rc.bottom - rc.top,
 		nullptr, nullptr, m_hinstance,
 		info.user_data);

@@ -15,7 +15,7 @@ void App::run_main_loop()
     }
 }
 
-void App::init(const char* appName)
+bool App::init(const char* appName)
 {
     printf("Initializing App \"%s\"\n", appName);
     /* initializes basic systems used by the derived applications i.e window, inputs, timer ... */
@@ -26,7 +26,13 @@ void App::init(const char* appName)
         .title = appName,
         .user_data = this
     };
-    Window::getInstance().init(windowInfo);
+
+    if (Window::getInstance().init(windowInfo) == false)
+    {
+        return false;
+    }
+
+    return true;
 }
 
 void App::exit()

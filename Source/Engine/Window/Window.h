@@ -21,7 +21,7 @@ class Window : public Singleton<Window>
 public:
 	Window() = default;
 
-	void init(const WindowInfo& info);
+	bool init(const WindowInfo& info);
 
 	uint32_t getWidth() const
 	{

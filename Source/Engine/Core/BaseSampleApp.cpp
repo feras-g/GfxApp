@@ -4,8 +4,10 @@
 
 void BaseSampleApp::init(const char* appName)
 {
-	App::init(appName);
-	sampleInit();
+	if (App::init(appName))
+	{
+		sampleInit();
+	}
 }
 
 void BaseSampleApp::tick(float dt)
