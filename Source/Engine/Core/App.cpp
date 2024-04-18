@@ -3,6 +3,8 @@
 #include <Engine/Window/Window.h>
 #include <Engine/Window/Event.h>
 
+#include <Engine/Graphics/GraphicsBackendVulkan.h>
+
 void App::run_main_loop()
 {
 	while(!quit)
@@ -29,6 +31,17 @@ bool App::init(const char* appName)
 
     if (Window::getInstance().init(windowInfo) == false)
     {
+        return false;
+    }
+
+    /* Graphics Backend */
+#ifdef ENGINE_CONFIG_VULKAN
+    graphicsBackend = std::make_unique<GraphicsBackendVulkan>();
+#endif // ENGINE_CONFIG_VULKAN
+
+    if (graphicsBackend->init() == false)
+    {
+        printf("Failed to initialize Graphics Backend. Quitting\n");
         return false;
     }
 

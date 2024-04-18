@@ -1,9 +1,12 @@
 #pragma once
 
-#include <cstdint>
+#include <memory>
+#include <Engine/Graphics/GraphicsBackend.h>
 
 class App
 {
+protected:
+	std::unique_ptr<GraphicsBackend> graphicsBackend;
 public:
 	App() = default;
 	virtual ~App() = default;

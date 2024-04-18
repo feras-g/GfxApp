@@ -1,5 +1,5 @@
 workspace "Engine"
-	configurations { "Debug", "Release" }
+	configurations { "VK_Debug", "VK_Release", "DX12_Debug", "DX12_Release", }
 	architecture "x64"
 
 subsystems_source_root = "./Source/Engine/"
@@ -29,7 +29,9 @@ function generate_project(project_kind, project_name, project_location, librarie
 			includedirs{
 				"Source/",
 				-- GLM
-				thirdparty_source_root .. "glm/"
+				thirdparty_source_root .. "glm/",
+				-- Vulkan
+				os.getenv("VULKAN_SDK") .. "/Include"
 			}
 			files { 
 				subsystems_source_root .. "Common.h",
@@ -40,11 +42,21 @@ function generate_project(project_kind, project_name, project_location, librarie
 
 			links(libraries_to_link)
 
-			filter "configurations:Debug"
+			filter "configurations:*Release*"
+				optimize "On"
+
+			filter "configurations:*Debug*"
 				symbols "On"
 
-			filter "configurations:Release"
-				optimize "On"
+			filter "configurations:*VK*"
+				includedirs(os.getenv("VULKAN_SDK") .. "/Include")
+				libdirs(os.getenv("VULKAN_SDK") .. "/Lib")
+				links("vulkan-1")
+				defines("ENGINE_CONFIG_VULKAN")
+
+			filter "configurations:*DX12*"
+				defines("ENGINE_CONFIG_DX12")
+
 end
 
 -- Generates a Visual Studio Project for each engine subsystem. Each subsystem is a static library.

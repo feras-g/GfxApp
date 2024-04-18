@@ -25,7 +25,12 @@ private:
 
 bool Window::init(const WindowInfo& info)
 {
-	return static_cast<Win32Window*>(this)->initWin32(info);
+	if (static_cast<Win32Window*>(this)->initWin32(info) == -1)
+	{
+		return false;
+	}
+
+	return true;
 }
 
 std::string GetLastErrorAsString()
@@ -74,7 +79,7 @@ int Win32Window::initWin32(const WindowInfo& info)
 	if (!RegisterClassA(&wc))
 	{
 		printf("Failed to initialize Win32 Window. Error = %s\n", GetLastErrorAsString().c_str());
-		return 1;
+		return -1;
 	}
 
 	/* 
@@ -87,7 +92,7 @@ int Win32Window::initWin32(const WindowInfo& info)
 
 	if (!m_hwnd)
 	{
-		return 1;
+		return -1;
 	}
 
 	ShowWindow(m_hwnd, SW_SHOW);
