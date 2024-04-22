@@ -3,7 +3,6 @@
 #include <Engine/Util/Singleton.hpp>
 #include <Engine/Window/WindowIncludes.h>
 
-
 #include <windows.h>
 
 class App;

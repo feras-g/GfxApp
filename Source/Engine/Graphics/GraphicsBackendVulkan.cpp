@@ -14,6 +14,11 @@ bool GraphicsBackendVulkan::init()
     return false;
 }
 
+bool GraphicsBackendVulkan::createSwapchain(SwapchainDesc desc)
+{
+    return false;
+}
+
 GraphicsBackendVulkan::~GraphicsBackendVulkan()
 {
 }

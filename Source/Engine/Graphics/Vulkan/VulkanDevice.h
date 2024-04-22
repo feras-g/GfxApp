@@ -1,6 +1,7 @@
 #pragma once
 
-#include <vulkan/vulkan.h>
+#include <Engine/Graphics/Vulkan/CommonIncludes.h>
+#ifdef ENGINE_CONFIG_VULKAN
 
 namespace vk
 {
@@ -36,3 +37,5 @@ namespace vk
 		PFN_vkSetDebugUtilsObjectNameEXT		fpSetDebugUtilsObjectNameEXT;
 	};
 }
+
+#endif // ENGINE_CONFIG_VULKAN

@@ -1,3 +1,5 @@
+#ifdef ENGINE_CONFIG_VULKAN
+
 #include "VulkanDevice.h"
 
 #include <span>
@@ -273,3 +275,5 @@ int get_queue_family_index(VkQueueFlagBits queue_family, std::span<VkQueueFamily
 
 	return -1;
 }
+
+#endif // ENGINE_CONFIG_VULKAN
