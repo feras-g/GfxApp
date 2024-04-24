@@ -1,0 +1,21 @@
+#include <Engine/Core/PlatformDefinitions.h>
+
+#include <array>
+
+static const void ASSERT_INTERNAL(const char* function_name)
+{
+#ifdef _WIN32
+		std::array<char, 512> msg;
+		snprintf(msg.data(), msg.size(), "%s", function_name);
+		MessageBoxA(nullptr, msg.data(), "Assertion failed", MB_OK | MB_ICONERROR);
+#endif // _WIN32
+}
+
+#define ENGINE_ASSERT(p)					\
+{											\
+	if (!p)									\
+	{										\
+		ASSERT_INTERNAL(__FUNCTION__);		\
+		ENGINE_DEBUG_BREAK();				\
+	}										\
+}											\
