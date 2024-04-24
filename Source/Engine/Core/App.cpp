@@ -1,5 +1,6 @@
 #include <Engine/Core/App.h>
 #include <Engine/Util/Timer.h>
+#include <Engine/Util/Assert.hpp>
 #include <Engine/Window/Window.h>
 #include <Engine/Window/Event.h>
 

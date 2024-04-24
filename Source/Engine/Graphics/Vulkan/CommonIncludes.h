@@ -1,9 +1,14 @@
 #pragma once
 
-#include <vulkan/vulkan.h>
+#ifdef ENGINE_CONFIG_VULKAN
+
 #ifdef _WIN32
 #define VK_USE_PLATFORM_WIN32_KHR
-#include <vulkan/vulkan_win32.h>
 #endif // _WIN32
-#include <Engine/Graphics/GraphicsResourceDescs.hpp>
+
+#include <vulkan/vulkan.h>
 #include <Engine/Core/PlatformDefinitions.h>
+#include <Engine/Graphics/GraphicsResourceDescs.hpp>
+#include <Engine/Graphics/Vulkan/VulkanDevice.h>
+
+#endif // ENGINE_CONFIG_VULKAN

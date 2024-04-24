@@ -14,7 +14,6 @@ public:
 	~GraphicsBackendVulkan() override;
 protected:
 	vk::Device m_device;
-	vk::Swapchain m_swapchain;
 };
 
 static constexpr VkFormat ConvertFormat(Format format)

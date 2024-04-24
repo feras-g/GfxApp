@@ -8,7 +8,7 @@ namespace vk
 	class Swapchain
 	{
 	public:
-		void create(vk::Device device, WindowHandle window_handle, SwapchainDesc desc);
+		void create(Device device, WindowHandle window_handle, SwapchainDesc desc);
 		~Swapchain();
 	protected:
 		VkSwapchainKHR m_swapchain = VK_NULL_HANDLE;

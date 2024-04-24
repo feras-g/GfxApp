@@ -16,6 +16,8 @@ bool GraphicsBackendVulkan::init()
 
 bool GraphicsBackendVulkan::createSwapchain(SwapchainDesc desc)
 {
+    // cast generic swapchain to vulkan specific swapchain
+    // create vulkan swapchain
     return false;
 }
 

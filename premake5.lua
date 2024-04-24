@@ -43,9 +43,11 @@ function generate_project(project_kind, project_name, project_location, librarie
 			links(libraries_to_link)
 
 			filter "configurations:*Release*"
+				defines(ENGINE_RELEASE)
 				optimize "On"
 
 			filter "configurations:*Debug*"
+				defines("ENGINE_DEBUG")
 				symbols "On"
 
 			filter "configurations:*VK*"
