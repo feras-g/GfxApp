@@ -10,10 +10,20 @@ class GraphicsBackendVulkan : public GraphicsBackend
 {
 public:
 	bool init() final override;
-	bool createSwapchain(SwapchainDesc desc) override;
+	bool createSwapchain(Swapchain* desc, WindowHandle window) override;
 	~GraphicsBackendVulkan() override;
 protected:
 	vk::Device m_device;
+
+    /* Internal function to create a Vulkan swapchain
+     * 
+     * param[in,out] swapchainDesc The generic swapchain description
+     * param[out]    swapchain     The vulkan swapchain to be created
+     * param[in]     window        The handle to the window
+     * 
+     * return True if resource was created, False if not
+     */
+    bool createSwapchainVulkan(Swapchain* swapchainDesc, VulkanSwapchain* vkSwapchain, WindowHandle window);
 };
 
 static constexpr VkFormat ConvertFormat(Format format)

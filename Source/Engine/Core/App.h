@@ -2,11 +2,15 @@
 
 #include <memory>
 #include <Engine/Graphics/GraphicsBackend.h>
+#include <Engine/Window/Window.h>
 
 class App
 {
 protected:
 	std::unique_ptr<GraphicsBackend> graphicsBackend;
+	std::unique_ptr<Swapchain> swapchain;
+	std::unique_ptr<Window> window;
+	const char* appName; 
 public:
 	App() = default;
 	virtual ~App() = default;
@@ -16,6 +20,7 @@ public:
 	void run_main_loop();
 	
 	bool init(const char* appName);
+	bool initWindow();
 	virtual void tick(float dt) = 0;
 	void exit();
 

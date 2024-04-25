@@ -8,7 +8,7 @@
 
 #include <vulkan/vulkan.h>
 #include <Engine/Core/PlatformDefinitions.h>
-#include <Engine/Graphics/GraphicsResourceDescs.hpp>
+#include <Engine/Graphics/GraphicsResources.hpp>
 #include <Engine/Graphics/Vulkan/VulkanDevice.h>
 
 #endif // ENGINE_CONFIG_VULKAN

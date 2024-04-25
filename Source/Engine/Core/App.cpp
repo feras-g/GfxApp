@@ -1,7 +1,9 @@
 #include <Engine/Core/App.h>
 #include <Engine/Util/Timer.h>
 #include <Engine/Util/Assert.hpp>
-#include <Engine/Window/Window.h>
+#ifdef _WIN32
+#include <Engine/Window/Win32Window.h>
+#endif
 #include <Engine/Window/Event.h>
 
 #include <Engine/Graphics/GraphicsBackendVulkan.h>
@@ -22,18 +24,8 @@ bool App::init(const char* appName)
 {
     printf("Initializing App \"%s\"\n", appName);
     /* initializes basic systems used by the derived applications i.e window, inputs, timer ... */
-    WindowInfo windowInfo
-    {
-        .width = 1920,
-        .height = 1080,
-        .title = appName,
-        .user_data = this
-    };
+    this->appName = appName;
 
-    if (Window::getInstance().init(windowInfo) == false)
-    {
-        return false;
-    }
 
     /* Graphics Backend */
 #ifdef ENGINE_CONFIG_VULKAN
@@ -46,7 +38,34 @@ bool App::init(const char* appName)
         return false;
     }
 
+    /* Window */
+#ifdef _WIN32
+    window = std::make_unique<Win32Window>();
+#endif // ENGINE_CONFIG_VULKAN
+
+    initWindow();
+
     return true;
+}
+
+bool App::initWindow()
+{
+    WindowInfo windowInfo
+    {
+        .width = 1920,
+        .height = 1080,
+        .title = appName,
+        .user_data = this
+    };
+
+    if (window->init(windowInfo) == false)
+    {
+        return false;
+    }
+
+    ENGINE_ASSERT(graphicsBackend->createSwapchain(swapchain.get(), window->getHandle()));
+
+    return false;
 }
 
 void App::exit()

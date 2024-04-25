@@ -1,9 +1,8 @@
 #pragma once
 
+#include <Engine/Core/PlatformDefinitions.h>
 #include <Engine/Util/Singleton.hpp>
 #include <Engine/Window/WindowIncludes.h>
-
-#include <windows.h>
 
 class App;
 
@@ -15,12 +14,14 @@ struct WindowInfo
 	App* user_data;
 };
 
-class Window : public Singleton<Window>
+class Window
 {
 public:
 	Window() = default;
+	virtual ~Window() = default;
 
-	bool init(const WindowInfo& info);
+	virtual bool init(const WindowInfo& info) = 0;
+	virtual WindowHandle getHandle() const = 0;
 
 	uint32_t getWidth() const
 	{
@@ -38,6 +39,4 @@ public:
 	}
 
 	WindowInfo info;
-protected:
-	~Window() = default;
 };
