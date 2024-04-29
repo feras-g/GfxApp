@@ -9,3 +9,10 @@ enum class Format
 	NONE,
 	R8G8B8A8_UNORM
 };
+
+enum class ColorSpace
+{
+	NONE,
+	SRGB_NON_LINEAR,
+	SCSRGB_HDR_LINEAR,
+};

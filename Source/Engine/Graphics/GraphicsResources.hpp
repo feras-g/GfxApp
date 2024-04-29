@@ -12,14 +12,15 @@
  */
 struct GraphicsResource
 {
-	std::unique_ptr<void> gfx_api_object;
+	void* gfx_api_object = nullptr;
 	virtual ~GraphicsResource() = default;
 };
 
 struct Swapchain : GraphicsResource
 {
-	uint32_t width;
-	uint32_t height;
+	uint32_t width = 0;
+	uint32_t height = 0;
 	uint32_t bufferCount = 2;
-	Format format;
+	Format format = Format::R8G8B8A8_UNORM;
+	ColorSpace colorSpace = ColorSpace::SRGB_NON_LINEAR;
 };

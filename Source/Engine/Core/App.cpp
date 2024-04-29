@@ -58,14 +58,16 @@ bool App::initWindow()
         .user_data = this
     };
 
-    if (window->init(windowInfo) == false)
-    {
-        return false;
-    }
+    ENGINE_ASSERT(window->init(windowInfo));
+
+    swapchain = std::make_unique<Swapchain>();
+    swapchain->width = windowInfo.width;
+    swapchain->height = windowInfo.height;
+    swapchain->format = Format::R8G8B8A8_UNORM;
 
     ENGINE_ASSERT(graphicsBackend->createSwapchain(swapchain.get(), window->getHandle()));
 
-    return false;
+    return true;
 }
 
 void App::exit()

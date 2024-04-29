@@ -23,7 +23,7 @@ WindowHandle Win32Window::getHandle() const
 	return m_hwnd;
 }
 
-int Win32Window::initWin32(const WindowInfo& info)
+bool Win32Window::initWin32(const WindowInfo& info)
 {
 	/* Register Window class
 	 * Uses ANSI encoding for characters
@@ -45,7 +45,7 @@ int Win32Window::initWin32(const WindowInfo& info)
 	if (!RegisterClassA(&wc))
 	{
 		printf("Failed to initialize Win32 Window. Error = %lu\n", GetLastError());
-		return -1;
+		return false;
 	}
 
 	/* 
@@ -58,11 +58,11 @@ int Win32Window::initWin32(const WindowInfo& info)
 
 	if (!m_hwnd)
 	{
-		return -1;
+		return false;
 	}
 
 	ShowWindow(m_hwnd, SW_SHOW);
 	GetClientRect(m_hwnd, &rc);
 
-	return 0;
+	return true;
 }

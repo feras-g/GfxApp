@@ -8,7 +8,7 @@ public:
 	bool init(const WindowInfo& info) override;
 	WindowHandle getHandle() const override;
 
-	int initWin32(const WindowInfo& info);
+	bool initWin32(const WindowInfo& info);
 private:
 
 	HINSTANCE m_hinstance = nullptr;
