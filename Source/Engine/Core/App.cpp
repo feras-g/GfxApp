@@ -1,6 +1,7 @@
 #include <Engine/Core/App.h>
 #include <Engine/Util/Timer.h>
 #include <Engine/Util/Assert.hpp>
+#include <Engine/Util/Logger.h>
 #ifdef _WIN32
 #include <Engine/Window/Win32Window.h>
 #endif
@@ -26,15 +27,17 @@ bool App::init(const char* appName)
     /* initializes basic systems used by the derived applications i.e window, inputs, timer ... */
     this->appName = appName;
 
+    /* Logger */
+    Logger::init("Engine");
 
-    /* Graphics Backend */
 #ifdef ENGINE_CONFIG_VULKAN
+    /* Graphics Backend */
     graphicsBackend = std::make_unique<GraphicsBackendVulkan>();
 #endif // ENGINE_CONFIG_VULKAN
 
     if (graphicsBackend->init() == false)
     {
-        printf("Failed to initialize Graphics Backend. Quitting\n");
+        LOG_ERROR("Failed to initialize Graphics Backend. Quitting.");
         return false;
     }
 

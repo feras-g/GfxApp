@@ -30,6 +30,8 @@ function generate_project(project_kind, project_name, project_location, librarie
 				"Source/",
 				-- GLM
 				thirdparty_source_root .. "glm/",
+				-- spdlog
+				thirdparty_source_root .. "spdlog/include",
 				-- Vulkan
 				os.getenv("VULKAN_SDK") .. "/Include"
 			}
