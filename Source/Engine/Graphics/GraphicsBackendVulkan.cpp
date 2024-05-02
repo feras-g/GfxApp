@@ -1,6 +1,7 @@
 #ifdef ENGINE_CONFIG_VULKAN
 #include "GraphicsBackendVulkan.h"
 #include <Engine/Util/Assert.hpp>
+#include <Engine/Core/PlatformDefinitions.h>
 
 #include <stdio.h>
 #include <memory>
@@ -28,6 +29,17 @@ bool GraphicsBackendVulkan::createSwapchain(Swapchain* swapchainDesc, WindowHand
 	swapchainDesc->gfx_api_object = vulkanSwapchain;
 
     return true;
+}
+
+CommandBuffer GraphicsBackendVulkan::beginCommandBuffer()
+{
+	CommandBuffer cmdBuffer;
+	//cmdBuffer.gfx_api_object = new VulkanCommandBuffer;
+	return CommandBuffer();
+}
+
+void GraphicsBackendVulkan::submitCommandList()
+{
 }
 
 bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* swapchainDesc, VulkanSwapchain* vkSwapchain, WindowHandle window)

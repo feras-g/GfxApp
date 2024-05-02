@@ -1,7 +1,7 @@
 #include <Engine/Core/BaseSampleApp.h>
 #include <Windows.h>
 #include <stdio.h>
-
+ 
 class ExampleSceneApp : public BaseSampleApp
 {
 public:

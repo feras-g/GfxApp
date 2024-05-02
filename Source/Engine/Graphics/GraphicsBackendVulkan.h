@@ -5,12 +5,15 @@
 #include <Engine/Graphics/GraphicsBackend.h>
 #include <Engine/Graphics/Vulkan/VulkanContext.h>
 #include <Engine/Graphics/Vulkan/VulkanSwapchain.h>
+#include <Engine/Graphics/Vulkan/VulkanCommandBuffer.hpp>
 
 class GraphicsBackendVulkan : public GraphicsBackend
 {
 public:
 	bool init() final override;
 	bool createSwapchain(Swapchain* desc, WindowHandle window) override;
+    virtual CommandBuffer beginCommandBuffer() override;
+    virtual void submitCommandList() override;
 	~GraphicsBackendVulkan() override;
 protected:
 
@@ -35,6 +38,8 @@ protected:
      * 
      */
     bool createContextVulkan();
+
+    std::unique_ptr<VulkanCommandBuffer> m_cmdBuffer;
 };
 
 /* Helper functions converting generic graphics enum values to Vulkan

@@ -24,3 +24,8 @@ struct Swapchain : GraphicsResource
 	Format format = Format::R8G8B8A8_UNORM;
 	ColorSpace colorSpace = ColorSpace::SRGB_NON_LINEAR;
 };
+
+struct CommandBuffer : GraphicsResource
+{
+
+};

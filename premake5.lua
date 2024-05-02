@@ -51,6 +51,7 @@ function generate_project(project_kind, project_name, project_location, librarie
 			filter "configurations:*Debug*"
 				defines("ENGINE_DEBUG")
 				symbols "On"
+				buildoptions {"/Od /EHsc /W4 /D_DEBUG /MDd" }
 
 			filter "configurations:*VK*"
 				includedirs(os.getenv("VULKAN_SDK") .. "/Include")
