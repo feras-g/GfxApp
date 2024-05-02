@@ -11,7 +11,7 @@ struct WindowInfo
 	uint32_t width = 1280;
 	uint32_t height = 720;
 	const char* title = "Engine Window";
-	App* user_data;
+	App* user_data = nullptr;
 };
 
 class Window

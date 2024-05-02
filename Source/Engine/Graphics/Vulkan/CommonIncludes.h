@@ -9,6 +9,6 @@
 #include <vulkan/vulkan.h>
 #include <Engine/Core/PlatformDefinitions.h>
 #include <Engine/Graphics/GraphicsResources.hpp>
-#include <Engine/Graphics/Vulkan/VulkanDevice.h>
+#include <Engine/Graphics/Vulkan/VulkanContext.h>
 
 #endif // ENGINE_CONFIG_VULKAN

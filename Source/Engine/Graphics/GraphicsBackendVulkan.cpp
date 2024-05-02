@@ -7,7 +7,7 @@
 
 bool GraphicsBackendVulkan::init()
 {
-    if (m_device.init() == VK_SUCCESS)
+    if (createContextVulkan() == true)
     {
         printf("Initialized Vulkan Graphics Backend\n");
         return true;
@@ -42,15 +42,14 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* swapchainDesc, Vulk
 		create_info.sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR;
 		create_info.hinstance = GetModuleHandle(nullptr);
 		create_info.hwnd = window;
-		res = vkCreateWin32SurfaceKHR(m_device.instance, &create_info, nullptr, &vkSwapchain->surface);
+		res = vkCreateWin32SurfaceKHR(m_context.instance, &create_info, nullptr, &vkSwapchain->surface);
 		ENGINE_ASSERT(res == VK_SUCCESS);
 #endif // _WIN32
 	}
 
-
 	{
 		VkSurfaceCapabilitiesKHR surfaceCapabilities;
-		res = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_device.physicalDevice, vkSwapchain->surface, &surfaceCapabilities);
+		res = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_context.physicalDevice, vkSwapchain->surface, &surfaceCapabilities);
 		ENGINE_ASSERT(res == VK_SUCCESS);
 
 		if (res == VK_SUCCESS)
@@ -76,19 +75,22 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* swapchainDesc, Vulk
 
 			if (createInfo.oldSwapchain != VK_NULL_HANDLE)
 			{
-				vkDestroySwapchainKHR(m_device, vkSwapchain->swapchain, nullptr);
+				vkDestroySwapchainKHR(m_context.device, vkSwapchain->swapchain, nullptr);
 			}
 
-			res = vkCreateSwapchainKHR(m_device, &createInfo, nullptr, &vkSwapchain->swapchain);
+			res = vkCreateSwapchainKHR(m_context.device, &createInfo, nullptr, &vkSwapchain->swapchain);
 			ENGINE_ASSERT(res == VK_SUCCESS);
+			m_deletionQueue.push([=]() { vkDestroySwapchainKHR(m_context.device, vkSwapchain->swapchain, nullptr); });
+			/* Important : surface must be destroyed after swapchain. Add it to deletion queue in this order */
+			m_deletionQueue.push([=]() { vkDestroySurfaceKHR(m_context.instance, vkSwapchain->surface, nullptr); });
 
 			// Get presentable images
 			uint32_t image_count;
-			res = vkGetSwapchainImagesKHR(m_device, vkSwapchain->swapchain, &image_count, nullptr);
+			res = vkGetSwapchainImagesKHR(m_context.device, vkSwapchain->swapchain, &image_count, nullptr);
 			ENGINE_ASSERT(res == VK_SUCCESS);
 
 			vkSwapchain->presentableImages.resize(image_count);
-			res = vkGetSwapchainImagesKHR(m_device, vkSwapchain->swapchain, &image_count, vkSwapchain->presentableImages.data());
+			res = vkGetSwapchainImagesKHR(m_context.device, vkSwapchain->swapchain, &image_count, vkSwapchain->presentableImages.data());
 			ENGINE_ASSERT(res == VK_SUCCESS);
 
 			// Create semaphores
@@ -100,7 +102,8 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* swapchainDesc, Vulk
 				{
 					VkSemaphoreCreateInfo semaphoreCreateInfo = {};
 					semaphoreCreateInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-					vkCreateSemaphore(m_device, &semaphoreCreateInfo, nullptr, &vkSwapchain->acquireNextImageSemaphores[i]);
+					vkCreateSemaphore(m_context.device, &semaphoreCreateInfo, nullptr, &vkSwapchain->acquireNextImageSemaphores[i]);
+					m_deletionQueue.push([=]() { vkDestroySemaphore(m_context.device, vkSwapchain->acquireNextImageSemaphores[i], nullptr); });
 				}
 			}
 		}
@@ -114,8 +117,175 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* swapchainDesc, Vulk
 	return res == VK_SUCCESS;
 }
 
+bool GraphicsBackendVulkan::createContextVulkan()
+{
+	VkResult result = VK_SUCCESS;
+
+	/* VkInstance */
+	{
+		VkApplicationInfo applicationInfo =
+		{
+			.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
+			.pNext = VK_NULL_HANDLE,
+			.pApplicationName = "",
+			.applicationVersion = 0,
+			.pEngineName = "",
+			.engineVersion = 0,
+			.apiVersion = m_context.VK_API_VERSION,
+		};
+
+		std::vector<const char*> instanceLayers;
+		std::vector<const char*> instanceExtensions;
+		m_context.setInstanceExtensionsAndLayers(instanceLayers, instanceExtensions);
+
+
+		VkInstanceCreateInfo instanceCreateInfo =
+		{
+			.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
+			.pApplicationInfo = &applicationInfo,
+			.enabledLayerCount = (uint32_t)instanceLayers.size(),
+			.ppEnabledLayerNames = instanceLayers.data(),
+			.enabledExtensionCount = (uint32_t)instanceExtensions.size(),
+			.ppEnabledExtensionNames = instanceExtensions.data(),
+		};
+
+		result = vkCreateInstance(&instanceCreateInfo, nullptr, &m_context.instance);
+		ENGINE_ASSERT(result == VK_SUCCESS);
+	}
+
+	/* VkPhysicalDevice */
+	std::unordered_set<std::string> supportedPhysicalDeviceExtensions;
+	std::vector<const char*> physicalDeviceExtensions;
+	{
+		uint32_t physicalDeviceCount = 1;
+		result = vkEnumeratePhysicalDevices(m_context.instance, &physicalDeviceCount, &m_context.physicalDevice);
+		ENGINE_ASSERT(result == VK_SUCCESS || result == VK_INCOMPLETE);
+
+		/* Properties, Extensions */
+		{
+			vkGetPhysicalDeviceProperties(m_context.physicalDevice, &m_context.physicalDeviceProperties);
+			m_context.limits = m_context.physicalDeviceProperties.limits;
+
+			/* Extensions */
+			uint32_t supportedExtensionsCount = 0;
+			vkEnumerateDeviceExtensionProperties(m_context.physicalDevice, nullptr, &supportedExtensionsCount, nullptr);
+			std::vector<VkExtensionProperties> supportedExtensionsProperties(supportedExtensionsCount);
+
+			if (vkEnumerateDeviceExtensionProperties(m_context.physicalDevice, nullptr, &supportedExtensionsCount, &supportedExtensionsProperties.front()) == VK_SUCCESS)
+			{
+				for (VkExtensionProperties& extProp : supportedExtensionsProperties)
+				{
+					supportedPhysicalDeviceExtensions.insert(extProp.extensionName);
+				}
+			}
+
+			m_context.setPhysicalDeviceExtensions(supportedPhysicalDeviceExtensions, physicalDeviceExtensions);
+		}
+
+		/* Features */
+		{
+			m_context.physicalDeviceFeatures = {};
+			m_context.physicalDeviceFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+			vkGetPhysicalDeviceFeatures2(m_context.physicalDevice, &m_context.physicalDeviceFeatures);
+
+			VkPhysicalDeviceDescriptorIndexingFeaturesEXT descriptorIndexingFeature = {};
+			VkPhysicalDeviceDynamicRenderingFeaturesKHR dynamicRenderingFeature = {};
+			VkPhysicalDeviceMultiviewFeaturesKHR multiviewFeature = {};
+			VkPhysicalDeviceDepthClampZeroOneFeaturesEXT depthClampFeature = {};
+			VkPhysicalDeviceSynchronization2Features sync2Feature = {};
+			VkPhysicalDeviceExtendedDynamicState3FeaturesEXT dynamicState3Feature = {};
+
+			/* Descriptor indexing */
+			descriptorIndexingFeature.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES_EXT;
+			descriptorIndexingFeature.pNext = &dynamicRenderingFeature;
+			descriptorIndexingFeature.shaderSampledImageArrayNonUniformIndexing = VK_TRUE;
+			descriptorIndexingFeature.descriptorBindingPartiallyBound = VK_TRUE;
+			descriptorIndexingFeature.runtimeDescriptorArray = VK_TRUE;
+			descriptorIndexingFeature.descriptorBindingVariableDescriptorCount = VK_TRUE;
+
+			/* Dynamic rendering */
+			dynamicRenderingFeature.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES_KHR;
+			dynamicRenderingFeature.pNext = &multiviewFeature;
+			dynamicRenderingFeature.dynamicRendering = VK_TRUE;
+
+			/* Multiview */
+			multiviewFeature.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MULTIVIEW_FEATURES_KHR;
+			multiviewFeature.pNext = &sync2Feature;
+			multiviewFeature.multiview = VK_TRUE;
+
+			/* Synchronization 2 */
+			sync2Feature.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES;
+			sync2Feature.pNext = VK_NULL_HANDLE;
+			sync2Feature.synchronization2 = VK_TRUE;
+
+			/* Depth clamp */
+			if (m_context.physicalDeviceFeatures.features.depthClamp == VK_TRUE)
+			{
+				depthClampFeature.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DEPTH_CLAMP_ZERO_ONE_FEATURES_EXT;
+				depthClampFeature.pNext = VK_NULL_HANDLE;
+				depthClampFeature.depthClampZeroOne = VK_TRUE;
+				sync2Feature.pNext = &depthClampFeature;
+			}
+
+			m_context.physicalDeviceFeatures.pNext = &descriptorIndexingFeature;
+		}
+	}
+
+	/* VkDevice, VkQueue */
+	{
+		uint32_t queueFamilyCount = 0;
+		std::vector<VkQueueFamilyProperties> queueFamilyProperties;
+		vkGetPhysicalDeviceQueueFamilyProperties(m_context.physicalDevice, &queueFamilyCount, nullptr);
+		queueFamilyProperties.resize(queueFamilyCount);
+		vkGetPhysicalDeviceQueueFamilyProperties(m_context.physicalDevice, &queueFamilyCount, queueFamilyProperties.data());
+
+		m_context.queueFamilyIndices[VulkanContext::QueueFamily::graphics] = m_context.getQueueFamilyIndex(VK_QUEUE_GRAPHICS_BIT, queueFamilyProperties);
+		m_context.queueFamilyIndices[VulkanContext::QueueFamily::compute] = m_context.getQueueFamilyIndex(VK_QUEUE_COMPUTE_BIT, queueFamilyProperties);
+		m_context.queueFamilyIndices[VulkanContext::QueueFamily::transfer] = m_context.getQueueFamilyIndex(VK_QUEUE_TRANSFER_BIT, queueFamilyProperties);
+
+		VkDeviceQueueCreateInfo queueCreateInfo[VulkanContext::QueueFamily::count] = {};
+		for (int i = 0; i < VulkanContext::QueueFamily::count; i++)
+		{
+			queueCreateInfo[i].sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+			queueCreateInfo[i].pQueuePriorities = &m_context.defaultQueuePriority;
+			queueCreateInfo[i].queueCount = 1u;
+			queueCreateInfo[i].queueFamilyIndex = m_context.queueFamilyIndices[i];
+		}
+
+		VkDeviceCreateInfo deviceCreateInfo =
+		{
+			.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+			.pNext = &m_context.physicalDeviceFeatures,
+			.flags = 0,
+			.queueCreateInfoCount = VulkanContext::QueueFamily::count,
+			.pQueueCreateInfos = queueCreateInfo,
+			.enabledExtensionCount = (uint32_t)physicalDeviceExtensions.size(),
+			.ppEnabledExtensionNames = physicalDeviceExtensions.data(),
+			.pEnabledFeatures = nullptr,
+		};
+
+		result = vkCreateDevice(m_context.physicalDevice, &deviceCreateInfo, nullptr, &m_context.device);
+		ENGINE_ASSERT(result == VK_SUCCESS);
+
+		if (result == VK_SUCCESS)
+		{
+			vkGetDeviceQueue(m_context.device, m_context.queueFamilyIndices[VulkanContext::QueueFamily::graphics], 0, &m_context.graphicsQueue);
+			vkGetDeviceQueue(m_context.device, m_context.queueFamilyIndices[VulkanContext::QueueFamily::compute], 0, &m_context.computeQueue);
+			vkGetDeviceQueue(m_context.device, m_context.queueFamilyIndices[VulkanContext::QueueFamily::transfer], 0, &m_context.transferQueue);
+		}
+
+		m_context.loadFunctionPointers(m_context.device);
+	}
+
+	return result == VK_SUCCESS;
+}
+
 GraphicsBackendVulkan::~GraphicsBackendVulkan()
 {
+	vkDeviceWaitIdle(m_context.device);
+	m_deletionQueue.execute();
+	vkDestroyDevice(m_context.device, nullptr);
+	vkDestroyInstance(m_context.instance, nullptr);
 }
 
 #endif ENGINE_CONFIG_VULKAN // ENGINE_CONFIG_VULKAN

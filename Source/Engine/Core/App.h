@@ -20,7 +20,9 @@ public:
 	void run_main_loop();
 	
 	bool init(const char* appName);
+	bool initGraphicsBackend();
 	bool initWindow();
+
 	virtual void tick(float dt) = 0;
 	void exit();
 

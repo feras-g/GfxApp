@@ -3,7 +3,7 @@
 #ifdef ENGINE_CONFIG_VULKAN
 
 #include <Engine/Graphics/GraphicsBackend.h>
-#include <Engine/Graphics/Vulkan/VulkanDevice.h>
+#include <Engine/Graphics/Vulkan/VulkanContext.h>
 #include <Engine/Graphics/Vulkan/VulkanSwapchain.h>
 
 class GraphicsBackendVulkan : public GraphicsBackend
@@ -13,7 +13,6 @@ public:
 	bool createSwapchain(Swapchain* desc, WindowHandle window) override;
 	~GraphicsBackendVulkan() override;
 protected:
-	vk::Device m_device;
 
     /* Internal function creating a Vulkan swapchain
      * 
@@ -24,6 +23,18 @@ protected:
      * return True if resource was created, False if not
      */
     bool createSwapchainVulkan(Swapchain* swapchainDesc, VulkanSwapchain* vkSwapchain, WindowHandle window);
+
+	/*
+    * Holds the common objects related to a Vulkan context
+    */
+    VulkanContext m_context;
+
+    /* Internal function creating a Vulkan context
+     * 
+     * Creates the device, physical device, instance and queue objects
+     * 
+     */
+    bool createContextVulkan();
 };
 
 /* Helper functions converting generic graphics enum values to Vulkan

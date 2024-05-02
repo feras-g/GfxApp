@@ -30,6 +30,17 @@ bool App::init(const char* appName)
     /* Logger */
     Logger::init("Engine");
 
+    /* Graphics API */
+    initGraphicsBackend();
+
+    /* Window */
+    initWindow();
+
+    return true;
+}
+
+bool App::initGraphicsBackend()
+{
 #ifdef ENGINE_CONFIG_VULKAN
     /* Graphics Backend */
     graphicsBackend = std::make_unique<GraphicsBackendVulkan>();
@@ -41,18 +52,15 @@ bool App::init(const char* appName)
         return false;
     }
 
-    /* Window */
-#ifdef _WIN32
-    window = std::make_unique<Win32Window>();
-#endif // ENGINE_CONFIG_VULKAN
-
-    initWindow();
-
     return true;
 }
 
 bool App::initWindow()
 {
+#ifdef _WIN32
+    window = std::make_unique<Win32Window>();
+#endif // ENGINE_CONFIG_VULKAN
+
     WindowInfo windowInfo
     {
         .width = 1920,
@@ -68,6 +76,7 @@ bool App::initWindow()
     swapchain->height = windowInfo.height;
     swapchain->format = Format::R8G8B8A8_UNORM;
 
+    ENGINE_ASSERT(graphicsBackend.get());
     ENGINE_ASSERT(graphicsBackend->createSwapchain(swapchain.get(), window->getHandle()));
 
     return true;
