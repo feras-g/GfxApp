@@ -17,6 +17,7 @@ class GraphicsBackend
 {
 public:
 	virtual bool init() = 0;
+	virtual void cleanup() = 0;
 	virtual bool createSwapchain(Swapchain* swapchain, WindowHandle window) = 0;
 	virtual CommandBuffer beginCommandBuffer() = 0;
 	virtual void submitCommandList() = 0;

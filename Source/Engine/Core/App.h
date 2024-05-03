@@ -24,7 +24,7 @@ public:
 	bool initWindow();
 
 	virtual void tick(float dt) = 0;
-	void exit();
+	void cleanup();
 
 public:
 	App(const App&) = delete;

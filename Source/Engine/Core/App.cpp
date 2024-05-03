@@ -19,6 +19,8 @@ void App::run_main_loop()
         }
         /* render */
     }
+
+    cleanup();
 }
 
 bool App::init(const char* appName)
@@ -82,7 +84,8 @@ bool App::initWindow()
     return true;
 }
 
-void App::exit()
+void App::cleanup()
 {
-
+    graphicsBackend->cleanup();
+    delete swapchain->gfx_api_object;
 }

@@ -17,6 +17,14 @@ bool GraphicsBackendVulkan::init()
     return false;
 }
 
+void GraphicsBackendVulkan::cleanup()
+{
+	vkDeviceWaitIdle(m_context.device);
+	m_deletionQueue.execute();
+	vkDestroyDevice(m_context.device, nullptr);
+	vkDestroyInstance(m_context.instance, nullptr);
+}
+
 bool GraphicsBackendVulkan::createSwapchain(Swapchain* swapchainDesc, WindowHandle window)
 {
 	VulkanSwapchain* vulkanSwapchain = new VulkanSwapchain;
@@ -294,10 +302,7 @@ bool GraphicsBackendVulkan::createContextVulkan()
 
 GraphicsBackendVulkan::~GraphicsBackendVulkan()
 {
-	vkDeviceWaitIdle(m_context.device);
-	m_deletionQueue.execute();
-	vkDestroyDevice(m_context.device, nullptr);
-	vkDestroyInstance(m_context.instance, nullptr);
+
 }
 
 #endif ENGINE_CONFIG_VULKAN // ENGINE_CONFIG_VULKAN

@@ -11,6 +11,7 @@ class GraphicsBackendVulkan : public GraphicsBackend
 {
 public:
 	bool init() final override;
+    void cleanup() final override;
 	bool createSwapchain(Swapchain* desc, WindowHandle window) override;
     virtual CommandBuffer beginCommandBuffer() override;
     virtual void submitCommandList() override;
