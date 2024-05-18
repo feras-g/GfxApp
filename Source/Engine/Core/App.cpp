@@ -77,6 +77,7 @@ bool App::initWindow()
     swapchain->width = windowInfo.width;
     swapchain->height = windowInfo.height;
     swapchain->format = Format::R8G8B8A8_UNORM;
+    swapchain->colorSpace = ColorSpace::SRGB_NON_LINEAR;
 
     ENGINE_ASSERT(graphicsBackend.get());
     ENGINE_ASSERT(graphicsBackend->createSwapchain(swapchain.get(), window->getHandle()));
@@ -87,5 +88,4 @@ bool App::initWindow()
 void App::cleanup()
 {
     graphicsBackend->cleanup();
-    delete swapchain->gfx_api_object;
 }

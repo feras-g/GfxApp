@@ -9,8 +9,6 @@ struct VulkanSwapchain
 {
 	VkSwapchainKHR swapchain = VK_NULL_HANDLE;
 	VkSurfaceKHR surface = VK_NULL_HANDLE;
-	/* Signaled by vkAcquireNextImageKHR when a presentable image is acquired */
-	std::vector<VkSemaphore> acquireNextImageSemaphores;
 	std::vector<VkImage> presentableImages;
 };
 

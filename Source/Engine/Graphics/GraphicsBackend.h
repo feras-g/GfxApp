@@ -16,12 +16,20 @@
 class GraphicsBackend
 {
 public:
+	/* The number of frames the CPU and GPU can work on at the same time */
+	static constexpr uint32_t NUM_FRAMES_IN_FLIGHT = 2;
+
+	/* The index of the frame currently being recorded */
+	constexpr uint32_t getCurrentFrameIndex() { return m_numSubmittedFrames % NUM_FRAMES_IN_FLIGHT; }
+public:
 	virtual bool init() = 0;
 	virtual void cleanup() = 0;
 	virtual bool createSwapchain(Swapchain* swapchain, WindowHandle window) = 0;
-	virtual CommandBuffer beginCommandBuffer() = 0;
-	virtual void submitCommandList() = 0;
+	virtual CommandBuffer beginCommandBuffer(QueueFamily queueFamily) = 0;
+	virtual void submitCommandBuffer(QueueFamily queueFamily) = 0;
 	virtual ~GraphicsBackend() = default;
+
 protected:
 	ResouceDeletionQueue m_deletionQueue;
+	uint32_t m_numSubmittedFrames = 0;
 };

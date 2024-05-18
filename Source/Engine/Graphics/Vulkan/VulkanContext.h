@@ -3,10 +3,12 @@
 #ifdef ENGINE_CONFIG_VULKAN
 
 #include <Engine/Graphics/Vulkan/CommonIncludes.h>
+#include <Engine/Graphics/GraphicsBackend.h>
 
 #include <unordered_set>
 #include <string>
 #include <span>
+#include <array>
 
 struct VulkanContext
 {
@@ -20,12 +22,11 @@ struct VulkanContext
 	VkPhysicalDeviceFeatures2 physicalDeviceFeatures = {};
 
 	/* Queue */
-	enum QueueFamily { graphics, compute, transfer, count };
 	float defaultQueuePriority = 1.0;
-	uint32_t queueFamilyIndices[3];
-	VkQueue graphicsQueue = VK_NULL_HANDLE;
-	VkQueue computeQueue = VK_NULL_HANDLE;
-	VkQueue transferQueue = VK_NULL_HANDLE;
+	std::array<uint32_t, QueueFamily::COUNT> queueFamilyIndices;
+
+	/* Queues indexed by queue family */
+	std::array<VkQueue, QueueFamily::COUNT> queue;
 
 	/* Utils */
 	uint32_t findMemoryType(uint32_t memory_type_bits, VkMemoryPropertyFlags memory_properties);

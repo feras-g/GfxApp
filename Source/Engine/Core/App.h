@@ -7,6 +7,7 @@
 class App
 {
 protected:
+	std::unique_ptr<CommandBuffer> cmdBuffer;
 	std::unique_ptr<GraphicsBackend> graphicsBackend;
 	std::unique_ptr<Swapchain> swapchain;
 	std::unique_ptr<Window> window;
@@ -24,6 +25,8 @@ public:
 	bool initWindow();
 
 	virtual void tick(float dt) = 0;
+	virtual void render() = 0;
+
 	void cleanup();
 
 public:

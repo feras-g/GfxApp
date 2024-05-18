@@ -5,7 +5,6 @@
 #include <Engine/Graphics/GraphicsBackend.h>
 #include <Engine/Graphics/Vulkan/VulkanContext.h>
 #include <Engine/Graphics/Vulkan/VulkanSwapchain.h>
-#include <Engine/Graphics/Vulkan/VulkanCommandBuffer.hpp>
 
 class GraphicsBackendVulkan : public GraphicsBackend
 {
@@ -13,8 +12,8 @@ public:
 	bool init() final override;
     void cleanup() final override;
 	bool createSwapchain(Swapchain* desc, WindowHandle window) override;
-    virtual CommandBuffer beginCommandBuffer() override;
-    virtual void submitCommandList() override;
+    virtual CommandBuffer beginCommandBuffer(QueueFamily queueFamily) override;
+    virtual void submitCommandBuffer(QueueFamily queueFamily) override;
 	~GraphicsBackendVulkan() override;
 protected:
 
@@ -40,7 +39,30 @@ protected:
      */
     bool createContextVulkan();
 
-    std::unique_ptr<VulkanCommandBuffer> m_cmdBuffer;
+    std::unique_ptr<VulkanSwapchain> m_swapchain;
+
+	/*
+     *	A Frame describes the set of rendering resources that the GPU and CPU can work on.
+     */
+	struct Frame
+	{
+		/* Stores the command buffers for each queue family */
+        std::array<VkCommandBuffer, QueueFamily::COUNT> cmdBuffer = { VK_NULL_HANDLE };
+
+		/* Signaled by vkAcquireNextImageKHR when a presentable image is acquired/available */
+		std::vector<VkSemaphore> imageAcquiredSemaphore = { VK_NULL_HANDLE };
+
+		VkFence cmdBufferCompletedExecutionFence = VK_NULL_HANDLE;
+	};
+
+	/*
+	 *	 Pipeling frames allows the GPU and CPU to still have work to perform
+	 *   when either one finishes early, avoiding idle times. Recommanded number of frames in flight is 2.
+	 *   This number is NOT linked to the number of swapchain images.
+	 */
+	std::array<Frame, GraphicsBackend::NUM_FRAMES_IN_FLIGHT> frame;
+
+    constexpr Frame& getCurrentFrame() { return frame[getCurrentFrameIndex()]; };
 };
 
 /* Helper functions converting generic graphics enum values to Vulkan

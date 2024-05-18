@@ -6,7 +6,8 @@ class ExampleSceneApp : public BaseSampleApp
 {
 public:
 	void sampleInit() final override;
-	void tick(float dt) ;
+	void tick(float dt) override;
+	void render() override;
 };
 
 void ExampleSceneApp::sampleInit()
@@ -18,6 +19,12 @@ void ExampleSceneApp::tick(float dt)
 {
 	BaseSampleApp::tick(dt);
 	//printf("Updating ExampleSceneApp\n");
+}
+
+void ExampleSceneApp::render()
+{
+	CommandBuffer cmdBuffer = graphicsBackend->beginCommandBuffer(QueueFamily::GRAPHICS);
+	graphicsBackend->submitCommandBuffer(QueueFamily::GRAPHICS);
 }
 
 int main()
