@@ -24,7 +24,9 @@ void ExampleSceneApp::tick(float dt)
 void ExampleSceneApp::render()
 {
 	CommandBuffer cmdBuffer = graphicsBackend->beginCommandBuffer(QueueFamily::GRAPHICS);
+	graphicsBackend->acquireNextSwapchainImage();
 	graphicsBackend->submitCommandBuffer(QueueFamily::GRAPHICS);
+	graphicsBackend->presentSwapchainImage();
 }
 
 int main()

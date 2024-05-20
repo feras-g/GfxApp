@@ -27,6 +27,8 @@ public:
 	virtual bool createSwapchain(Swapchain* swapchain, WindowHandle window) = 0;
 	virtual CommandBuffer beginCommandBuffer(QueueFamily queueFamily) = 0;
 	virtual void submitCommandBuffer(QueueFamily queueFamily) = 0;
+	virtual void acquireNextSwapchainImage() = 0;
+	virtual void presentSwapchainImage() = 0;
 	virtual ~GraphicsBackend() = default;
 
 protected:

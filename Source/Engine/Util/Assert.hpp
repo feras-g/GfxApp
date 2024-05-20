@@ -20,3 +20,7 @@ static const void ASSERT_INTERNAL(const char* function_name)
 			ENGINE_DEBUG_BREAK();			\
 		}									\
 	} while (0)
+
+#define ENGINE_ASSERT_NOT_IMPLEMENTED() \
+	ASSERT_INTERNAL("Not Implemented.");\
+	ENGINE_DEBUG_BREAK();				\

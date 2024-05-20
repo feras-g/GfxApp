@@ -14,6 +14,8 @@ public:
 	bool createSwapchain(Swapchain* desc, WindowHandle window) override;
     virtual CommandBuffer beginCommandBuffer(QueueFamily queueFamily) override;
     virtual void submitCommandBuffer(QueueFamily queueFamily) override;
+    virtual void acquireNextSwapchainImage() override;
+    virtual void presentSwapchainImage() override;
 	~GraphicsBackendVulkan() override;
 protected:
 
@@ -51,10 +53,11 @@ protected:
         std::array<VkCommandPool, QueueFamily::COUNT> cmdPool = { VK_NULL_HANDLE };
 
 		/* Signaled by vkAcquireNextImageKHR when a presentable image is acquired/available */
-		std::vector<VkSemaphore> imageAcquiredSemaphore = { VK_NULL_HANDLE };
+        VkSemaphore imageAcquiredSemaphore = VK_NULL_HANDLE;
 
         /* Signaled by vkQueueSubmit when submitted command buffer has completed execution */
         std::array<VkFence, QueueFamily::COUNT> cmdBufferCompletedExecutionFence = { VK_NULL_HANDLE };
+        VkSemaphore queueSubmitSemaphore = VK_NULL_HANDLE;
 	};
 
 	/* 

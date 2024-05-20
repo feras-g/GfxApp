@@ -43,12 +43,6 @@ CommandBuffer GraphicsBackendVulkan::beginCommandBuffer(QueueFamily queueFamily)
 
 	Frame& frame = getCurrentFrame();
 
-	/* Make sure the command buffer to be recorded is available */
-	vkWaitForFences(m_context.device, 1, &frame.cmdBufferCompletedExecutionFence[queueFamily], VK_TRUE, UINT64_MAX);
-
-	/* Fence must be in an unsignaled state */
-	vkResetFences(m_context.device, 1, &frame.cmdBufferCompletedExecutionFence[queueFamily]);
-
 	VkCommandBufferBeginInfo beginInfo = {};
 	beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
 	beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
@@ -65,6 +59,8 @@ void GraphicsBackendVulkan::submitCommandBuffer(QueueFamily queueFamily)
 {
 	ENGINE_ASSERT(queueFamily < QueueFamily::COUNT);
 
+	Frame& frame = getCurrentFrame();
+
 	VkCommandBuffer& cmdBuffer = getCurrentFrame().cmdBuffer[queueFamily];
 
 	vkEndCommandBuffer(getCurrentFrame().cmdBuffer[queueFamily]);
@@ -73,9 +69,65 @@ void GraphicsBackendVulkan::submitCommandBuffer(QueueFamily queueFamily)
 	submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
 	submitInfo.commandBufferCount = 1;
 	submitInfo.pCommandBuffers = &cmdBuffer;
-	vkQueueSubmit(m_context.queue[queueFamily], 1, &submitInfo, getCurrentFrame().cmdBufferCompletedExecutionFence[queueFamily]);
+	submitInfo.signalSemaphoreCount = 1;
+	submitInfo.pSignalSemaphores = &frame.queueSubmitSemaphore;
+	
+	submitInfo.waitSemaphoreCount = 1;
+	submitInfo.pWaitSemaphores = &frame.imageAcquiredSemaphore;
+
+	VkPipelineStageFlags waitDstStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+	submitInfo.pWaitDstStageMask = &waitDstStage;
+
+	vkQueueSubmit(m_context.queue[queueFamily], 1, &submitInfo, frame.cmdBufferCompletedExecutionFence[queueFamily]);
 
 	m_numSubmittedFrames++;
+
+	if (m_numSubmittedFrames >= NUM_FRAMES_IN_FLIGHT)
+	{
+		/* Make sure the next command buffer to be recorded is available */
+		frame = getCurrentFrame();
+		vkWaitForFences(m_context.device, 1, &frame.cmdBufferCompletedExecutionFence[queueFamily], VK_TRUE, UINT64_MAX);
+		/* Fence must be in an unsignaled state */
+		vkResetFences(m_context.device, 1, &frame.cmdBufferCompletedExecutionFence[queueFamily]);
+	}
+
+}
+
+void GraphicsBackendVulkan::acquireNextSwapchainImage()
+{
+	Frame& frame = getCurrentFrame();
+	
+	VkResult result = vkAcquireNextImageKHR(m_context.device, m_swapchain->swapchain, UINT64_MAX, frame.imageAcquiredSemaphore, VK_NULL_HANDLE, &m_swapchain->acquiredImageIndex);
+
+	if (result != VK_SUCCESS)
+	{
+		/* Swapchain images no longer match native surface properties */
+		if (result == VK_SUBOPTIMAL_KHR || result == VK_ERROR_OUT_OF_DATE_KHR)
+		{
+			/* Need to recreate the swapchain images */
+			ENGINE_ASSERT_NOT_IMPLEMENTED();
+		}
+
+		ENGINE_ASSERT(false);
+	}
+}
+
+void GraphicsBackendVulkan::presentSwapchainImage()
+{
+	Frame& frame = getCurrentFrame();
+
+	VkResult result;
+
+	VkPresentInfoKHR presentInfo = {};
+	presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
+	presentInfo.waitSemaphoreCount = 1;
+	presentInfo.pWaitSemaphores = &frame.queueSubmitSemaphore;
+	presentInfo.swapchainCount = 1;
+	presentInfo.pSwapchains = &m_swapchain->swapchain;
+	presentInfo.pImageIndices = &m_swapchain->acquiredImageIndex;
+	presentInfo.pResults = &result;
+
+	vkQueuePresentKHR(m_context.queue[QueueFamily::GRAPHICS], &presentInfo);
 }
 
 bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* swapchainDesc, VulkanSwapchain* vkSwapchain, WindowHandle window)
@@ -142,15 +194,15 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* swapchainDesc, Vulk
 			ENGINE_ASSERT(res == VK_SUCCESS);
 
 			// Create semaphores
-			if (not getCurrentFrame().imageAcquiredSemaphore.empty())
+			for (uint32_t frameIndex = 0; frameIndex < NUM_FRAMES_IN_FLIGHT; frameIndex++)
 			{
-				getCurrentFrame().imageAcquiredSemaphore.resize(vkSwapchain->presentableImages.size());
-				for (size_t i = 0; i < vkSwapchain->presentableImages.size(); i++)
+				Frame& frame = frames[frameIndex];
+				if (frame.imageAcquiredSemaphore == VK_NULL_HANDLE)
 				{
-					VkSemaphoreCreateInfo semaphoreCreateInfo = {};
-					semaphoreCreateInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-					vkCreateSemaphore(m_context.device, &semaphoreCreateInfo, nullptr, &getCurrentFrame().imageAcquiredSemaphore[i]);
-					m_deletionQueue.push([=]() { vkDestroySemaphore(m_context.device, getCurrentFrame().imageAcquiredSemaphore[i], nullptr); });
+					VkSemaphoreCreateInfo semaphoreInfo = {};
+					semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+					vkCreateSemaphore(m_context.device, &semaphoreInfo, nullptr, &frame.imageAcquiredSemaphore);
+					m_deletionQueue.push([=]() { vkDestroySemaphore(m_context.device, frame.imageAcquiredSemaphore, nullptr); });
 				}
 			}
 		}
@@ -361,6 +413,14 @@ bool GraphicsBackendVulkan::createFramesVulkan()
 				fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
 				ENGINE_ASSERT(VK_SUCCESS == vkCreateFence(m_context.device, &fenceInfo, nullptr, &frame.cmdBufferCompletedExecutionFence[queueIndex]));
 				m_deletionQueue.push([=]() { vkDestroyFence(m_context.device, frame.cmdBufferCompletedExecutionFence[queueIndex], nullptr); });
+			}
+
+			if (frame.queueSubmitSemaphore == VK_NULL_HANDLE)
+			{
+				VkSemaphoreCreateInfo semaphoreInfo = {};
+				semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+				ENGINE_ASSERT(VK_SUCCESS == vkCreateSemaphore(m_context.device, &semaphoreInfo, nullptr, &frame.queueSubmitSemaphore));
+				m_deletionQueue.push([=]() { vkDestroySemaphore(m_context.device, frame.queueSubmitSemaphore, nullptr); });
 			}
 		}
 	}
