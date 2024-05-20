@@ -12,10 +12,11 @@ static const void ASSERT_INTERNAL(const char* function_name)
 }
 
 #define ENGINE_ASSERT(p)					\
-{											\
-	if (!p)									\
+	do										\
 	{										\
-		ASSERT_INTERNAL(__FUNCTION__);		\
-		ENGINE_DEBUG_BREAK();				\
-	}										\
-}											\
+		if (!(p))								\
+		{									\
+			ASSERT_INTERNAL(__FUNCTION__);	\
+			ENGINE_DEBUG_BREAK();			\
+		}									\
+	} while (0)

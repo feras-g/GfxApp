@@ -16,6 +16,7 @@ void App::run_main_loop()
         if (!Event::getInstance().hasEvents(quit))
         {
             tick(1.0f);
+            render();
         }
         /* render */
     }

@@ -2,19 +2,17 @@
 #include "GraphicsBackendVulkan.h"
 #include <Engine/Util/Assert.hpp>
 #include <Engine/Core/PlatformDefinitions.h>
+#include <Engine/Util/Logger.h>
 
 #include <stdio.h>
 #include <memory>
 
 bool GraphicsBackendVulkan::init()
 {
-    if (createContextVulkan() == true)
-    {
-        printf("Initialized Vulkan Graphics Backend\n");
-        return true;
-    }
-
-    return false;
+	ENGINE_ASSERT(createContextVulkan());
+	LOG_INFO("Initialized Vulkan Graphics Backend\n");
+	ENGINE_ASSERT(createFramesVulkan());
+    return true;
 }
 
 void GraphicsBackendVulkan::cleanup()
@@ -43,16 +41,13 @@ CommandBuffer GraphicsBackendVulkan::beginCommandBuffer(QueueFamily queueFamily)
 {
 	ENGINE_ASSERT(queueFamily < QueueFamily::COUNT);
 
-	Frame& frame = frame;
+	Frame& frame = getCurrentFrame();
 
-	if (frame.cmdBufferCompletedExecutionFence == VK_NULL_HANDLE)
-	{
-		VkFenceCreateInfo fenceInfo = {};
-		fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-		fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
-		vkCreateFence(m_context.device, &fenceInfo, nullptr, &frame.cmdBufferCompletedExecutionFence);
-		m_deletionQueue.push([=]() { vkDestroyFence(m_context.device, frame.cmdBufferCompletedExecutionFence, nullptr); });
-	}
+	/* Make sure the command buffer to be recorded is available */
+	vkWaitForFences(m_context.device, 1, &frame.cmdBufferCompletedExecutionFence[queueFamily], VK_TRUE, UINT64_MAX);
+
+	/* Fence must be in an unsignaled state */
+	vkResetFences(m_context.device, 1, &frame.cmdBufferCompletedExecutionFence[queueFamily]);
 
 	VkCommandBufferBeginInfo beginInfo = {};
 	beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -78,7 +73,7 @@ void GraphicsBackendVulkan::submitCommandBuffer(QueueFamily queueFamily)
 	submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
 	submitInfo.commandBufferCount = 1;
 	submitInfo.pCommandBuffers = &cmdBuffer;
-	vkQueueSubmit(m_context.queue[queueFamily], 1, &submitInfo, getCurrentFrame().cmdBufferCompletedExecutionFence);
+	vkQueueSubmit(m_context.queue[queueFamily], 1, &submitInfo, getCurrentFrame().cmdBufferCompletedExecutionFence[queueFamily]);
 
 	m_numSubmittedFrames++;
 }
@@ -149,7 +144,6 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* swapchainDesc, Vulk
 			// Create semaphores
 			if (not getCurrentFrame().imageAcquiredSemaphore.empty())
 			{
-				// Signaled by vkAcquireNextImageKHR when a presentable image is acquired
 				getCurrentFrame().imageAcquiredSemaphore.resize(vkSwapchain->presentableImages.size());
 				for (size_t i = 0; i < vkSwapchain->presentableImages.size(); i++)
 				{
@@ -331,6 +325,47 @@ bool GraphicsBackendVulkan::createContextVulkan()
 	}
 
 	return result == VK_SUCCESS;
+}
+
+bool GraphicsBackendVulkan::createFramesVulkan()
+{
+	for (uint32_t i = 0; i < NUM_FRAMES_IN_FLIGHT; i++)
+	{
+		Frame& frame = frames[i];
+
+		for (int queueIndex = 0; queueIndex < QueueFamily::COUNT; queueIndex++)
+		{
+			if (frame.cmdBuffer[queueIndex] == VK_NULL_HANDLE)
+			{
+				// One command pool per queue family, per frame
+				VkCommandPoolCreateInfo poolCreateInfo = {};
+				poolCreateInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+				poolCreateInfo.queueFamilyIndex = queueIndex;
+				poolCreateInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
+				ENGINE_ASSERT(VK_SUCCESS == vkCreateCommandPool(m_context.device, &poolCreateInfo, nullptr, &frame.cmdPool[queueIndex]));
+				m_deletionQueue.push([=]() { vkDestroyCommandPool(m_context.device, frame.cmdPool[queueIndex], nullptr); });
+
+				// One command buffer per queue family, per frame
+				VkCommandBufferAllocateInfo allocInfo = {};
+				allocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+				allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+				allocInfo.commandBufferCount = 1;
+				allocInfo.commandPool = frame.cmdPool[queueIndex];
+				
+				ENGINE_ASSERT(VK_SUCCESS == vkAllocateCommandBuffers(m_context.device, &allocInfo, &frame.cmdBuffer[queueIndex]));
+			}
+
+			if (frame.cmdBufferCompletedExecutionFence[queueIndex] == VK_NULL_HANDLE)
+			{
+				VkFenceCreateInfo fenceInfo = {};
+				fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+				ENGINE_ASSERT(VK_SUCCESS == vkCreateFence(m_context.device, &fenceInfo, nullptr, &frame.cmdBufferCompletedExecutionFence[queueIndex]));
+				m_deletionQueue.push([=]() { vkDestroyFence(m_context.device, frame.cmdBufferCompletedExecutionFence[queueIndex], nullptr); });
+			}
+		}
+	}
+
+	return true;
 }
 
 GraphicsBackendVulkan::~GraphicsBackendVulkan()

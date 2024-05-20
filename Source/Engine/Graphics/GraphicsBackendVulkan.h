@@ -48,21 +48,28 @@ protected:
 	{
 		/* Stores the command buffers for each queue family */
         std::array<VkCommandBuffer, QueueFamily::COUNT> cmdBuffer = { VK_NULL_HANDLE };
+        std::array<VkCommandPool, QueueFamily::COUNT> cmdPool = { VK_NULL_HANDLE };
 
 		/* Signaled by vkAcquireNextImageKHR when a presentable image is acquired/available */
 		std::vector<VkSemaphore> imageAcquiredSemaphore = { VK_NULL_HANDLE };
 
-		VkFence cmdBufferCompletedExecutionFence = VK_NULL_HANDLE;
+        /* Signaled by vkQueueSubmit when submitted command buffer has completed execution */
+        std::array<VkFence, QueueFamily::COUNT> cmdBufferCompletedExecutionFence = { VK_NULL_HANDLE };
 	};
+
+	/* 
+     * Internal function creating the Vulkan resources needed by a frame
+     */
+    bool createFramesVulkan();
 
 	/*
 	 *	 Pipeling frames allows the GPU and CPU to still have work to perform
 	 *   when either one finishes early, avoiding idle times. Recommanded number of frames in flight is 2.
 	 *   This number is NOT linked to the number of swapchain images.
 	 */
-	std::array<Frame, GraphicsBackend::NUM_FRAMES_IN_FLIGHT> frame;
+	std::array<Frame, GraphicsBackend::NUM_FRAMES_IN_FLIGHT> frames;
 
-    constexpr Frame& getCurrentFrame() { return frame[getCurrentFrameIndex()]; };
+    constexpr Frame& getCurrentFrame() { return frames[getCurrentFrameIndex()]; };
 };
 
 /* Helper functions converting generic graphics enum values to Vulkan
