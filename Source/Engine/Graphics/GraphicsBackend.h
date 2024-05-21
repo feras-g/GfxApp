@@ -25,6 +25,15 @@ public:
 	virtual bool init() = 0;
 	virtual void cleanup() = 0;
 	virtual bool createSwapchain(Swapchain* swapchain, WindowHandle window) = 0;
+
+	/* Creates a texture 
+	 *
+	 * param[in, out] desc    The texture description
+	 * param[in, out] texture The handle to the created texture if successful
+	 *
+	 * return True if resource was created, False if not
+	 */
+	virtual bool createTexture(TextureDesc& desc, Texture* texture) = 0;
 	virtual CommandBuffer beginCommandBuffer(QueueFamily queueFamily) = 0;
 	virtual void submitCommandBuffer(QueueFamily queueFamily) = 0;
 	virtual void acquireNextSwapchainImage() = 0;

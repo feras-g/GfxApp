@@ -1,0 +1,12 @@
+#pragma once
+
+#ifdef ENGINE_CONFIG_VULKAN
+#include <Engine/Graphics/Vulkan/CommonIncludes.h>
+
+struct VulkanTexture
+{
+	VkImage image = VK_NULL_HANDLE;
+	VkDeviceMemory memory = VK_NULL_HANDLE;
+};
+
+#endif // ENGINE_CONFIG_VULKAN

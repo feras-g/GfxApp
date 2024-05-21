@@ -37,6 +37,54 @@ bool GraphicsBackendVulkan::createSwapchain(Swapchain* swapchainDesc, WindowHand
     return true;
 }
 
+bool GraphicsBackendVulkan::createTexture(TextureDesc& desc, Texture* texture)
+{
+	VkImage image = VK_NULL_HANDLE;
+	VkImageCreateInfo imageCreateInfo = {};
+
+	imageCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+	imageCreateInfo.flags = 0;
+	imageCreateInfo.imageType = ConvertImageType(desc.imageType);
+	imageCreateInfo.format = ConvertFormat(desc.format);
+	imageCreateInfo.extent = { .width = desc.width, .height = desc.height, .depth = desc.depth };
+	imageCreateInfo.mipLevels = desc.mipLevels;
+	imageCreateInfo.arrayLayers = desc.arrayLayers;
+	imageCreateInfo.samples = (VkSampleCountFlagBits)desc.sampleCount;
+	imageCreateInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
+	imageCreateInfo.usage = 0;
+
+	if (!!(desc.imageUsage & TextureDesc::Usage::COLOR_ATTACHMENT))
+	{
+		imageCreateInfo.usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+	}
+	if (!!(desc.imageUsage & TextureDesc::Usage::DEPTH_STENCIL_ATTACHMENT))
+	{
+		imageCreateInfo.usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+	}
+	if (!!(desc.imageUsage & TextureDesc::Usage::SAMPLED))
+	{
+		imageCreateInfo.usage |= VK_IMAGE_USAGE_SAMPLED_BIT;
+	}
+	if (!!(desc.imageUsage & TextureDesc::Usage::STORAGE))
+	{
+		imageCreateInfo.usage |= VK_IMAGE_USAGE_STORAGE_BIT;
+	}
+
+	imageCreateInfo.sharingMode = m_context.queueFamilyIndices.size() ? VK_SHARING_MODE_CONCURRENT : VK_SHARING_MODE_EXCLUSIVE;
+	imageCreateInfo.queueFamilyIndexCount = (uint32_t)m_context.queueFamilyIndices.size();
+	imageCreateInfo.pQueueFamilyIndices = m_context.queueFamilyIndices.data();
+	imageCreateInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+
+	ENGINE_ASSERT(VK_SUCCESS == vkCreateImage(m_context.device, &imageCreateInfo, nullptr, &image));
+
+	std::unique_ptr<VulkanTexture> vulkanTexture = std::make_unique<VulkanTexture>();
+	vulkanTexture->image = image;
+	texture->gfx_api_object = vulkanTexture.get();
+	m_textures.push_back(std::move(vulkanTexture));
+
+	return true;
+}
+
 CommandBuffer GraphicsBackendVulkan::beginCommandBuffer(QueueFamily queueFamily)
 {
 	ENGINE_ASSERT(queueFamily < QueueFamily::COUNT);
@@ -196,7 +244,7 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* swapchainDesc, Vulk
 			// Create semaphores
 			for (uint32_t frameIndex = 0; frameIndex < NUM_FRAMES_IN_FLIGHT; frameIndex++)
 			{
-				Frame& frame = frames[frameIndex];
+				Frame& frame = m_frames[frameIndex];
 				if (frame.imageAcquiredSemaphore == VK_NULL_HANDLE)
 				{
 					VkSemaphoreCreateInfo semaphoreInfo = {};
@@ -383,7 +431,7 @@ bool GraphicsBackendVulkan::createFramesVulkan()
 {
 	for (uint32_t i = 0; i < NUM_FRAMES_IN_FLIGHT; i++)
 	{
-		Frame& frame = frames[i];
+		Frame& frame = m_frames[i];
 
 		for (int queueIndex = 0; queueIndex < QueueFamily::COUNT; queueIndex++)
 		{

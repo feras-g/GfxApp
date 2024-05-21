@@ -5,18 +5,20 @@
 #include <Engine/Graphics/GraphicsBackend.h>
 #include <Engine/Graphics/Vulkan/VulkanContext.h>
 #include <Engine/Graphics/Vulkan/VulkanSwapchain.h>
+#include <Engine/Graphics/Vulkan/VulkanTexture.h>
 
 class GraphicsBackendVulkan : public GraphicsBackend
 {
 public:
-	bool init() final override;
-    void cleanup() final override;
-	bool createSwapchain(Swapchain* desc, WindowHandle window) override;
-    virtual CommandBuffer beginCommandBuffer(QueueFamily queueFamily) override;
-    virtual void submitCommandBuffer(QueueFamily queueFamily) override;
-    virtual void acquireNextSwapchainImage() override;
-    virtual void presentSwapchainImage() override;
-	~GraphicsBackendVulkan() override;
+    virtual bool init() final override;
+    virtual void cleanup() final override;
+    virtual bool createSwapchain(Swapchain* desc, WindowHandle window) final override;
+    virtual bool createTexture(TextureDesc& desc, Texture* texture) final override;
+    virtual CommandBuffer beginCommandBuffer(QueueFamily queueFamily) final override;
+    virtual void submitCommandBuffer(QueueFamily queueFamily) final override;
+    virtual void acquireNextSwapchainImage() final override;
+    virtual void presentSwapchainImage() final override;
+	~GraphicsBackendVulkan() final override;
 protected:
 
     /* Internal function creating a Vulkan swapchain
@@ -70,9 +72,12 @@ protected:
 	 *   when either one finishes early, avoiding idle times. Recommanded number of frames in flight is 2.
 	 *   This number is NOT linked to the number of swapchain images.
 	 */
-	std::array<Frame, GraphicsBackend::NUM_FRAMES_IN_FLIGHT> frames;
+	std::array<Frame, GraphicsBackend::NUM_FRAMES_IN_FLIGHT> m_frames;
 
-    constexpr Frame& getCurrentFrame() { return frames[getCurrentFrameIndex()]; };
+    constexpr Frame& getCurrentFrame() { return m_frames[getCurrentFrameIndex()]; };
+
+    /* Texture handles */
+    std::vector<std::unique_ptr<VulkanTexture>> m_textures;
 };
 
 /* Helper functions converting generic graphics enum values to Vulkan
@@ -100,6 +105,21 @@ static constexpr VkColorSpaceKHR ConvertColorSpace(ColorSpace colorSpace)
     }
 
     return VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
+}
+
+static constexpr VkImageType ConvertImageType(TextureDesc::Type imageType)
+{
+    switch (imageType)
+    {
+    case TextureDesc::Type::TEXTURE_1D:
+        return VK_IMAGE_TYPE_1D;
+    case TextureDesc::Type::TEXTURE_2D:
+        return VK_IMAGE_TYPE_2D;
+    case TextureDesc::Type::TEXTURE_3D:
+        return VK_IMAGE_TYPE_3D;
+    }
+
+    return VK_IMAGE_TYPE_2D;
 }
 
 #endif // ENGINE_CONFIG_VULKAN

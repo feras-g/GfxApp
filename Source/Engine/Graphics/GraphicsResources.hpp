@@ -18,8 +18,8 @@ struct GraphicsResource
 
 struct Swapchain : GraphicsResource
 {
-	uint32_t width = 0;
-	uint32_t height = 0;
+	uint32_t width = 1;
+	uint32_t height = 1;
 	uint32_t bufferCount = 2;
 	Format format = Format::R8G8B8A8_UNORM;
 	ColorSpace colorSpace = ColorSpace::SRGB_NON_LINEAR;
@@ -28,4 +28,34 @@ struct Swapchain : GraphicsResource
 struct CommandBuffer : GraphicsResource
 {
 
+};
+
+struct TextureDesc
+{
+	uint32_t width = 1;
+	uint32_t height = 1;
+	uint32_t depth = 1;
+	uint32_t arrayLayers = 1;
+	uint32_t mipLevels = 1;
+	uint32_t sampleCount = 1;
+	Format   format = Format::NONE;
+	enum class Type
+	{
+		TEXTURE_1D,
+		TEXTURE_2D,
+		TEXTURE_3D,
+	} imageType = Type::TEXTURE_2D;
+
+	enum Usage
+	{
+		COLOR_ATTACHMENT,
+		DEPTH_STENCIL_ATTACHMENT,
+		SAMPLED, // Supports SAMPLING operation
+		STORAGE, // Supports LOAD, STORE, ATOMIC operations
+	} imageUsage;
+};
+
+struct Texture : GraphicsResource
+{
+	TextureDesc desc;
 };
