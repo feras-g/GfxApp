@@ -10,7 +10,7 @@ void BaseSampleApp::init(const char* appName)
 	}
 }
 
-void BaseSampleApp::tick(float dt)
+void BaseSampleApp::update(float dt)
 {
 	//printf("Updating BaseSampleApp\n");
 }

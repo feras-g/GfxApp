@@ -1,3 +1,6 @@
+#include "App.h"
+#include "App.h"
+#include "App.h"
 #include <Engine/Core/App.h>
 #include <Engine/Util/Timer.h>
 #include <Engine/Util/Assert.hpp>
@@ -9,16 +12,29 @@
 
 #include <Engine/Graphics/GraphicsBackendVulkan.h>
 
+void App::onSuspend()
+{
+    graphicsBackend->waitForIdleGPU();
+    bInSuspend = true;
+}
+
+void App::onResume()
+{
+    bInSuspend = false;
+}
+
 void App::run_main_loop()
 {
-	while(!quit)
+	while(!bQuit)
     {
-        if (!Event::getInstance().hasEvents(quit))
+        Event::getInstance().getEvents(bQuit);
+        
+        if (!bInSuspend)
         {
-            tick(1.0f);
+            update(1.0f);
             render();
         }
-        /* render */
+
     }
 
     cleanup();

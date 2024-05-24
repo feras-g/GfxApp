@@ -8,9 +8,10 @@
 
 LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-	static bool s_in_sizemove = false;
-	static bool s_in_resize = false;
-
+	static bool s_InSizeMove = false;
+	static bool s_InResize = false;
+	static bool s_InSuspend = false;
+	static bool s_IsMinimized = false;
 	if (m_hwnd == nullptr)
 	{
 		m_hwnd = hwnd;
@@ -39,6 +40,7 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 			onClose();
 			return 0;
 		}
+		break;
 		case WM_MOUSEMOVE:
 		{
 			onMouseMove(lParam);
@@ -46,53 +48,44 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 		break;
 		case WM_ENTERSIZEMOVE:
 		{
-			s_in_sizemove = true;
+			s_InSizeMove = true;
 		}
 		break;
 		case WM_EXITSIZEMOVE:
 		{
-			s_in_sizemove = false;
+			s_InSizeMove = false;
 
-			if (s_in_resize)
+			if (s_InResize)
 			{
 				RECT rc;
 				GetClientRect(hwnd, &rc);
 				printf("Resized : width = %d, height = %d\n", rc.right - rc.left, rc.bottom - rc.top);
-				s_in_resize = false;
+				s_InResize = false;
 			}
 		}
 		break;
 		case WM_SIZE:
 		{
-			if (!s_in_sizemove)
+			
+			if (wParam == SIZE_MINIMIZED)
 			{
-				// Handle maximize/minimize window
-				RECT rc;
-				GetClientRect(hwnd, &rc);
-				// rc.right - rc.left, rc.bottom - rc.top
+				if (not s_IsMinimized)
+				{
+					s_IsMinimized = true;
+					app->onSuspend();
+				}
 			}
-			else
+			else if (s_IsMinimized)
 			{
-				s_in_resize = true;
+				s_IsMinimized = false;
+				app->onResume();
 			}
+
 		}
 		break;
 	}
 	
 	return DefWindowProcA(hwnd, uMsg, wParam, lParam);
-}
-
-void Win32Event::pollEvents()
-{
-	MSG msg = {};
-	while (WM_QUIT != msg.message)
-	{
-		if (PeekMessage(&msg, m_hwnd, 0, 0, PM_REMOVE))
-		{
-			TranslateMessage(&msg);
-			DispatchMessage(&msg);
-		}
-	}
 }
 
 void Win32Event::onClose()
@@ -108,21 +101,14 @@ void Win32Event::onMouseMove(LPARAM lParam)
 	input.mousePosClient.y = GET_Y_LPARAM(lParam);
 }
 
-bool Event::hasEvents(bool& quit)
+void Event::getEvents(bool& quit)
 {
-	//printf("Poll Events\n");
 	MSG msg = {};
 	if (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
 	{
-		if (msg.message == WM_QUIT)
-		{
-			quit = true;
-		}
+		if (msg.message == WM_QUIT) { quit = true; }
 		TranslateMessage(&msg);
 		DispatchMessage(&msg);
-		return true;
 	}
-
-	return false;
 }
 

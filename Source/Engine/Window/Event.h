@@ -6,7 +6,7 @@ class Event : public Singleton<Event>
 {
 public:
 	Event() {};
-	bool hasEvents(bool& quit);
+	void getEvents(bool& quit);
 };
 
 

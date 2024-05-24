@@ -6,7 +6,7 @@ class ExampleSceneApp : public BaseSampleApp
 {
 public:
 	void sampleInit() final override;
-	void tick(float dt) override;
+	void update(float dt) override;
 	void render() override;
 };
 
@@ -15,9 +15,9 @@ void ExampleSceneApp::sampleInit()
 	printf("Initializing ExampleSceneApp\n");
 }
 
-void ExampleSceneApp::tick(float dt)
+void ExampleSceneApp::update(float dt)
 {
-	BaseSampleApp::tick(dt);
+	BaseSampleApp::update(dt);
 	//printf("Updating ExampleSceneApp\n");
 }
 

@@ -18,6 +18,7 @@ public:
     virtual void submitCommandBuffer(QueueFamily queueFamily) final override;
     virtual void acquireNextSwapchainImage() final override;
     virtual void presentSwapchainImage() final override;
+    virtual void waitForIdleGPU() final override;
 	~GraphicsBackendVulkan() final override;
 protected:
 

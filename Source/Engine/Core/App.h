@@ -16,15 +16,20 @@ public:
 	App() = default;
 	virtual ~App() = default;
 
+	/* Events */
+	bool bQuit = false;
+	bool bInSuspend = false;
+	void onSuspend();
+	void onResume();
+
 	/* Main application loop */
-	bool quit = false;
 	void run_main_loop();
 	
 	bool init(const char* appName);
 	bool initGraphicsBackend();
 	bool initWindow();
 
-	virtual void tick(float dt) = 0;
+	virtual void update(float dt) = 0;
 	virtual void render() = 0;
 
 	void cleanup();
