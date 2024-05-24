@@ -91,6 +91,14 @@ CommandBuffer GraphicsBackendVulkan::beginCommandBuffer(QueueFamily queueFamily)
 
 	Frame& frame = getCurrentFrame();
 
+	if (m_numSubmittedFrames >= NUM_FRAMES_IN_FLIGHT)
+	{
+		/* Make sure the next command buffer to be recorded is available */
+		vkWaitForFences(m_context.device, 1, &frame.cmdBufferCompletedExecutionFence[queueFamily], VK_TRUE, UINT64_MAX);
+		/* Fence must be in an unsignaled state */
+		vkResetFences(m_context.device, 1, &frame.cmdBufferCompletedExecutionFence[queueFamily]);
+	}
+
 	VkCommandBufferBeginInfo beginInfo = {};
 	beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
 	beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
@@ -109,6 +117,22 @@ void GraphicsBackendVulkan::submitCommandBuffer(QueueFamily queueFamily)
 
 	Frame& frame = getCurrentFrame();
 
+	VkImageMemoryBarrier transitionToPresent = {};
+	transitionToPresent.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+	transitionToPresent.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+	transitionToPresent.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT;
+	transitionToPresent.oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+	transitionToPresent.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+	transitionToPresent.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	transitionToPresent.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	transitionToPresent.image = m_swapchain->images[m_swapchain->acquiredImageIndex];
+	transitionToPresent.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+	transitionToPresent.subresourceRange.baseMipLevel = 0;
+	transitionToPresent.subresourceRange.levelCount = 1;
+	transitionToPresent.subresourceRange.baseArrayLayer = 0;
+	transitionToPresent.subresourceRange.layerCount = 1;
+	vkCmdPipelineBarrier(getCurrentFrame().cmdBuffer[QueueFamily::GRAPHICS], VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, VK_NULL_HANDLE, 0, VK_NULL_HANDLE, 1, &transitionToPresent);
+
 	VkCommandBuffer& cmdBuffer = getCurrentFrame().cmdBuffer[queueFamily];
 
 	vkEndCommandBuffer(getCurrentFrame().cmdBuffer[queueFamily]);
@@ -119,7 +143,6 @@ void GraphicsBackendVulkan::submitCommandBuffer(QueueFamily queueFamily)
 	submitInfo.pCommandBuffers = &cmdBuffer;
 	submitInfo.signalSemaphoreCount = 1;
 	submitInfo.pSignalSemaphores = &frame.queueSubmitSemaphore;
-	
 	submitInfo.waitSemaphoreCount = 1;
 	submitInfo.pWaitSemaphores = &frame.imageAcquiredSemaphore;
 
@@ -127,18 +150,6 @@ void GraphicsBackendVulkan::submitCommandBuffer(QueueFamily queueFamily)
 	submitInfo.pWaitDstStageMask = &waitDstStage;
 
 	vkQueueSubmit(m_context.queue[queueFamily], 1, &submitInfo, frame.cmdBufferCompletedExecutionFence[queueFamily]);
-
-	m_numSubmittedFrames++;
-
-	if (m_numSubmittedFrames >= NUM_FRAMES_IN_FLIGHT)
-	{
-		/* Make sure the next command buffer to be recorded is available */
-		frame = getCurrentFrame();
-		vkWaitForFences(m_context.device, 1, &frame.cmdBufferCompletedExecutionFence[queueFamily], VK_TRUE, UINT64_MAX);
-		/* Fence must be in an unsignaled state */
-		vkResetFences(m_context.device, 1, &frame.cmdBufferCompletedExecutionFence[queueFamily]);
-	}
-
 }
 
 void GraphicsBackendVulkan::acquireNextSwapchainImage()
@@ -156,15 +167,29 @@ void GraphicsBackendVulkan::acquireNextSwapchainImage()
 			ENGINE_ASSERT_NOT_IMPLEMENTED();
 		}
 
-		ENGINE_ASSERT(false);
+		ENGINE_ASSERT_NOT_IMPLEMENTED();
 	}
+
+	VkImageMemoryBarrier transitionToColorAttachment = {};
+	transitionToColorAttachment.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+	transitionToColorAttachment.srcAccessMask = VK_ACCESS_NONE;
+	transitionToColorAttachment.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+	transitionToColorAttachment.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;	// oldLayout as undefined as we don't need to preserve image content
+	transitionToColorAttachment.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+	transitionToColorAttachment.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	transitionToColorAttachment.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	transitionToColorAttachment.image = m_swapchain->images[m_swapchain->acquiredImageIndex];
+	transitionToColorAttachment.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+	transitionToColorAttachment.subresourceRange.baseMipLevel = 0;
+	transitionToColorAttachment.subresourceRange.levelCount = 1;
+	transitionToColorAttachment.subresourceRange.baseArrayLayer = 0;
+	transitionToColorAttachment.subresourceRange.layerCount = 1;
+	vkCmdPipelineBarrier(getCurrentFrame().cmdBuffer[QueueFamily::GRAPHICS], VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0, 0, VK_NULL_HANDLE, 0, VK_NULL_HANDLE, 1, &transitionToColorAttachment);
 }
 
 void GraphicsBackendVulkan::presentSwapchainImage()
 {
 	Frame& frame = getCurrentFrame();
-
-	VkResult result;
 
 	VkPresentInfoKHR presentInfo = {};
 	presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
@@ -173,14 +198,26 @@ void GraphicsBackendVulkan::presentSwapchainImage()
 	presentInfo.swapchainCount = 1;
 	presentInfo.pSwapchains = &m_swapchain->swapchain;
 	presentInfo.pImageIndices = &m_swapchain->acquiredImageIndex;
-	presentInfo.pResults = &result;
 
-	vkQueuePresentKHR(m_context.queue[QueueFamily::GRAPHICS], &presentInfo);
+	VkResult result = vkQueuePresentKHR(m_context.queue[QueueFamily::GRAPHICS], &presentInfo);
+
+	if (result != VK_SUCCESS)
+	{
+		/* Swapchain images no longer match native surface properties */
+		if (result == VK_SUBOPTIMAL_KHR || result == VK_ERROR_OUT_OF_DATE_KHR)
+		{
+			/* Need to recreate the swapchain images */
+			ENGINE_ASSERT_NOT_IMPLEMENTED();
+		}
+
+		ENGINE_ASSERT_NOT_IMPLEMENTED();
+	}
+
+	m_numSubmittedFrames++;
 }
 
 bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* swapchainDesc, VulkanSwapchain* vkSwapchain, WindowHandle window)
 {
-	// create vulkan swapchain
 	VkResult res = VK_ERROR_UNKNOWN;
 
 	if (vkSwapchain->surface == VK_NULL_HANDLE)
@@ -195,71 +232,69 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* swapchainDesc, Vulk
 #endif // _WIN32
 	}
 
+	VkSurfaceCapabilitiesKHR surfaceCapabilities;
+	res = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_context.physicalDevice, vkSwapchain->surface, &surfaceCapabilities);
+	ENGINE_ASSERT(res == VK_SUCCESS);
+
+	if (res == VK_SUCCESS)
 	{
-		VkSurfaceCapabilitiesKHR surfaceCapabilities;
-		res = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_context.physicalDevice, vkSwapchain->surface, &surfaceCapabilities);
+		uint32_t imageCount = std::max(swapchainDesc->bufferCount, surfaceCapabilities.minImageCount);
+
+		VkSwapchainCreateInfoKHR createInfo = {};
+		createInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
+		createInfo.surface = vkSwapchain->surface;
+		createInfo.minImageCount = imageCount;
+		createInfo.imageFormat = ConvertFormat(swapchainDesc->format);
+		createInfo.imageColorSpace = ConvertColorSpace(swapchainDesc->colorSpace);
+		createInfo.imageExtent.width = swapchainDesc->width;
+		createInfo.imageExtent.height = swapchainDesc->height;
+		createInfo.imageArrayLayers = 1;
+		createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+		createInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
+		createInfo.preTransform = surfaceCapabilities.currentTransform;
+		createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+		createInfo.presentMode = VK_PRESENT_MODE_FIFO_KHR;
+		createInfo.clipped = VK_TRUE;
+		createInfo.oldSwapchain = vkSwapchain->swapchain;
+
+		if (createInfo.oldSwapchain != VK_NULL_HANDLE)
+		{
+			vkDestroySwapchainKHR(m_context.device, vkSwapchain->swapchain, nullptr);
+		}
+
+		res = vkCreateSwapchainKHR(m_context.device, &createInfo, nullptr, &vkSwapchain->swapchain);
+		ENGINE_ASSERT(res == VK_SUCCESS);
+		m_deletionQueue.push([=]() { vkDestroySwapchainKHR(m_context.device, vkSwapchain->swapchain, nullptr); });
+		/* Important : surface must be destroyed after swapchain. Add it to deletion queue in this order */
+		m_deletionQueue.push([=]() { vkDestroySurfaceKHR(m_context.instance, vkSwapchain->surface, nullptr); });
+
+		// Get presentable images
+		uint32_t image_count;
+		res = vkGetSwapchainImagesKHR(m_context.device, vkSwapchain->swapchain, &image_count, nullptr);
 		ENGINE_ASSERT(res == VK_SUCCESS);
 
-		if (res == VK_SUCCESS)
+		vkSwapchain->images.resize(image_count);
+		res = vkGetSwapchainImagesKHR(m_context.device, vkSwapchain->swapchain, &image_count, vkSwapchain->images.data());
+		ENGINE_ASSERT(res == VK_SUCCESS);
+
+		// Create semaphores
+		for (uint32_t frameIndex = 0; frameIndex < NUM_FRAMES_IN_FLIGHT; frameIndex++)
 		{
-			uint32_t imageCount = std::max(swapchainDesc->bufferCount, surfaceCapabilities.minImageCount);
-
-			VkSwapchainCreateInfoKHR createInfo = {};
-			createInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
-			createInfo.surface = vkSwapchain->surface;
-			createInfo.minImageCount = imageCount;
-			createInfo.imageFormat = ConvertFormat(swapchainDesc->format);
-			createInfo.imageColorSpace = ConvertColorSpace(swapchainDesc->colorSpace);
-			createInfo.imageExtent.width = swapchainDesc->width;
-			createInfo.imageExtent.height = swapchainDesc->height;
-			createInfo.imageArrayLayers = 1;
-			createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
-			createInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
-			createInfo.preTransform = surfaceCapabilities.currentTransform;
-			createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
-			createInfo.presentMode = VK_PRESENT_MODE_FIFO_KHR;
-			createInfo.clipped = VK_TRUE;
-			createInfo.oldSwapchain = vkSwapchain->swapchain;
-
-			if (createInfo.oldSwapchain != VK_NULL_HANDLE)
+			Frame& frame = m_frames[frameIndex];
+			if (frame.imageAcquiredSemaphore == VK_NULL_HANDLE)
 			{
-				vkDestroySwapchainKHR(m_context.device, vkSwapchain->swapchain, nullptr);
-			}
-
-			res = vkCreateSwapchainKHR(m_context.device, &createInfo, nullptr, &vkSwapchain->swapchain);
-			ENGINE_ASSERT(res == VK_SUCCESS);
-			m_deletionQueue.push([=]() { vkDestroySwapchainKHR(m_context.device, vkSwapchain->swapchain, nullptr); });
-			/* Important : surface must be destroyed after swapchain. Add it to deletion queue in this order */
-			m_deletionQueue.push([=]() { vkDestroySurfaceKHR(m_context.instance, vkSwapchain->surface, nullptr); });
-
-			// Get presentable images
-			uint32_t image_count;
-			res = vkGetSwapchainImagesKHR(m_context.device, vkSwapchain->swapchain, &image_count, nullptr);
-			ENGINE_ASSERT(res == VK_SUCCESS);
-
-			vkSwapchain->presentableImages.resize(image_count);
-			res = vkGetSwapchainImagesKHR(m_context.device, vkSwapchain->swapchain, &image_count, vkSwapchain->presentableImages.data());
-			ENGINE_ASSERT(res == VK_SUCCESS);
-
-			// Create semaphores
-			for (uint32_t frameIndex = 0; frameIndex < NUM_FRAMES_IN_FLIGHT; frameIndex++)
-			{
-				Frame& frame = m_frames[frameIndex];
-				if (frame.imageAcquiredSemaphore == VK_NULL_HANDLE)
-				{
-					VkSemaphoreCreateInfo semaphoreInfo = {};
-					semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-					vkCreateSemaphore(m_context.device, &semaphoreInfo, nullptr, &frame.imageAcquiredSemaphore);
-					m_deletionQueue.push([=]() { vkDestroySemaphore(m_context.device, frame.imageAcquiredSemaphore, nullptr); });
-				}
+				VkSemaphoreCreateInfo semaphoreInfo = {};
+				semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+				vkCreateSemaphore(m_context.device, &semaphoreInfo, nullptr, &frame.imageAcquiredSemaphore);
+				m_deletionQueue.push([=]() { vkDestroySemaphore(m_context.device, frame.imageAcquiredSemaphore, nullptr); });
 			}
 		}
-		else
-		{
-			return false;
-		}
-
 	}
+	else
+	{
+		return false;
+	}
+
 
 	return res == VK_SUCCESS;
 }
