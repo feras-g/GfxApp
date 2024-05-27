@@ -16,13 +16,18 @@ struct GraphicsResource
 	virtual ~GraphicsResource() = default;
 };
 
-struct Swapchain : GraphicsResource
+struct SwapchainDesc
 {
 	uint32_t width = 1;
 	uint32_t height = 1;
 	uint32_t bufferCount = 2;
 	Format format = Format::R8G8B8A8_UNORM;
 	ColorSpace colorSpace = ColorSpace::SRGB_NON_LINEAR;
+};
+
+struct Swapchain : GraphicsResource
+{
+	SwapchainDesc desc;
 };
 
 struct CommandBuffer : GraphicsResource

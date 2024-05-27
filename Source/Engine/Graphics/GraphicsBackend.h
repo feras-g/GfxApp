@@ -16,6 +16,9 @@
 class GraphicsBackend
 {
 public:
+
+	const char* debugName = "Unknown API";
+
 	/* The number of frames the CPU and GPU can work on at the same time */
 	static constexpr uint32_t NUM_FRAMES_IN_FLIGHT = 2;
 
@@ -43,6 +46,9 @@ public:
 	virtual void waitForIdleGPU() = 0;
 
 	virtual ~GraphicsBackend() = default;
+
+	std::unique_ptr<CommandBuffer> cmdBuffer;
+	std::unique_ptr<Swapchain> swapchain;
 
 protected:
 	ResouceDeletionQueue m_deletionQueue;

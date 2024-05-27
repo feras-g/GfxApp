@@ -7,9 +7,7 @@
 class App
 {
 protected:
-	std::unique_ptr<CommandBuffer> cmdBuffer;
 	std::unique_ptr<GraphicsBackend> graphicsBackend;
-	std::unique_ptr<Swapchain> swapchain;
 	std::unique_ptr<Window> window;
 	const char* appName; 
 public:
@@ -21,6 +19,7 @@ public:
 	bool bInSuspend = false;
 	void onSuspend();
 	void onResume();
+	void onWindowSizeChanged(uint32_t width, uint32_t height);
 
 	/* Main application loop */
 	void run_main_loop();

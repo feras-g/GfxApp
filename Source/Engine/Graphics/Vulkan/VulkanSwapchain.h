@@ -11,6 +11,7 @@ struct VulkanSwapchain
 	VkSurfaceKHR surface = VK_NULL_HANDLE;
 	std::vector<VkImage> images;
 	uint32_t acquiredImageIndex = 0;
+
 };
 
 #endif // ENGINE_CONFIG_VULKAN

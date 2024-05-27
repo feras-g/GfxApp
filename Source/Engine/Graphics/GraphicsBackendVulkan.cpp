@@ -10,8 +10,8 @@
 bool GraphicsBackendVulkan::init()
 {
 	ENGINE_ASSERT(createContextVulkan());
-	LOG_INFO("Initialized Vulkan Graphics Backend\n");
 	ENGINE_ASSERT(createFramesVulkan());
+	debugName = "Vulkan";
     return true;
 }
 
@@ -19,20 +19,20 @@ void GraphicsBackendVulkan::cleanup()
 {
 	vkDeviceWaitIdle(m_context.device);
 	m_deletionQueue.execute();
+	vkDestroySwapchainKHR(m_context.device, m_swapchain->swapchain, nullptr);
+	vkDestroySurfaceKHR(m_context.instance, m_swapchain->surface, nullptr);
 	vkDestroyDevice(m_context.device, nullptr);
 	vkDestroyInstance(m_context.instance, nullptr);
 }
 
-bool GraphicsBackendVulkan::createSwapchain(Swapchain* swapchainDesc, WindowHandle window)
+bool GraphicsBackendVulkan::createSwapchain(Swapchain* swapchain, WindowHandle window)
 {
 	m_swapchain = std::make_unique<VulkanSwapchain>();
 
-	if (createSwapchainVulkan(swapchainDesc, m_swapchain.get(), window) == false)
+	if (createSwapchainVulkan(swapchain, m_swapchain.get(), window) == false)
 	{
 		return false;
 	}
-
-	swapchainDesc->gfx_api_object = m_swapchain.get();
 
     return true;
 }
@@ -158,18 +158,6 @@ void GraphicsBackendVulkan::acquireNextSwapchainImage()
 	
 	VkResult result = vkAcquireNextImageKHR(m_context.device, m_swapchain->swapchain, UINT64_MAX, frame.imageAcquiredSemaphore, VK_NULL_HANDLE, &m_swapchain->acquiredImageIndex);
 
-	if (result != VK_SUCCESS)
-	{
-		/* Swapchain images no longer match native surface properties */
-		if (result == VK_SUBOPTIMAL_KHR || result == VK_ERROR_OUT_OF_DATE_KHR)
-		{
-			/* Need to recreate the swapchain images */
-			ENGINE_ASSERT_NOT_IMPLEMENTED();
-		}
-
-		ENGINE_ASSERT_NOT_IMPLEMENTED();
-	}
-
 	VkImageMemoryBarrier transitionToColorAttachment = {};
 	transitionToColorAttachment.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
 	transitionToColorAttachment.srcAccessMask = VK_ACCESS_NONE;
@@ -207,10 +195,9 @@ void GraphicsBackendVulkan::presentSwapchainImage()
 		if (result == VK_SUBOPTIMAL_KHR || result == VK_ERROR_OUT_OF_DATE_KHR)
 		{
 			/* Need to recreate the swapchain images */
-			ENGINE_ASSERT_NOT_IMPLEMENTED();
+			vkDeviceWaitIdle(m_context.device);
+			createSwapchainVulkan(swapchain.get(), m_swapchain.get(), nullptr);
 		}
-
-		ENGINE_ASSERT_NOT_IMPLEMENTED();
 	}
 
 	m_numSubmittedFrames++;
@@ -223,9 +210,9 @@ void GraphicsBackendVulkan::waitForIdleGPU()
 	
 }
 
-bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* swapchainDesc, VulkanSwapchain* vkSwapchain, WindowHandle window)
+bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* genericSwapchain, VulkanSwapchain* vkSwapchain, WindowHandle window)
 {
-	VkResult res = VK_ERROR_UNKNOWN;
+	VkResult res = VK_SUCCESS;
 
 	if (vkSwapchain->surface == VK_NULL_HANDLE)
 	{
@@ -237,24 +224,24 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* swapchainDesc, Vulk
 		res = vkCreateWin32SurfaceKHR(m_context.instance, &create_info, nullptr, &vkSwapchain->surface);
 		ENGINE_ASSERT(res == VK_SUCCESS);
 #endif // _WIN32
+
 	}
 
-	VkSurfaceCapabilitiesKHR surfaceCapabilities;
+	VkSurfaceCapabilitiesKHR surfaceCapabilities = {};
 	res = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_context.physicalDevice, vkSwapchain->surface, &surfaceCapabilities);
-	ENGINE_ASSERT(res == VK_SUCCESS);
-
+	
 	if (res == VK_SUCCESS)
 	{
-		uint32_t imageCount = std::max(swapchainDesc->bufferCount, surfaceCapabilities.minImageCount);
+		uint32_t imageCount = std::max(genericSwapchain->desc.bufferCount, surfaceCapabilities.minImageCount);
 
 		VkSwapchainCreateInfoKHR createInfo = {};
 		createInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
 		createInfo.surface = vkSwapchain->surface;
 		createInfo.minImageCount = imageCount;
-		createInfo.imageFormat = ConvertFormat(swapchainDesc->format);
-		createInfo.imageColorSpace = ConvertColorSpace(swapchainDesc->colorSpace);
-		createInfo.imageExtent.width = swapchainDesc->width;
-		createInfo.imageExtent.height = swapchainDesc->height;
+		createInfo.imageFormat = ConvertFormat(genericSwapchain->desc.format);
+		createInfo.imageColorSpace = ConvertColorSpace(genericSwapchain->desc.colorSpace);
+		createInfo.imageExtent.width = genericSwapchain->desc.width;
+		createInfo.imageExtent.height = genericSwapchain->desc.height;
 		createInfo.imageArrayLayers = 1;
 		createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
 		createInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
@@ -264,16 +251,14 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* swapchainDesc, Vulk
 		createInfo.clipped = VK_TRUE;
 		createInfo.oldSwapchain = vkSwapchain->swapchain;
 
-		if (createInfo.oldSwapchain != VK_NULL_HANDLE)
-		{
-			vkDestroySwapchainKHR(m_context.device, vkSwapchain->swapchain, nullptr);
-		}
-
 		res = vkCreateSwapchainKHR(m_context.device, &createInfo, nullptr, &vkSwapchain->swapchain);
 		ENGINE_ASSERT(res == VK_SUCCESS);
-		m_deletionQueue.push([=]() { vkDestroySwapchainKHR(m_context.device, vkSwapchain->swapchain, nullptr); });
-		/* Important : surface must be destroyed after swapchain. Add it to deletion queue in this order */
-		m_deletionQueue.push([=]() { vkDestroySurfaceKHR(m_context.instance, vkSwapchain->surface, nullptr); });
+
+		/* Swapchain recreation case */
+		if (createInfo.oldSwapchain != VK_NULL_HANDLE)
+		{
+			vkDestroySwapchainKHR(m_context.device, createInfo.oldSwapchain, nullptr);
+		}
 
 		// Get presentable images
 		uint32_t image_count;
@@ -284,26 +269,28 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* swapchainDesc, Vulk
 		res = vkGetSwapchainImagesKHR(m_context.device, vkSwapchain->swapchain, &image_count, vkSwapchain->images.data());
 		ENGINE_ASSERT(res == VK_SUCCESS);
 
-		// Create semaphores
-		for (uint32_t frameIndex = 0; frameIndex < NUM_FRAMES_IN_FLIGHT; frameIndex++)
+		/* Create semaphore on initial swapchain creation */
+		if (createInfo.oldSwapchain == VK_NULL_HANDLE)
 		{
-			Frame& frame = m_frames[frameIndex];
-			if (frame.imageAcquiredSemaphore == VK_NULL_HANDLE)
+			for (uint32_t frameIndex = 0; frameIndex < NUM_FRAMES_IN_FLIGHT; frameIndex++)
 			{
-				VkSemaphoreCreateInfo semaphoreInfo = {};
-				semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-				vkCreateSemaphore(m_context.device, &semaphoreInfo, nullptr, &frame.imageAcquiredSemaphore);
-				m_deletionQueue.push([=]() { vkDestroySemaphore(m_context.device, frame.imageAcquiredSemaphore, nullptr); });
+				Frame& frame = m_frames[frameIndex];
+				if (frame.imageAcquiredSemaphore == VK_NULL_HANDLE)
+				{
+					VkSemaphoreCreateInfo semaphoreInfo = {};
+					semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+					vkCreateSemaphore(m_context.device, &semaphoreInfo, nullptr, &frame.imageAcquiredSemaphore);
+					m_deletionQueue.push([=]() { vkDestroySemaphore(m_context.device, frame.imageAcquiredSemaphore, nullptr); });
+				}
 			}
 		}
-	}
-	else
-	{
-		return false;
+
+		genericSwapchain->gfx_api_object = vkSwapchain->swapchain;
+
+		return true;
 	}
 
-
-	return res == VK_SUCCESS;
+	return false;
 }
 
 bool GraphicsBackendVulkan::createContextVulkan()

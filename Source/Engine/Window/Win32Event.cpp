@@ -59,14 +59,15 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 			{
 				RECT rc;
 				GetClientRect(hwnd, &rc);
-				printf("Resized : width = %d, height = %d\n", rc.right - rc.left, rc.bottom - rc.top);
+
+				app->onWindowSizeChanged(rc.right - rc.left, rc.bottom - rc.top);
 				s_InResize = false;
 			}
 		}
 		break;
 		case WM_SIZE:
 		{
-			
+			s_InResize = true;
 			if (wParam == SIZE_MINIMIZED)
 			{
 				if (not s_IsMinimized)

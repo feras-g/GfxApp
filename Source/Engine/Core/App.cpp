@@ -1,6 +1,4 @@
 #include "App.h"
-#include "App.h"
-#include "App.h"
 #include <Engine/Core/App.h>
 #include <Engine/Util/Timer.h>
 #include <Engine/Util/Assert.hpp>
@@ -23,6 +21,13 @@ void App::onResume()
     bInSuspend = false;
 }
 
+void App::onWindowSizeChanged(uint32_t width, uint32_t height)
+{
+    LOG_INFO("Window Resized (w: {}, h: {})", width, height);
+    graphicsBackend->swapchain->desc.width  = std::max(1u, width);
+    graphicsBackend->swapchain->desc.height = std::max(1u, height);
+}
+
 void App::run_main_loop()
 {
 	while(!bQuit)
@@ -42,8 +47,8 @@ void App::run_main_loop()
 
 bool App::init(const char* appName)
 {
-    printf("Initializing App \"%s\"\n", appName);
     /* initializes basic systems used by the derived applications i.e window, inputs, timer ... */
+
     this->appName = appName;
 
     /* Logger */
@@ -52,8 +57,12 @@ bool App::init(const char* appName)
     /* Graphics API */
     initGraphicsBackend();
 
+    LOG_INFO("Initialized Graphics Backend ({})", graphicsBackend->debugName);
+
     /* Window */
     initWindow();
+
+    LOG_INFO("Initialized App subsystems");
 
     return true;
 }
@@ -90,14 +99,14 @@ bool App::initWindow()
 
     ENGINE_ASSERT(window->init(windowInfo));
 
-    swapchain = std::make_unique<Swapchain>();
-    swapchain->width = windowInfo.width;
-    swapchain->height = windowInfo.height;
-    swapchain->format = Format::R8G8B8A8_UNORM;
-    swapchain->colorSpace = ColorSpace::SRGB_NON_LINEAR;
+    graphicsBackend->swapchain = std::make_unique<Swapchain>();
+    graphicsBackend->swapchain->desc.width = windowInfo.width;
+    graphicsBackend->swapchain->desc.height = windowInfo.height;
+    graphicsBackend->swapchain->desc.format = Format::R8G8B8A8_UNORM;
+    graphicsBackend->swapchain->desc.colorSpace = ColorSpace::SRGB_NON_LINEAR;
 
     ENGINE_ASSERT(graphicsBackend.get());
-    ENGINE_ASSERT(graphicsBackend->createSwapchain(swapchain.get(), window->getHandle()));
+    ENGINE_ASSERT(graphicsBackend->createSwapchain(graphicsBackend->swapchain.get(), window->getHandle()));
 
     return true;
 }
