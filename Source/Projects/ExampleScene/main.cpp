@@ -33,5 +33,5 @@ int main()
 {
 	ExampleSceneApp app;
 	app.init("ExampleSceneApp");
-	app.run_main_loop();
+	app.runMainLoop();
 }

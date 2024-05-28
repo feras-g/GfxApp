@@ -70,7 +70,7 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 			s_InResize = true;
 			if (wParam == SIZE_MINIMIZED)
 			{
-				if (not s_IsMinimized)
+				if (!s_IsMinimized)
 				{
 					s_IsMinimized = true;
 					app->onSuspend();
@@ -81,7 +81,6 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 				s_IsMinimized = false;
 				app->onResume();
 			}
-
 		}
 		break;
 	}

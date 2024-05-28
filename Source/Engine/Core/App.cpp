@@ -28,7 +28,7 @@ void App::onWindowSizeChanged(uint32_t width, uint32_t height)
     graphicsBackend->swapchain->desc.height = std::max(1u, height);
 }
 
-void App::run_main_loop()
+void App::runMainLoop()
 {
 	while(!bQuit)
     {
@@ -39,7 +39,6 @@ void App::run_main_loop()
             update(1.0f);
             render();
         }
-
     }
 
     cleanup();

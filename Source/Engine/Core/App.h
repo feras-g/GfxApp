@@ -22,7 +22,7 @@ public:
 	void onWindowSizeChanged(uint32_t width, uint32_t height);
 
 	/* Main application loop */
-	void run_main_loop();
+	void runMainLoop();
 	
 	bool init(const char* appName);
 	bool initGraphicsBackend();
