@@ -12,7 +12,7 @@
  */
 struct GraphicsResource
 {
-	void* gfx_api_object = nullptr;
+	void* gfxApiObject = nullptr;
 	virtual ~GraphicsResource() = default;
 };
 
