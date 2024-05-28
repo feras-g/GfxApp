@@ -44,6 +44,7 @@ struct TextureDesc
 	uint32_t mipLevels = 1;
 	uint32_t sampleCount = 1;
 	Format   format = Format::NONE;
+
 	enum class Type
 	{
 		TEXTURE_1D,
@@ -64,3 +65,32 @@ struct Texture : GraphicsResource
 {
 	TextureDesc desc;
 };
+
+struct RenderPassAttachment
+{
+	Texture texture;
+
+	enum class LoadOp
+	{
+		LOAD,
+		STORE,
+		DONT_CARE
+	};
+
+	enum class StoreOp
+	{
+		STORE, 
+		DONT_CARE
+	};
+
+	ImageLayout layoutBeforeRenderPass;
+	ImageLayout layoutAfterRenderPass;
+};
+
+struct RenderPassColorAttachment : RenderPassAttachment
+{
+	ImageLayout RenderPassAttachment::layoutBeforeRenderPass = ImageLayout::COLOR_ATTACHMENT;
+	ImageLayout RenderPassAttachment::layoutAfterRenderPass = ImageLayout::SHADER_READ_ONLY;
+	float clearValue[4] { 1.0f, 1.0f, 1.0f, 1.0f };
+};
+

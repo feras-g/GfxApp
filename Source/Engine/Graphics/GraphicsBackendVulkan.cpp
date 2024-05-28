@@ -207,7 +207,6 @@ void GraphicsBackendVulkan::waitForIdleGPU()
 {
 	ENGINE_ASSERT(m_context.device);
 	ENGINE_ASSERT(VK_SUCCESS == vkDeviceWaitIdle(m_context.device));
-	
 }
 
 bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* genericSwapchain, VulkanSwapchain* vkSwapchain, WindowHandle window)
