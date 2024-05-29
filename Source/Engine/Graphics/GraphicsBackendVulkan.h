@@ -18,6 +18,7 @@ public:
     virtual void submitCommandBuffer(QueueFamily queueFamily) final override;
     virtual void acquireNextSwapchainImage() final override;
     virtual void presentSwapchainImage() final override;
+    virtual void beginRenderPass(std::span<RenderPassAttachment> attachments) final override;
     virtual void waitForIdleGPU() final override;
 	~GraphicsBackendVulkan() final override;
 protected:
@@ -121,6 +122,34 @@ static constexpr VkImageType ConvertImageType(TextureDesc::Type imageType)
     }
 
     return VK_IMAGE_TYPE_2D;
+}
+
+static constexpr VkAttachmentLoadOp ConvertLoadOp(RenderPassAttachment::LoadOp loadOp)
+{
+    switch (loadOp)
+    {
+    case RenderPassAttachment::LoadOp::LOAD:
+        return VK_ATTACHMENT_LOAD_OP_LOAD;
+    case RenderPassAttachment::LoadOp::CLEAR:
+        return VK_ATTACHMENT_LOAD_OP_CLEAR;
+    case RenderPassAttachment::LoadOp::DONT_CARE:
+        return VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    }
+
+    return VK_ATTACHMENT_LOAD_OP_NONE_EXT;
+}
+
+static constexpr VkAttachmentStoreOp ConvertStoreOp(RenderPassAttachment::StoreOp storeOp)
+{
+    switch (storeOp)
+    {
+    case RenderPassAttachment::StoreOp::STORE:
+        return VK_ATTACHMENT_STORE_OP_STORE;
+    case RenderPassAttachment::StoreOp::DONT_CARE:
+        return VK_ATTACHMENT_STORE_OP_DONT_CARE;
+    }
+
+    return VK_ATTACHMENT_STORE_OP_NONE;
 }
 
 #endif // ENGINE_CONFIG_VULKAN

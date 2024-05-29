@@ -20,6 +20,11 @@ void GraphicsBackendVulkan::cleanup()
 	vkDeviceWaitIdle(m_context.device);
 	m_deletionQueue.execute();
 	vkDestroySwapchainKHR(m_context.device, m_swapchain->swapchain, nullptr);
+	for (uint32_t i = 0; i < m_swapchain->images.size(); i++)
+	{
+		vkDestroyImageView(m_context.device, m_swapchain->imageViews[i], nullptr);
+	}
+
 	vkDestroySurfaceKHR(m_context.instance, m_swapchain->surface, nullptr);
 	vkDestroyDevice(m_context.device, nullptr);
 	vkDestroyInstance(m_context.instance, nullptr);
@@ -79,7 +84,7 @@ bool GraphicsBackendVulkan::createTexture(TextureDesc& desc, Texture* texture)
 
 	std::unique_ptr<VulkanTexture> vulkanTexture = std::make_unique<VulkanTexture>();
 	vulkanTexture->image = image;
-	texture->gfx_api_object = vulkanTexture.get();
+	texture->gfxApiObject = vulkanTexture.get();
 	m_textures.push_back(std::move(vulkanTexture));
 
 	return true;
@@ -106,7 +111,7 @@ CommandBuffer GraphicsBackendVulkan::beginCommandBuffer(QueueFamily queueFamily)
 	ENGINE_ASSERT(res == VK_SUCCESS);
 
 	CommandBuffer cmdBuffer;
-	cmdBuffer.gfx_api_object = &frame.cmdBuffer[queueFamily];
+	cmdBuffer.gfxApiObject = &frame.cmdBuffer[queueFamily];
 
 	return cmdBuffer;
 }
@@ -196,11 +201,56 @@ void GraphicsBackendVulkan::presentSwapchainImage()
 		{
 			/* Need to recreate the swapchain images */
 			vkDeviceWaitIdle(m_context.device);
+			for (uint32_t i = 0; i < m_swapchain->images.size(); i++)
+			{
+				vkDestroyImageView(m_context.device, m_swapchain->imageViews[i], nullptr);
+			}
 			createSwapchainVulkan(swapchain.get(), m_swapchain.get(), nullptr);
 		}
 	}
 
 	m_numSubmittedFrames++;
+}
+
+void GraphicsBackendVulkan::beginRenderPass(std::span<RenderPassAttachment> attachments)
+{
+	ENGINE_ASSERT_NOT_IMPLEMENTED();
+	VkRenderingInfo renderingInfo = {};
+	renderingInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+	renderingInfo.flags = 0;
+	renderingInfo.renderArea.offset.x = renderingInfo.renderArea.offset.y = 0;
+
+	std::array<VkRenderingAttachmentInfo, 8> colorAttachments;
+
+	for (RenderPassAttachment& attachment : attachments)
+	{
+		if (attachment.type == RenderPassAttachment::Type::COLOR_ATTACHMENT)
+		{
+			VkRenderingAttachmentInfo colorAttachmentInfo = {};
+			colorAttachmentInfo.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+			colorAttachmentInfo.imageView = static_cast<VulkanTexture*>(attachment.texture.gfxApiObject)->imageView;
+			colorAttachmentInfo.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+			colorAttachmentInfo.loadOp = ConvertLoadOp(attachment.loadOp);
+			colorAttachmentInfo.storeOp = ConvertStoreOp(attachment.storeOp);
+
+			VkImageLayout            imageLayout;
+
+			for (int i = 0; i < 4; i++)
+			{
+				colorAttachmentInfo.clearValue.color.float32[0] = ((RenderPassColorAttachment)attachment).clearValue[0];
+			}
+
+		}
+		renderingInfo.renderArea.extent.width = std::max(renderingInfo.renderArea.extent.width, attachment.texture.desc.width);
+		renderingInfo.renderArea.extent.height = std::max(renderingInfo.renderArea.extent.height, attachment.texture.desc.height);
+	}
+	uint32_t                            layerCount;
+	uint32_t                            viewMask;
+	uint32_t                            colorAttachmentCount;
+	const VkRenderingAttachmentInfo* pColorAttachments;
+	const VkRenderingAttachmentInfo* pDepthAttachment;
+	const VkRenderingAttachmentInfo* pStencilAttachment;
+	vkCmdBeginRendering(getCurrentFrame().cmdBuffer[QueueFamily::GRAPHICS], &renderingInfo);
 }
 
 void GraphicsBackendVulkan::waitForIdleGPU()
@@ -233,30 +283,30 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* genericSwapchain, V
 	{
 		uint32_t imageCount = std::max(genericSwapchain->desc.bufferCount, surfaceCapabilities.minImageCount);
 
-		VkSwapchainCreateInfoKHR createInfo = {};
-		createInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
-		createInfo.surface = vkSwapchain->surface;
-		createInfo.minImageCount = imageCount;
-		createInfo.imageFormat = ConvertFormat(genericSwapchain->desc.format);
-		createInfo.imageColorSpace = ConvertColorSpace(genericSwapchain->desc.colorSpace);
-		createInfo.imageExtent.width = genericSwapchain->desc.width;
-		createInfo.imageExtent.height = genericSwapchain->desc.height;
-		createInfo.imageArrayLayers = 1;
-		createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
-		createInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
-		createInfo.preTransform = surfaceCapabilities.currentTransform;
-		createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
-		createInfo.presentMode = VK_PRESENT_MODE_FIFO_KHR;
-		createInfo.clipped = VK_TRUE;
-		createInfo.oldSwapchain = vkSwapchain->swapchain;
+		VkSwapchainCreateInfoKHR swapchainCreateInfo = {};
+		swapchainCreateInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
+		swapchainCreateInfo.surface = vkSwapchain->surface;
+		swapchainCreateInfo.minImageCount = imageCount;
+		swapchainCreateInfo.imageFormat = ConvertFormat(genericSwapchain->desc.format);
+		swapchainCreateInfo.imageColorSpace = ConvertColorSpace(genericSwapchain->desc.colorSpace);
+		swapchainCreateInfo.imageExtent.width = genericSwapchain->desc.width;
+		swapchainCreateInfo.imageExtent.height = genericSwapchain->desc.height;
+		swapchainCreateInfo.imageArrayLayers = 1;
+		swapchainCreateInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+		swapchainCreateInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
+		swapchainCreateInfo.preTransform = surfaceCapabilities.currentTransform;
+		swapchainCreateInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+		swapchainCreateInfo.presentMode = VK_PRESENT_MODE_FIFO_KHR;
+		swapchainCreateInfo.clipped = VK_TRUE;
+		swapchainCreateInfo.oldSwapchain = vkSwapchain->swapchain;
 
-		res = vkCreateSwapchainKHR(m_context.device, &createInfo, nullptr, &vkSwapchain->swapchain);
+		res = vkCreateSwapchainKHR(m_context.device, &swapchainCreateInfo, nullptr, &vkSwapchain->swapchain);
 		ENGINE_ASSERT(res == VK_SUCCESS);
 
 		/* Swapchain recreation case */
-		if (createInfo.oldSwapchain != VK_NULL_HANDLE)
+		if (swapchainCreateInfo.oldSwapchain != VK_NULL_HANDLE)
 		{
-			vkDestroySwapchainKHR(m_context.device, createInfo.oldSwapchain, nullptr);
+			vkDestroySwapchainKHR(m_context.device, swapchainCreateInfo.oldSwapchain, nullptr);
 		}
 
 		// Get presentable images
@@ -268,8 +318,31 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* genericSwapchain, V
 		res = vkGetSwapchainImagesKHR(m_context.device, vkSwapchain->swapchain, &image_count, vkSwapchain->images.data());
 		ENGINE_ASSERT(res == VK_SUCCESS);
 
+		/* Create image views */
+		vkSwapchain->imageViews.resize(image_count);
+		for (uint32_t i = 0; i < image_count; i++)
+		{
+			VkImageViewCreateInfo imageViewCreateInfo = {};
+			imageViewCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+			imageViewCreateInfo.flags = 0;
+			imageViewCreateInfo.image = vkSwapchain->images[i];
+			imageViewCreateInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
+			imageViewCreateInfo.format = swapchainCreateInfo.imageFormat;
+			imageViewCreateInfo.components.r = VK_COMPONENT_SWIZZLE_IDENTITY;
+			imageViewCreateInfo.components.g = VK_COMPONENT_SWIZZLE_IDENTITY;
+			imageViewCreateInfo.components.b = VK_COMPONENT_SWIZZLE_IDENTITY;
+			imageViewCreateInfo.components.a = VK_COMPONENT_SWIZZLE_IDENTITY;
+			imageViewCreateInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+			imageViewCreateInfo.subresourceRange.baseMipLevel = 0;
+			imageViewCreateInfo.subresourceRange.levelCount = 1;
+			imageViewCreateInfo.subresourceRange.baseArrayLayer = 0;
+			imageViewCreateInfo.subresourceRange.layerCount = 1;
+
+			vkCreateImageView(m_context.device, &imageViewCreateInfo, nullptr, &vkSwapchain->imageViews[i]);
+		}
+
 		/* Create semaphore on initial swapchain creation */
-		if (createInfo.oldSwapchain == VK_NULL_HANDLE)
+		if (swapchainCreateInfo.oldSwapchain == VK_NULL_HANDLE)
 		{
 			for (uint32_t frameIndex = 0; frameIndex < NUM_FRAMES_IN_FLIGHT; frameIndex++)
 			{
@@ -284,7 +357,7 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* genericSwapchain, V
 			}
 		}
 
-		genericSwapchain->gfx_api_object = vkSwapchain->swapchain;
+		genericSwapchain->gfxApiObject = vkSwapchain->swapchain;
 
 		return true;
 	}

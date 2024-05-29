@@ -70,10 +70,16 @@ struct RenderPassAttachment
 {
 	Texture texture;
 
+	enum class Type
+	{
+		COLOR_ATTACHMENT,
+		DEPTH_STENCIL_ATTACHMENT,
+	};
+
 	enum class LoadOp
 	{
 		LOAD,
-		STORE,
+		CLEAR,
 		DONT_CARE
 	};
 
@@ -83,14 +89,20 @@ struct RenderPassAttachment
 		DONT_CARE
 	};
 
+	Type type;
+	LoadOp loadOp;
+	StoreOp storeOp;
 	ImageLayout layoutBeforeRenderPass;
 	ImageLayout layoutAfterRenderPass;
 };
 
 struct RenderPassColorAttachment : RenderPassAttachment
 {
-	ImageLayout RenderPassAttachment::layoutBeforeRenderPass = ImageLayout::COLOR_ATTACHMENT;
-	ImageLayout RenderPassAttachment::layoutAfterRenderPass = ImageLayout::SHADER_READ_ONLY;
+	Type type = Type::COLOR_ATTACHMENT;
+	LoadOp loadOp = LoadOp::CLEAR;
+	StoreOp storeOp = StoreOp::STORE;
+	ImageLayout layoutBeforeRenderPass = ImageLayout::COLOR_ATTACHMENT;
+	ImageLayout layoutAfterRenderPass = ImageLayout::SHADER_READ_ONLY;
 	float clearValue[4] { 1.0f, 1.0f, 1.0f, 1.0f };
 };
 
