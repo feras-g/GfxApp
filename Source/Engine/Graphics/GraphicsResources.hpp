@@ -106,3 +106,14 @@ struct RenderPassColorAttachment : RenderPassAttachment
 	float clearValue[4] { 1.0f, 1.0f, 1.0f, 1.0f };
 };
 
+struct RenderPassDepthStencilAttachment : RenderPassAttachment
+{
+	Type type = Type::DEPTH_STENCIL_ATTACHMENT;
+	LoadOp loadOp = LoadOp::CLEAR;
+	StoreOp storeOp = StoreOp::STORE;
+	ImageLayout layoutBeforeRenderPass = ImageLayout::DEPTH_STENCIL_ATTACHMENT;
+	ImageLayout layoutAfterRenderPass = ImageLayout::SHADER_READ_ONLY;
+	float depthClearValue = 1.0f;
+	uint32_t stencilClearValue = 1;
+};
+

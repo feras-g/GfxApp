@@ -19,6 +19,7 @@ public:
     virtual void acquireNextSwapchainImage() final override;
     virtual void presentSwapchainImage() final override;
     virtual void beginRenderPass(std::span<RenderPassAttachment> attachments) final override;
+    virtual void endRenderPass() final override;
     virtual void waitForIdleGPU() final override;
 	~GraphicsBackendVulkan() final override;
 protected:
@@ -150,6 +151,19 @@ static constexpr VkAttachmentStoreOp ConvertStoreOp(RenderPassAttachment::StoreO
     }
 
     return VK_ATTACHMENT_STORE_OP_NONE;
+}
+
+static constexpr VkImageLayout ConvertImageLayout(ImageLayout imageLayout)
+{
+    switch (imageLayout)
+    {
+    case ImageLayout::COLOR_ATTACHMENT:
+        return VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    case ImageLayout::DEPTH_STENCIL_ATTACHMENT:
+        return VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+    }
+
+    return VK_IMAGE_LAYOUT_UNDEFINED;
 }
 
 #endif // ENGINE_CONFIG_VULKAN

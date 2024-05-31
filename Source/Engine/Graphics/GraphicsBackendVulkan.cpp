@@ -214,43 +214,68 @@ void GraphicsBackendVulkan::presentSwapchainImage()
 
 void GraphicsBackendVulkan::beginRenderPass(std::span<RenderPassAttachment> attachments)
 {
-	ENGINE_ASSERT_NOT_IMPLEMENTED();
+	uint32_t numColorAttachments = 0;
+	std::array<VkRenderingAttachmentInfo, 8> colorAttachments;
+	bool hasDepthAttachment = false;
+	VkRenderingAttachmentInfo depthAttachment;
+	bool hasStencilAttachment = false;
+	VkRenderingAttachmentInfo stencilAttachment;
+
 	VkRenderingInfo renderingInfo = {};
 	renderingInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
 	renderingInfo.flags = 0;
 	renderingInfo.renderArea.offset.x = renderingInfo.renderArea.offset.y = 0;
 
-	std::array<VkRenderingAttachmentInfo, 8> colorAttachments;
-
 	for (RenderPassAttachment& attachment : attachments)
 	{
+		VkRenderingAttachmentInfo attachmentInfo = {};
+		attachmentInfo.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+		attachmentInfo.imageView = static_cast<VulkanTexture*>(attachment.texture.gfxApiObject)->imageView;
+		attachmentInfo.loadOp = ConvertLoadOp(attachment.loadOp);
+		attachmentInfo.storeOp = ConvertStoreOp(attachment.storeOp);
+
 		if (attachment.type == RenderPassAttachment::Type::COLOR_ATTACHMENT)
 		{
-			VkRenderingAttachmentInfo colorAttachmentInfo = {};
-			colorAttachmentInfo.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-			colorAttachmentInfo.imageView = static_cast<VulkanTexture*>(attachment.texture.gfxApiObject)->imageView;
-			colorAttachmentInfo.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-			colorAttachmentInfo.loadOp = ConvertLoadOp(attachment.loadOp);
-			colorAttachmentInfo.storeOp = ConvertStoreOp(attachment.storeOp);
+			attachmentInfo.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 
-			VkImageLayout            imageLayout;
+			attachmentInfo.clearValue.color.float32[0] = ((RenderPassColorAttachment)attachment).clearValue[0];
+			attachmentInfo.clearValue.color.float32[1] = ((RenderPassColorAttachment)attachment).clearValue[1];
+			attachmentInfo.clearValue.color.float32[2] = ((RenderPassColorAttachment)attachment).clearValue[2];
+			attachmentInfo.clearValue.color.float32[3] = ((RenderPassColorAttachment)attachment).clearValue[3];
 
-			for (int i = 0; i < 4; i++)
-			{
-				colorAttachmentInfo.clearValue.color.float32[0] = ((RenderPassColorAttachment)attachment).clearValue[0];
-			}
-
+			colorAttachments[numColorAttachments++] = attachmentInfo;
 		}
+		else if (attachment.type == RenderPassAttachment::Type::DEPTH_STENCIL_ATTACHMENT)
+		{
+			depthAttachment = attachmentInfo;
+			stencilAttachment = attachmentInfo;
+
+			depthAttachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
+			depthAttachment.clearValue.depthStencil.depth = ((RenderPassDepthStencilAttachment)attachment).depthClearValue;
+			hasDepthAttachment = true;
+
+			stencilAttachment.imageLayout = VK_IMAGE_LAYOUT_STENCIL_ATTACHMENT_OPTIMAL;
+			stencilAttachment.clearValue.depthStencil.stencil = ((RenderPassDepthStencilAttachment)attachment).stencilClearValue;
+			hasStencilAttachment = true;
+		}
+
 		renderingInfo.renderArea.extent.width = std::max(renderingInfo.renderArea.extent.width, attachment.texture.desc.width);
 		renderingInfo.renderArea.extent.height = std::max(renderingInfo.renderArea.extent.height, attachment.texture.desc.height);
 	}
-	uint32_t                            layerCount;
-	uint32_t                            viewMask;
-	uint32_t                            colorAttachmentCount;
-	const VkRenderingAttachmentInfo* pColorAttachments;
-	const VkRenderingAttachmentInfo* pDepthAttachment;
-	const VkRenderingAttachmentInfo* pStencilAttachment;
+
+	renderingInfo.layerCount = 1;
+	renderingInfo.viewMask = 0;
+	renderingInfo.colorAttachmentCount = numColorAttachments;
+	renderingInfo.pColorAttachments = colorAttachments.data();
+	renderingInfo.pDepthAttachment = hasDepthAttachment ? &depthAttachment : VK_NULL_HANDLE;
+	renderingInfo.pStencilAttachment = hasStencilAttachment ? &stencilAttachment : VK_NULL_HANDLE;
+
 	vkCmdBeginRendering(getCurrentFrame().cmdBuffer[QueueFamily::GRAPHICS], &renderingInfo);
+}
+
+void GraphicsBackendVulkan::endRenderPass()
+{
+	vkCmdEndRendering(getCurrentFrame().cmdBuffer[QueueFamily::GRAPHICS]);
 }
 
 void GraphicsBackendVulkan::waitForIdleGPU()

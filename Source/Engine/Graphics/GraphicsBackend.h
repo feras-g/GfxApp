@@ -42,6 +42,7 @@ public:
 	virtual void acquireNextSwapchainImage() = 0;
 	virtual void presentSwapchainImage() = 0;
 	virtual void beginRenderPass(std::span<RenderPassAttachment> attachments) = 0;
+	virtual void endRenderPass() = 0;
 
 	/* Waits for the GPU to complete work on all its the queues and become idle */
 	virtual void waitForIdleGPU() = 0;
