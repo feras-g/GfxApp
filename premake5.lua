@@ -3,7 +3,7 @@ workspace "Engine"
 	architecture "x64"
 
 subsystems_source_root = "./Source/Engine/"
-thirdparty_source_root = "./ThirdParty/"
+thirdparty_source_root = "./Source/ThirdParty/"
 projects_source_root = "./Source/Projects/"
 
 -- Retrieve folder names for each engine subsystem and project

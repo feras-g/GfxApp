@@ -1,6 +1,6 @@
 CLS
 
-CALL ThirdParty\Premake\premake5.exe vs2022
+CALL Premake\premake5.exe vs2022
 @ECHO OFF
 echo:
 CHOICE /C:YN /N /M "Launch solution ? [Y/N]"
