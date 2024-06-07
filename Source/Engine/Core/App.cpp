@@ -24,8 +24,8 @@ void App::onResume()
 void App::onWindowSizeChanged(uint32_t width, uint32_t height)
 {
     LOG_INFO("Window Resized (w: {}, h: {})", width, height);
-    graphicsBackend->swapchain->desc.width  = std::max(1u, width);
-    graphicsBackend->swapchain->desc.height = std::max(1u, height);
+    graphicsBackend->genericSwapchain->desc.width  = std::max(1u, width);
+    graphicsBackend->genericSwapchain->desc.height = std::max(1u, height);
 }
 
 void App::runMainLoop()
@@ -98,14 +98,14 @@ bool App::initWindow()
 
     ENGINE_ASSERT(window->init(windowInfo));
 
-    graphicsBackend->swapchain = std::make_unique<Swapchain>();
-    graphicsBackend->swapchain->desc.width = windowInfo.width;
-    graphicsBackend->swapchain->desc.height = windowInfo.height;
-    graphicsBackend->swapchain->desc.format = Format::R8G8B8A8_UNORM;
-    graphicsBackend->swapchain->desc.colorSpace = ColorSpace::SRGB_NON_LINEAR;
+    graphicsBackend->genericSwapchain = std::make_unique<Swapchain>();
+    graphicsBackend->genericSwapchain->desc.width = windowInfo.width;
+    graphicsBackend->genericSwapchain->desc.height = windowInfo.height;
+    graphicsBackend->genericSwapchain->desc.format = Format::R8G8B8A8_UNORM;
+    graphicsBackend->genericSwapchain->desc.colorSpace = ColorSpace::SRGB_NON_LINEAR;
 
     ENGINE_ASSERT(graphicsBackend.get());
-    ENGINE_ASSERT(graphicsBackend->createSwapchain(graphicsBackend->swapchain.get(), window->getHandle()));
+    ENGINE_ASSERT(graphicsBackend->createSwapchain(graphicsBackend->genericSwapchain.get(), window->getHandle()));
 
     return true;
 }

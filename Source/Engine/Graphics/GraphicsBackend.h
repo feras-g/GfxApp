@@ -19,11 +19,13 @@ public:
 
 	const char* debugName = "Unknown API";
 
-	/* The number of frames the CPU and GPU can work on at the same time */
+	/*
+	 *	 Pipeling frames allows the GPU and CPU to still have work to perform
+	 *   when either one finishes early, avoiding idle times. Recommanded number of frames in flight is 2.
+	 *   This number is NOT linked to the number of swapchain images.
+	 */
 	static constexpr uint32_t NUM_FRAMES_IN_FLIGHT = 2;
 
-	/* The index of the frame currently being recorded */
-	constexpr uint32_t getCurrentFrameIndex() { return m_numSubmittedFrames % NUM_FRAMES_IN_FLIGHT; }
 public:
 	virtual bool init() = 0;
 	virtual void cleanup() = 0;
@@ -42,6 +44,7 @@ public:
 	virtual void acquireNextSwapchainImage() = 0;
 	virtual void presentSwapchainImage() = 0;
 	virtual void beginRenderPass(std::span<RenderPassAttachment> attachments) = 0;
+	virtual void beginRenderPassSwapchain() = 0;
 	virtual void endRenderPass() = 0;
 
 	/* Waits for the GPU to complete work on all its the queues and become idle */
@@ -49,10 +52,10 @@ public:
 
 	virtual ~GraphicsBackend() = default;
 
-	std::unique_ptr<CommandBuffer> cmdBuffer;
-	std::unique_ptr<Swapchain> swapchain;
+	std::unique_ptr<CommandBuffer> genericCmdBuffer;
+	std::unique_ptr<Swapchain> genericSwapchain;
 
 protected:
 	ResouceDeletionQueue m_deletionQueue;
-	uint32_t m_numSubmittedFrames = 0;
+	uint32_t m_frameIndex = 0;
 };

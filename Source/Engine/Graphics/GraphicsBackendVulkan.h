@@ -16,9 +16,8 @@ public:
     virtual bool createTexture(TextureDesc& desc, Texture* texture) final override;
     virtual CommandBuffer beginCommandBuffer(QueueFamily queueFamily) final override;
     virtual void submitCommandBuffer(QueueFamily queueFamily) final override;
-    virtual void acquireNextSwapchainImage() final override;
-    virtual void presentSwapchainImage() final override;
     virtual void beginRenderPass(std::span<RenderPassAttachment> attachments) final override;
+    virtual void beginRenderPassSwapchain() final override;
     virtual void endRenderPass() final override;
     virtual void waitForIdleGPU() final override;
 	~GraphicsBackendVulkan() final override;
@@ -33,20 +32,21 @@ protected:
      * return True if resource was created, False if not
      */
     bool createSwapchainVulkan(Swapchain* swapchainDesc, VulkanSwapchain* vkSwapchain, WindowHandle window);
+    std::unique_ptr<VulkanSwapchain> m_swapchain;
+
+    /*
+     *  Internal common functions to acquire and present swapchain images
+     */
+    virtual void acquireNextSwapchainImage() final override;
+    virtual void presentSwapchainImage() final override;
+    bool m_isRenderingToSwapchain = false;
 
 	/*
     * Holds the common objects related to a Vulkan context
+    * i.e device, physical device, instance and queue objects
     */
     VulkanContext m_context;
-
-    /* Internal function creating a Vulkan context
-     * 
-     * Creates the device, physical device, instance and queue objects
-     * 
-     */
     bool createContextVulkan();
-
-    std::unique_ptr<VulkanSwapchain> m_swapchain;
 
 	/*
      *	A Frame describes the set of rendering resources that the GPU and CPU can work on.
@@ -69,17 +69,10 @@ protected:
      * Internal function creating the Vulkan resources needed by a frame
      */
     bool createFramesVulkan();
-
-	/*
-	 *	 Pipeling frames allows the GPU and CPU to still have work to perform
-	 *   when either one finishes early, avoiding idle times. Recommanded number of frames in flight is 2.
-	 *   This number is NOT linked to the number of swapchain images.
-	 */
 	std::array<Frame, GraphicsBackend::NUM_FRAMES_IN_FLIGHT> m_frames;
+    constexpr Frame& getCurrentFrame() { return m_frames[m_frameIndex]; };
 
-    constexpr Frame& getCurrentFrame() { return m_frames[getCurrentFrameIndex()]; };
-
-    /* Texture handles */
+    /* Holds the handles of all created textures */
     std::vector<std::unique_ptr<VulkanTexture>> m_textures;
 };
 

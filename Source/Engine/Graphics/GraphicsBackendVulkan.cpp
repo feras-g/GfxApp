@@ -96,13 +96,12 @@ CommandBuffer GraphicsBackendVulkan::beginCommandBuffer(QueueFamily queueFamily)
 
 	Frame& frame = getCurrentFrame();
 
-	if (m_numSubmittedFrames >= NUM_FRAMES_IN_FLIGHT)
-	{
-		/* Make sure the next command buffer to be recorded is available */
-		vkWaitForFences(m_context.device, 1, &frame.cmdBufferCompletedExecutionFence[queueFamily], VK_TRUE, UINT64_MAX);
-		/* Fence must be in an unsignaled state */
-		vkResetFences(m_context.device, 1, &frame.cmdBufferCompletedExecutionFence[queueFamily]);
-	}
+	/* Make sure the next command buffer to be recorded is available */
+	VkResult result = vkWaitForFences(m_context.device, 1, &frame.cmdBufferCompletedExecutionFence[queueFamily], VK_TRUE, UINT64_MAX);
+	ENGINE_ASSERT(VK_SUCCESS == result);
+	/* Fence must be in an unsignaled state */
+	result = vkResetFences(m_context.device, 1, &frame.cmdBufferCompletedExecutionFence[queueFamily]);
+	ENGINE_ASSERT(VK_SUCCESS == result);
 
 	VkCommandBufferBeginInfo beginInfo = {};
 	beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -155,6 +154,13 @@ void GraphicsBackendVulkan::submitCommandBuffer(QueueFamily queueFamily)
 	submitInfo.pWaitDstStageMask = &waitDstStage;
 
 	vkQueueSubmit(m_context.queue[queueFamily], 1, &submitInfo, frame.cmdBufferCompletedExecutionFence[queueFamily]);
+
+	if (m_isRenderingToSwapchain)
+	{
+		presentSwapchainImage();
+	}
+
+	m_frameIndex = (m_frameIndex + 1) % NUM_FRAMES_IN_FLIGHT;
 }
 
 void GraphicsBackendVulkan::acquireNextSwapchainImage()
@@ -194,22 +200,13 @@ void GraphicsBackendVulkan::presentSwapchainImage()
 
 	VkResult result = vkQueuePresentKHR(m_context.queue[QueueFamily::GRAPHICS], &presentInfo);
 
-	if (result != VK_SUCCESS)
+	/* Swapchain images no longer match native surface properties */
+	if (result == VK_SUBOPTIMAL_KHR || result == VK_ERROR_OUT_OF_DATE_KHR)
 	{
-		/* Swapchain images no longer match native surface properties */
-		if (result == VK_SUBOPTIMAL_KHR || result == VK_ERROR_OUT_OF_DATE_KHR)
-		{
-			/* Need to recreate the swapchain images */
-			vkDeviceWaitIdle(m_context.device);
-			for (uint32_t i = 0; i < m_swapchain->images.size(); i++)
-			{
-				vkDestroyImageView(m_context.device, m_swapchain->imageViews[i], nullptr);
-			}
-			createSwapchainVulkan(swapchain.get(), m_swapchain.get(), nullptr);
-		}
+		/* Need to recreate the swapchain images */
+		vkDeviceWaitIdle(m_context.device);
+		createSwapchainVulkan(genericSwapchain.get(), m_swapchain.get(), nullptr);
 	}
-
-	m_numSubmittedFrames++;
 }
 
 void GraphicsBackendVulkan::beginRenderPass(std::span<RenderPassAttachment> attachments)
@@ -273,6 +270,38 @@ void GraphicsBackendVulkan::beginRenderPass(std::span<RenderPassAttachment> atta
 	vkCmdBeginRendering(getCurrentFrame().cmdBuffer[QueueFamily::GRAPHICS], &renderingInfo);
 }
 
+void GraphicsBackendVulkan::beginRenderPassSwapchain()
+{
+	m_isRenderingToSwapchain = true;
+
+	acquireNextSwapchainImage();
+
+	VkRenderingInfo renderingInfo = {};
+	renderingInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+	renderingInfo.renderArea.offset.x = 0;
+	renderingInfo.renderArea.offset.y = 0;
+	renderingInfo.renderArea.extent.width = m_swapchain->width;
+	renderingInfo.renderArea.extent.height = m_swapchain->height;
+	renderingInfo.layerCount = 1;
+	renderingInfo.viewMask = 0;
+
+	VkRenderingAttachmentInfo attachmentInfo = {};
+	attachmentInfo.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+	attachmentInfo.imageView = m_swapchain->imageViews[m_swapchain->acquiredImageIndex];
+	attachmentInfo.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+	attachmentInfo.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+	attachmentInfo.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+	attachmentInfo.clearValue.color.float32[0] = 1.0f;
+	attachmentInfo.clearValue.color.float32[1] = 1.0f;
+	attachmentInfo.clearValue.color.float32[2] = 1.0f;
+	attachmentInfo.clearValue.color.float32[3] = 1.0f;
+
+	renderingInfo.colorAttachmentCount = 1;
+	renderingInfo.pColorAttachments = &attachmentInfo;
+
+	vkCmdBeginRendering(getCurrentFrame().cmdBuffer[QueueFamily::GRAPHICS], &renderingInfo);
+}
+
 void GraphicsBackendVulkan::endRenderPass()
 {
 	vkCmdEndRendering(getCurrentFrame().cmdBuffer[QueueFamily::GRAPHICS]);
@@ -287,6 +316,9 @@ void GraphicsBackendVulkan::waitForIdleGPU()
 bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* genericSwapchain, VulkanSwapchain* vkSwapchain, WindowHandle window)
 {
 	VkResult res = VK_SUCCESS;
+	VkSwapchainKHR oldSwapchain = vkSwapchain->swapchain;
+
+	ENGINE_ASSERT(genericSwapchain);
 
 	if (vkSwapchain->surface == VK_NULL_HANDLE)
 	{
@@ -314,8 +346,8 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* genericSwapchain, V
 		swapchainCreateInfo.minImageCount = imageCount;
 		swapchainCreateInfo.imageFormat = ConvertFormat(genericSwapchain->desc.format);
 		swapchainCreateInfo.imageColorSpace = ConvertColorSpace(genericSwapchain->desc.colorSpace);
-		swapchainCreateInfo.imageExtent.width = genericSwapchain->desc.width;
-		swapchainCreateInfo.imageExtent.height = genericSwapchain->desc.height;
+		swapchainCreateInfo.imageExtent.width = vkSwapchain->width = genericSwapchain->desc.width;
+		swapchainCreateInfo.imageExtent.height = vkSwapchain->height = genericSwapchain->desc.height;
 		swapchainCreateInfo.imageArrayLayers = 1;
 		swapchainCreateInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
 		swapchainCreateInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
@@ -323,15 +355,20 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* genericSwapchain, V
 		swapchainCreateInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
 		swapchainCreateInfo.presentMode = VK_PRESENT_MODE_FIFO_KHR;
 		swapchainCreateInfo.clipped = VK_TRUE;
-		swapchainCreateInfo.oldSwapchain = vkSwapchain->swapchain;
+		swapchainCreateInfo.oldSwapchain = oldSwapchain;
 
 		res = vkCreateSwapchainKHR(m_context.device, &swapchainCreateInfo, nullptr, &vkSwapchain->swapchain);
 		ENGINE_ASSERT(res == VK_SUCCESS);
 
-		/* Swapchain recreation case */
-		if (swapchainCreateInfo.oldSwapchain != VK_NULL_HANDLE)
+		/* Destroy old swapchain in case we recreated it */
+		if (oldSwapchain != VK_NULL_HANDLE)
 		{
-			vkDestroySwapchainKHR(m_context.device, swapchainCreateInfo.oldSwapchain, nullptr);
+			for (uint32_t i = 0; i < vkSwapchain->imageViews.size(); i++)
+			{
+				vkDestroyImageView(m_context.device, vkSwapchain->imageViews[i], nullptr);
+			}
+			vkSwapchain->imageViews.clear();
+			vkDestroySwapchainKHR(m_context.device, oldSwapchain, nullptr);
 		}
 
 		// Get presentable images
@@ -585,6 +622,7 @@ bool GraphicsBackendVulkan::createFramesVulkan()
 			{
 				VkFenceCreateInfo fenceInfo = {};
 				fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+				fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
 				ENGINE_ASSERT(VK_SUCCESS == vkCreateFence(m_context.device, &fenceInfo, nullptr, &frame.cmdBufferCompletedExecutionFence[queueIndex]));
 				m_deletionQueue.push([=]() { vkDestroyFence(m_context.device, frame.cmdBufferCompletedExecutionFence[queueIndex], nullptr); });
 			}
