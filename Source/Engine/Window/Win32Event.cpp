@@ -12,6 +12,8 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 	static bool s_InResize = false;
 	static bool s_InSuspend = false;
 	static bool s_IsMinimized = false;
+	static bool s_IsMaximized = false;
+
 	if (m_hwnd == nullptr)
 	{
 		m_hwnd = hwnd;
@@ -81,6 +83,23 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 				s_IsMinimized = false;
 				app->onResume();
 			}
+			else if (wParam == SIZE_MAXIMIZED)
+			{
+				RECT rc;
+				GetClientRect(hwnd, &rc);
+				app->onWindowSizeChanged(rc.right - rc.left, rc.bottom - rc.top);
+				s_IsMaximized = true;
+			}
+			else if (wParam == SIZE_RESTORED)
+			{
+				if (s_IsMaximized)
+				{
+					RECT rc;
+					GetClientRect(hwnd, &rc);
+					app->onWindowSizeChanged(rc.right - rc.left, rc.bottom - rc.top);
+					s_IsMaximized = false;
+				}
+			}
 		}
 		break;
 	}
@@ -99,6 +118,11 @@ void Win32Event::onMouseMove(LPARAM lParam)
 	Input& input = Input::getInstance();
 	input.mousePosClient.x = GET_X_LPARAM(lParam);
 	input.mousePosClient.y = GET_Y_LPARAM(lParam);
+}
+
+void Win32Event::onWindowSizeChanged(LPARAM lParam)
+{
+
 }
 
 void Event::getEvents(bool& quit)
