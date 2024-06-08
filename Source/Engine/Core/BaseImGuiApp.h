@@ -10,5 +10,5 @@
 class BaseImGuiApp : public BaseSampleApp
 {
 public:
-	virtual void sampleInit() = 0;
+	virtual void sampleInit() final override;
 };
