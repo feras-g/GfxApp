@@ -31,7 +31,7 @@ public:
 	virtual void update(float dt) = 0;
 	virtual void render() = 0;
 
-	void cleanup();
+	virtual void cleanup();
 
 public:
 	App(const App&) = delete;

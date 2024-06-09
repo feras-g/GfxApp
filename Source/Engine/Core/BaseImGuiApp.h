@@ -10,5 +10,10 @@
 class BaseImGuiApp : public BaseSampleApp
 {
 public:
-	virtual void sampleInit() final override;
+	void init(const char* appName);
+	void update(float dt) override;
+	virtual void sampleInit() = 0;
+	void initImGui();
+	void renderImGui(const CommandBuffer& cmdBuffer);
+	virtual void cleanup() override;
 };

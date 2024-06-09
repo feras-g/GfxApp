@@ -338,7 +338,7 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* genericSwapchain, V
 	
 	if (res == VK_SUCCESS)
 	{
-		uint32_t imageCount = std::max(genericSwapchain->desc.bufferCount, surfaceCapabilities.minImageCount);
+		uint32_t imageCount = std::max(genericSwapchain->desc.imageCount, surfaceCapabilities.minImageCount);
 
 		VkSwapchainCreateInfoKHR swapchainCreateInfo = {};
 		swapchainCreateInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
