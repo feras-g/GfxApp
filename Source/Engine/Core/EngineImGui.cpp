@@ -1,6 +1,4 @@
-#include "BaseImGuiApp.h"
-#include "BaseImGuiApp.h"
-#include <Engine/Core/BaseImGuiApp.h>
+#include <Engine/Core/EngineImGui.h>
 
 #ifdef _WIN32
 #include <ThirdParty/imgui/backends/imgui_impl_win32.h>
@@ -11,40 +9,17 @@
 #include <ThirdParty/imgui/backends/imgui_impl_vulkan.h>
 #endif // ENGINE_PLATFORM_VULKAN
 
-void BaseImGuiApp::init(const char* appName)
-{
-	if (App::init(appName))
-	{
-		initImGui();
-		sampleInit();
-	}
-}
 
-void BaseImGuiApp::update(float dt)
+void EngineImGui::init(WindowHandle windowHandle, GraphicsBackend* graphicsBackend)
 {
-#ifdef ENGINE_PLATFORM_VULKAN
-    ImGui_ImplVulkan_NewFrame();
-#endif // ENGINE_PLATFORM_VULKAN
-
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
 #ifdef _WIN32
-    ImGui_ImplWin32_NewFrame();
-#endif // _WIN32
-
-    ImGui::NewFrame();
-
-    ImGui::ShowDemoWindow();
-}
-
-void BaseImGuiApp::initImGui()
-{
-	ImGui::CreateContext();
-	ImGuiIO& io = ImGui::GetIO();
-#ifdef _WIN32
-	ImGui_ImplWin32_Init(App::window->getHandle());
+    ImGui_ImplWin32_Init(windowHandle);
 #endif // _WIN32
 
 #ifdef ENGINE_PLATFORM_VULKAN
-    GraphicsBackendVulkan* gfxBackendVulkan = static_cast<GraphicsBackendVulkan*>(graphicsBackend.get());
+    const GraphicsBackendVulkan* gfxBackendVulkan = static_cast<GraphicsBackendVulkan*>(graphicsBackend);
     const VulkanContext& vulkanContext = gfxBackendVulkan->getContext();
 
     std::array<VkDescriptorPoolSize, 1> poolSizes =
@@ -70,7 +45,7 @@ void BaseImGuiApp::initImGui()
     imguiVulkanInfo.Queue = vulkanContext.queue[imguiVulkanInfo.QueueFamily];
     imguiVulkanInfo.DescriptorPool = descriptorPool;               // See requirements in note above
     imguiVulkanInfo.MinImageCount = gfxBackendVulkan->genericSwapchain->desc.imageCount;                // >= 2
-    imguiVulkanInfo.ImageCount= gfxBackendVulkan->genericSwapchain->desc.imageCount;                   // >= MinImageCount
+    imguiVulkanInfo.ImageCount = gfxBackendVulkan->genericSwapchain->desc.imageCount;                   // >= MinImageCount
     imguiVulkanInfo.MSAASamples = VK_SAMPLE_COUNT_1_BIT;                  // 0 defaults to VK_SAMPLE_COUNT_1_BIT
     imguiVulkanInfo.UseDynamicRendering = true;
 #ifdef IMGUI_IMPL_VULKAN_HAS_DYNAMIC_RENDERING
@@ -83,12 +58,27 @@ void BaseImGuiApp::initImGui()
     //imguiVulkanInfo.PipelineRenderingCreateInfo.stencilAttachmentFormat;
 #endif
 
-	ImGui_ImplVulkan_Init(&imguiVulkanInfo);
+    ImGui_ImplVulkan_Init(&imguiVulkanInfo);
 #endif // ENGINE_PLATFORM_VULKAN
 
 }
 
-void BaseImGuiApp::renderImGui(const CommandBuffer& cmdBuffer)
+void EngineImGui::update(float dt)
+{
+#ifdef ENGINE_PLATFORM_VULKAN
+    ImGui_ImplVulkan_NewFrame();
+#endif // ENGINE_PLATFORM_VULKAN
+
+#ifdef _WIN32
+    ImGui_ImplWin32_NewFrame();
+#endif // _WIN32
+
+    ImGui::NewFrame();
+
+    ImGui::ShowDemoWindow();
+}
+
+void EngineImGui::render(const CommandBuffer& cmdBuffer)
 {
     ImGui::Render();
 #ifdef ENGINE_PLATFORM_VULKAN
@@ -97,18 +87,14 @@ void BaseImGuiApp::renderImGui(const CommandBuffer& cmdBuffer)
 #endif // ENGINE_PLATFORM_VULKAN
 }
 
-void BaseImGuiApp::cleanup()
+void EngineImGui::cleanup()
 {
 #ifdef ENGINE_PLATFORM_VULKAN
-    graphicsBackend->waitForIdleGPU();
     ImGui_ImplVulkan_Shutdown();
 #endif // ENGINE_PLATFORM_VULKAN
 
 #ifdef _WIN32
     ImGui_ImplWin32_Shutdown();
 #endif // _WIN32
-
     ImGui::DestroyContext();
-
-    App::cleanup();
 }

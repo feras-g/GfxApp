@@ -1,23 +1,27 @@
-#include <Engine/Core/BaseImGuiApp.h>
+#include <Engine/Core/BaseSampleApp.h>
+#include <Engine/Core/EngineImGui.h>
+
 #include <Windows.h>
 #include <stdio.h>
  
-class ExampleImGuiApp : public BaseImGuiApp
+class ExampleImGuiApp : public BaseSampleApp
 {
 public:
 	void sampleInit() final override;
 	void update(float dt) override;
 	void render() override;
+	void cleanup() override;
 };
 
 void ExampleImGuiApp::sampleInit()
 {
 	printf("Initializing ExampleImGuiApp\n");
+	EngineImGui::init(App::window->getHandle(), App::graphicsBackend.get());
 }
 
 void ExampleImGuiApp::update(float dt)
 {
-	BaseImGuiApp::update(dt);
+	EngineImGui::update(dt);
 	//printf("Updating ExampleImGuiApp\n");
 }
 
@@ -25,9 +29,15 @@ void ExampleImGuiApp::render()
 {
 	CommandBuffer cmdBuffer = graphicsBackend->beginCommandBuffer(QueueFamily::GRAPHICS);
 	graphicsBackend->beginRenderPassSwapchain();
-	BaseImGuiApp::renderImGui(cmdBuffer);
+	EngineImGui::render(cmdBuffer);
 	graphicsBackend->endRenderPass();
 	graphicsBackend->submitCommandBuffer(QueueFamily::GRAPHICS);
+}
+
+void ExampleImGuiApp::cleanup()
+{
+	graphicsBackend->waitForIdleGPU();
+	EngineImGui::cleanup();
 }
 
 int main()

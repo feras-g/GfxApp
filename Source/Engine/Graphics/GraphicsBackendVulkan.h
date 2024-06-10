@@ -20,7 +20,7 @@ public:
     virtual void beginRenderPassSwapchain() final override;
     virtual void endRenderPass() final override;
     virtual void waitForIdleGPU() final override;
-    constexpr VulkanContext getContext() { return m_context; }
+    constexpr VulkanContext getContext() const { return m_context; }
 	~GraphicsBackendVulkan() final override;
 protected:
 
