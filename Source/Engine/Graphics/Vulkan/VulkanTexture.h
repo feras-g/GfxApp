@@ -1,6 +1,6 @@
 #pragma once
 
-#ifdef ENGINE_CONFIG_VULKAN
+#ifdef ENGINE_PLATFORM_VULKAN
 #include <Engine/Graphics/Vulkan/CommonIncludes.h>
 
 struct VulkanTexture
@@ -10,4 +10,4 @@ struct VulkanTexture
 	VkDeviceMemory memory = VK_NULL_HANDLE;
 };
 
-#endif // ENGINE_CONFIG_VULKAN
+#endif // ENGINE_PLATFORM_VULKAN

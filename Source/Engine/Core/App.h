@@ -9,7 +9,7 @@ class App
 protected:
 	std::unique_ptr<GraphicsBackend> graphicsBackend;
 	std::unique_ptr<Window> window;
-	const char* appName; 
+	const char* m_appTitle; 
 public:
 	App() = default;
 	virtual ~App() = default;

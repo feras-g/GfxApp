@@ -11,6 +11,7 @@ static const void ASSERT_INTERNAL(const char* function_name)
 #endif // _WIN32
 }
 
+#ifdef ENGINE_BUILD_DEBUG
 #define ENGINE_ASSERT(p)					\
 	do										\
 	{										\
@@ -24,3 +25,9 @@ static const void ASSERT_INTERNAL(const char* function_name)
 #define ENGINE_ASSERT_NOT_IMPLEMENTED() \
 	ASSERT_INTERNAL("Not Implemented.");\
 	ENGINE_DEBUG_BREAK();				\
+
+#else
+	#define ENGINE_ASSERT(p)
+	#define ENGINE_ASSERT_NOT_IMPLEMENTED()
+#endif // ENGINE_BUILD_DEBUG
+

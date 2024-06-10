@@ -44,11 +44,10 @@ void App::runMainLoop()
     cleanup();
 }
 
-bool App::init(const char* appName)
+bool App::init(const char* appTitle)
 {
     /* initializes basic systems used by the derived applications i.e window, inputs, timer ... */
-
-    this->appName = appName;
+    this->m_appTitle = appTitle;
 
     /* Logger */
     Logger::init("Engine");
@@ -68,10 +67,10 @@ bool App::init(const char* appName)
 
 bool App::initGraphicsBackend()
 {
-#ifdef ENGINE_CONFIG_VULKAN
+#ifdef ENGINE_PLATFORM_VULKAN
     /* Graphics Backend */
     graphicsBackend = std::make_unique<GraphicsBackendVulkan>();
-#endif // ENGINE_CONFIG_VULKAN
+#endif // ENGINE_PLATFORM_VULKAN
 
     if (graphicsBackend->init() == false)
     {
@@ -86,17 +85,19 @@ bool App::initWindow()
 {
 #ifdef _WIN32
     window = std::make_unique<Win32Window>();
-#endif // ENGINE_CONFIG_VULKAN
+#endif // ENGINE_PLATFORM_VULKAN
 
     WindowInfo windowInfo
     {
         .width = 1920,
         .height = 1080,
-        .title = appName,
+        .title = m_appTitle,
         .user_data = this
     };
 
-    ENGINE_ASSERT(window->init(windowInfo));
+    bool result = window->init(windowInfo);
+
+    ENGINE_ASSERT(result);
 
     graphicsBackend->genericSwapchain = std::make_unique<Swapchain>();
     graphicsBackend->genericSwapchain->desc.width = windowInfo.width;
@@ -104,10 +105,10 @@ bool App::initWindow()
     graphicsBackend->genericSwapchain->desc.format = Format::R8G8B8A8_UNORM;
     graphicsBackend->genericSwapchain->desc.colorSpace = ColorSpace::SRGB_NON_LINEAR;
 
-    ENGINE_ASSERT(graphicsBackend.get());
-    ENGINE_ASSERT(graphicsBackend->createSwapchain(graphicsBackend->genericSwapchain.get(), window->getHandle()));
+    result = graphicsBackend->createSwapchain(graphicsBackend->genericSwapchain.get(), window->getHandle());
+    ENGINE_ASSERT(result);
 
-    return true;
+    return result;
 }
 
 void App::cleanup()

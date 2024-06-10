@@ -1,4 +1,4 @@
-#ifdef ENGINE_CONFIG_VULKAN
+#ifdef ENGINE_PLATFORM_VULKAN
 
 #include "VulkanContext.h"
 
@@ -30,20 +30,20 @@ void VulkanContext::setInstanceExtensionsAndLayers(std::vector<const char*>& ena
 	enabled_instance_extensions =
 	{
 		"VK_KHR_surface",
-		"VK_EXT_debug_utils",
 #ifdef _WIN32
 		"VK_KHR_win32_surface",
 #endif // _WIN32
-#ifdef ENGINE_DEBUG /* ENGINE_DEBUG */
+#ifdef ENGINE_BUILD_DEBUG /* ENGINE_BUILD_DEBUG */
+		"VK_EXT_debug_utils",
 		"VK_EXT_validation_features",
-#endif // ENGINE_DEBUG
+#endif // ENGINE_BUILD_DEBUG
 	};
 
 	enabled_instance_layers =
 	{
-#ifdef ENGINE_DEBUG
+#ifdef ENGINE_BUILD_DEBUG
 		"VK_LAYER_KHRONOS_validation",
-#endif // ENGINE_DEBUG
+#endif // ENGINE_BUILD_DEBUG
 		"VK_LAYER_LUNARG_monitor"
 	};
 }
@@ -96,4 +96,4 @@ int VulkanContext::getQueueFamilyIndex(VkQueueFlagBits queue_family, std::span<V
 	return -1;
 }
 
-#endif // ENGINE_CONFIG_VULKAN
+#endif // ENGINE_PLATFORM_VULKAN

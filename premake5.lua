@@ -1,5 +1,7 @@
 workspace "Engine"
-	configurations { "VK_Debug", "VK_Release", "DX12_Debug", "DX12_Release", }
+	configurations { "Debug", "Release" }
+	platforms { "Win64Vulkan", "Win64D3D12" }
+
 	architecture "x64"
 
 	subsystems_source_root = "./Source/Engine/"
@@ -21,9 +23,10 @@ workspace "Engine"
 				kind(project_kind)
 				language "C++"
 				cppdialect "C++20"
-
-				targetdir (_WORKING_DIR .. "/Build/Bin/%{cfg.buildcfg}-%{cfg.architecture}/%{prj.name}/")
-				objdir (_WORKING_DIR .. "./Build/Obj/%{cfg.buildcfg}-%{cfg.architecture}/%{prj.name}/")
+				warnings "Extra"
+				
+				targetdir (_WORKING_DIR .. "/Build/Bin/%{cfg.platform}%{cfg.buildcfg}-%{cfg.architecture}/%{prj.name}/")
+				objdir (_WORKING_DIR .. "./Build/Obj/%{cfg.platform}%{cfg.buildcfg}-%{cfg.architecture}/%{prj.name}/")
 
 				location(project_location)
 				includedirs{
@@ -46,23 +49,23 @@ workspace "Engine"
 
 				links(libraries_to_link)
 
-				filter "configurations:*Release*"
-					defines("ENGINE_RELEASE")
+				filter "configurations:Release"
+					defines("ENGINE_BUILD_RELEASE")
 					optimize "On"
 
-				filter "configurations:*Debug*"
-					defines("ENGINE_DEBUG")
+				filter "configurations:Debug"
+					defines("ENGINE_BUILD_DEBUG")
 					symbols "On"
 					buildoptions {"/Od /EHsc /W4 /D_DEBUG /MDd" }
 
-				filter "configurations:*VK*"
+				filter "platforms:Win64Vulkan"
 					includedirs(os.getenv("VULKAN_SDK") .. "/Include")
 					libdirs(os.getenv("VULKAN_SDK") .. "/Lib")
 					links("vulkan-1")
-					defines("ENGINE_CONFIG_VULKAN")
+					defines("ENGINE_PLATFORM_VULKAN")
 
-				filter "configurations:*DX12*"
-					defines("ENGINE_CONFIG_DX12")
+				filter "configurations:Win64D3D12"
+					defines("ENGINE_PLATFORM_D3D12")
 
 	end
 

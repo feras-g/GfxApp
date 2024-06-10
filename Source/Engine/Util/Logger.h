@@ -18,7 +18,7 @@ protected:
 	static std::shared_ptr<spdlog::logger> s_Logger;
 private:
 };
-#ifdef ENGINE_DEBUG
+#ifdef ENGINE_BUILD_DEBUG
 #define LOG_ERROR(...) Logger::get()->error(__VA_ARGS__)
 #define LOG_WARN(...)  Logger::get()->warn(__VA_ARGS__)
 #define LOG_INFO(...)  Logger::get()->info(__VA_ARGS__)
@@ -30,7 +30,7 @@ private:
 #define LOG_INFO(...)
 #define LOG_DEBUG(...)
 #define EXIT_ON_ERROR(...)
-#endif // ENGINE_DEBUG
+#endif // ENGINE_BUILD_DEBUG
 
 
 

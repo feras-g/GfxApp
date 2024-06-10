@@ -1,6 +1,6 @@
 #pragma once
 
-#ifdef ENGINE_CONFIG_VULKAN
+#ifdef ENGINE_PLATFORM_VULKAN
 
 #include <Engine/Graphics/GraphicsBackend.h>
 #include <Engine/Graphics/Vulkan/VulkanContext.h>
@@ -160,4 +160,4 @@ static constexpr VkImageLayout ConvertImageLayout(ImageLayout imageLayout)
     return VK_IMAGE_LAYOUT_UNDEFINED;
 }
 
-#endif // ENGINE_CONFIG_VULKAN
+#endif // ENGINE_PLATFORM_VULKAN

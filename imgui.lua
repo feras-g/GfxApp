@@ -17,7 +17,7 @@ project "imgui"
         _WORKING_DIR .. "/Source/ThirdParty/imgui/"
     }
 
-    filter { "system:windows", "configurations:*VK*" }
+    filter { "platforms:Win64Vulkan" }
         includedirs(os.getenv("VULKAN_SDK") .. "/Include")
         libdirs(os.getenv("VULKAN_SDK") .. "/Lib")
         links("vulkan-1")

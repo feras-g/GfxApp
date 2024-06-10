@@ -1,6 +1,6 @@
 #pragma once
 
-#ifdef ENGINE_CONFIG_VULKAN
+#ifdef ENGINE_PLATFORM_VULKAN
 
 #ifdef _WIN32
 #define VK_USE_PLATFORM_WIN32_KHR
@@ -11,4 +11,4 @@
 #include <Engine/Graphics/GraphicsResources.hpp>
 #include <Engine/Graphics/Vulkan/VulkanContext.h>
 
-#endif // ENGINE_CONFIG_VULKAN
+#endif // ENGINE_PLATFORM_VULKAN

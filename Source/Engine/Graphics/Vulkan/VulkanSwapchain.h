@@ -1,6 +1,6 @@
 #pragma once
 
-#ifdef ENGINE_CONFIG_VULKAN
+#ifdef ENGINE_PLATFORM_VULKAN
 #include <Engine/Graphics/Vulkan/CommonIncludes.h>
 
 #include <vector>
@@ -17,4 +17,4 @@ struct VulkanSwapchain
 	uint32_t height = 1;
 };
 
-#endif // ENGINE_CONFIG_VULKAN
+#endif // ENGINE_PLATFORM_VULKAN

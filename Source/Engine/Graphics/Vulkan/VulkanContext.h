@@ -1,6 +1,6 @@
 #pragma once
 
-#ifdef ENGINE_CONFIG_VULKAN
+#ifdef ENGINE_PLATFORM_VULKAN
 
 #include <Engine/Graphics/Vulkan/CommonIncludes.h>
 #include <Engine/Graphics/GraphicsBackend.h>
@@ -42,4 +42,4 @@ struct VulkanContext
 	PFN_vkSetDebugUtilsObjectNameEXT	fpSetDebugUtilsObjectNameEXT = nullptr;
 };
 
-#endif // ENGINE_CONFIG_VULKAN
+#endif // ENGINE_PLATFORM_VULKAN

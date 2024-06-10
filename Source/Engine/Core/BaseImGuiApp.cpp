@@ -6,10 +6,10 @@
 #include <ThirdParty/imgui/backends/imgui_impl_win32.h>
 #endif // _WIN32
 
-#ifdef ENGINE_CONFIG_VULKAN
+#ifdef ENGINE_PLATFORM_VULKAN
 #include <Engine/Graphics/GraphicsBackendVulkan.h>
 #include <ThirdParty/imgui/backends/imgui_impl_vulkan.h>
-#endif // ENGINE_CONFIG_VULKAN
+#endif // ENGINE_PLATFORM_VULKAN
 
 void BaseImGuiApp::init(const char* appName)
 {
@@ -22,9 +22,9 @@ void BaseImGuiApp::init(const char* appName)
 
 void BaseImGuiApp::update(float dt)
 {
-#ifdef ENGINE_CONFIG_VULKAN
+#ifdef ENGINE_PLATFORM_VULKAN
     ImGui_ImplVulkan_NewFrame();
-#endif // ENGINE_CONFIG_VULKAN
+#endif // ENGINE_PLATFORM_VULKAN
 
 #ifdef _WIN32
     ImGui_ImplWin32_NewFrame();
@@ -43,7 +43,7 @@ void BaseImGuiApp::initImGui()
 	ImGui_ImplWin32_Init(App::window->getHandle());
 #endif // _WIN32
 
-#ifdef ENGINE_CONFIG_VULKAN
+#ifdef ENGINE_PLATFORM_VULKAN
     GraphicsBackendVulkan* gfxBackendVulkan = static_cast<GraphicsBackendVulkan*>(graphicsBackend.get());
     const VulkanContext& vulkanContext = gfxBackendVulkan->getContext();
 
@@ -84,25 +84,25 @@ void BaseImGuiApp::initImGui()
 #endif
 
 	ImGui_ImplVulkan_Init(&imguiVulkanInfo);
-#endif // ENGINE_CONFIG_VULKAN
+#endif // ENGINE_PLATFORM_VULKAN
 
 }
 
 void BaseImGuiApp::renderImGui(const CommandBuffer& cmdBuffer)
 {
     ImGui::Render();
-#ifdef ENGINE_CONFIG_VULKAN
+#ifdef ENGINE_PLATFORM_VULKAN
     VkCommandBuffer* vkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.gfxApiObject);
     ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), *vkCmdBuffer);
-#endif // ENGINE_CONFIG_VULKAN
+#endif // ENGINE_PLATFORM_VULKAN
 }
 
 void BaseImGuiApp::cleanup()
 {
-#ifdef ENGINE_CONFIG_VULKAN
+#ifdef ENGINE_PLATFORM_VULKAN
     graphicsBackend->waitForIdleGPU();
     ImGui_ImplVulkan_Shutdown();
-#endif // ENGINE_CONFIG_VULKAN
+#endif // ENGINE_PLATFORM_VULKAN
 
 #ifdef _WIN32
     ImGui_ImplWin32_Shutdown();
