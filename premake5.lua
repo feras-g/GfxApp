@@ -50,11 +50,11 @@ workspace "Engine"
 				links(libraries_to_link)
 
 				filter "configurations:Release"
-					defines("ENGINE_BUILD_RELEASE")
+					defines("ENGINE_RELEASE_BUILD")
 					optimize "On"
 
 				filter "configurations:Debug"
-					defines("ENGINE_BUILD_DEBUG")
+					defines("ENGINE_DEBUG_BUILD")
 					symbols "On"
 					buildoptions {"/Od /EHsc /W4 /D_DEBUG /MDd" }
 

@@ -77,9 +77,9 @@ protected:
     std::vector<std::unique_ptr<VulkanTexture>> m_textures;
 
     /* Debug layer messenger */
-#ifdef ENGINE_BUILD_DEBUG
+#ifdef ENGINE_DEBUG_BUILD
     VkDebugUtilsMessengerEXT m_debugUtilsMessenger = VK_NULL_HANDLE;
-#endif // ENGINE_BUILD_DEBUG
+#endif // ENGINE_DEBUG_BUILD
 };
 
 /* Helper functions converting generic graphics enum values to Vulkan

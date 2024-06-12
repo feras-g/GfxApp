@@ -18,7 +18,6 @@ bool GraphicsBackendVulkan::init()
 void GraphicsBackendVulkan::cleanup()
 {
 	vkDeviceWaitIdle(m_context.device);
-	m_deletionQueue.execute();
 	vkDestroySwapchainKHR(m_context.device, m_swapchain->swapchain, nullptr);
 	for (uint32_t i = 0; i < m_swapchain->images.size(); i++)
 	{
@@ -26,7 +25,13 @@ void GraphicsBackendVulkan::cleanup()
 	}
 
 	vkDestroySurfaceKHR(m_context.instance, m_swapchain->surface, nullptr);
+	m_deletionQueue.execute();
 	vkDestroyDevice(m_context.device, nullptr);
+
+#ifdef ENGINE_DEBUG_BUILD
+	// Destroy the callback after destroying device to still catch device validation errors during device destruction
+	m_context.fpDestroyDebugUtilsMessengerEXT(m_context.instance, m_debugUtilsMessenger, nullptr);
+#endif // ENGINE_DEBUG_BUILD
 	vkDestroyInstance(m_context.instance, nullptr);
 }
 
@@ -430,7 +435,7 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* genericSwapchain, V
 }
 
 /* Debug messenger */
-#ifdef ENGINE_BUILD_DEBUG
+#ifdef ENGINE_DEBUG_BUILD
 VKAPI_ATTR VkBool32 VKAPI_CALL vulkanDebugLayerMessageCallback(
 	VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
 	VkDebugUtilsMessageTypeFlagsEXT messageType,
@@ -439,15 +444,24 @@ VKAPI_ATTR VkBool32 VKAPI_CALL vulkanDebugLayerMessageCallback(
 {
 	if (messageSeverity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT)
 	{
-		LOG_WARN("{} - {}: {}", callbackData->messageIdNumber, callbackData->pMessageIdName, callbackData->pMessage);
+		LOG_WARN("{}", callbackData->pMessage);
 	}
 	else if (messageSeverity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
 	{
-		LOG_ERROR("{} - {}: {}", callbackData->messageIdNumber, callbackData->pMessageIdName, callbackData->pMessage);
+		LOG_ERROR("{}", callbackData->pMessage);
 	}
+	else if (messageSeverity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT)
+	{
+		LOG_INFO("{}", callbackData->pMessage);
+	}
+	else if (messageSeverity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT)
+	{
+		LOG_TRACE("{}", callbackData->pMessage);
+	}
+
 	return VK_FALSE;
 }
-#endif // ENGINE_BUILD_DEBUG
+#endif // ENGINE_DEBUG_BUILD
 
 bool GraphicsBackendVulkan::createContextVulkan()
 {
@@ -481,13 +495,13 @@ bool GraphicsBackendVulkan::createContextVulkan()
 		.ppEnabledExtensionNames = instanceExtensions.data(),
 	};
 
-#ifdef ENGINE_BUILD_DEBUG
+#ifdef ENGINE_DEBUG_BUILD
 	VkDebugUtilsMessengerCreateInfoEXT debugUtilsCreateInfo = { VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT };
 	debugUtilsCreateInfo.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT;
 	debugUtilsCreateInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT;
 	debugUtilsCreateInfo.pfnUserCallback = vulkanDebugLayerMessageCallback;
 	instanceCreateInfo.pNext = &debugUtilsCreateInfo;
-#endif // ENGINE_BUILD_DEBUG
+#endif // ENGINE_DEBUG_BUILD
 
 	result = vkCreateInstance(&instanceCreateInfo, nullptr, &m_context.instance);
 	ENGINE_ASSERT(result == VK_SUCCESS);
@@ -608,7 +622,7 @@ bool GraphicsBackendVulkan::createContextVulkan()
 
 	m_context.loadFunctionPointers();
 
-#ifdef ENGINE_BUILD_DEBUG
+#ifdef ENGINE_DEBUG_BUILD
 	result = m_context.fpCreateDebugUtilsMessengerEXT(m_context.instance, &debugUtilsCreateInfo, nullptr, &m_debugUtilsMessenger);
 #endif
 

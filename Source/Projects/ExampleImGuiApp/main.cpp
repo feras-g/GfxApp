@@ -39,6 +39,7 @@ void ExampleImGuiApp::cleanup()
 {
 	graphicsBackend->waitForIdleGPU();
 	EngineImGui::cleanup();
+	App::cleanup();
 }
 
 int main()

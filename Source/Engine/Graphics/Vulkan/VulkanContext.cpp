@@ -21,23 +21,24 @@ uint32_t VulkanContext::findMemoryType(uint32_t memory_type_bits, VkMemoryProper
 
 void VulkanContext::loadFunctionPointers()
 {
-#ifdef ENGINE_BUILD_DEBUG
+#ifdef ENGINE_DEBUG_BUILD
 	fpCmdBeginDebugUtilsLabelEXT = PFN_vkCmdBeginDebugUtilsLabelEXT(vkGetDeviceProcAddr(device, "vkCmdBeginDebugUtilsLabelEXT"));
 	fpCmdEndDebugUtilsLabelEXT = PFN_vkCmdEndDebugUtilsLabelEXT(vkGetDeviceProcAddr(device, "vkCmdEndDebugUtilsLabelEXT"));
 	fpCmdInsertDebugUtilsLabelEXT = PFN_vkCmdInsertDebugUtilsLabelEXT(vkGetDeviceProcAddr(device, "vkCmdInsertDebugUtilsLabelEXT"));
 	fpSetDebugUtilsObjectNameEXT = PFN_vkSetDebugUtilsObjectNameEXT(vkGetDeviceProcAddr(device, "vkSetDebugUtilsObjectNameEXT"));
 	fpSetDebugUtilsObjectNameEXT = PFN_vkSetDebugUtilsObjectNameEXT(vkGetDeviceProcAddr(device, "vkSetDebugUtilsObjectNameEXT"));
 	fpCreateDebugUtilsMessengerEXT = PFN_vkCreateDebugUtilsMessengerEXT(vkGetInstanceProcAddr(instance, "vkCreateDebugUtilsMessengerEXT"));
-#endif // ENGINE_BUILD_DEBUG
+	fpDestroyDebugUtilsMessengerEXT = PFN_vkDestroyDebugUtilsMessengerEXT(vkGetInstanceProcAddr(instance, "vkDestroyDebugUtilsMessengerEXT"));
+#endif // ENGINE_DEBUG_BUILD
 }
 bool VulkanContext::setInstanceExtensionsAndLayers(std::vector<const char*>& enabledInstanceLayers, std::vector<const char*>& enabledInstanceExtensions)
 {
 	// Instance extensions
 	const std::vector<const char*> requestedInstanceLayers
 	{
-#ifdef ENGINE_BUILD_DEBUG
+#ifdef ENGINE_DEBUG_BUILD
 		"VK_LAYER_KHRONOS_validation",
-#endif // ENGINE_BUILD_DEBUG
+#endif // ENGINE_DEBUG_BUILD
 		"VK_LAYER_LUNARG_monitor",
 	};
 
@@ -81,9 +82,9 @@ bool VulkanContext::setInstanceExtensionsAndLayers(std::vector<const char*>& ena
 #ifdef _WIN32
 		VK_KHR_WIN32_SURFACE_EXTENSION_NAME,
 #endif // _WIN32
-#ifdef ENGINE_BUILD_DEBUG /* ENGINE_BUILD_DEBUG */
+#ifdef ENGINE_DEBUG_BUILD /* ENGINE_DEBUG_BUILD */
 		VK_EXT_DEBUG_UTILS_EXTENSION_NAME,
-#endif // ENGINE_BUILD_DEBUG
+#endif // ENGINE_DEBUG_BUILD
 	};
 
 	uint32_t extensionPropertiesCount = 0;

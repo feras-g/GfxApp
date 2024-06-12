@@ -36,11 +36,12 @@ struct VulkanContext
 	void setPhysicalDeviceExtensions(const std::unordered_set<std::string>& supportedPhysicalDeviceExtensions, std::vector<const char*>& enabledPhysicalDeviceExtensions);
 
 	/* Function pointers */
-	PFN_vkCmdBeginDebugUtilsLabelEXT	fpCmdBeginDebugUtilsLabelEXT = VK_NULL_HANDLE;
-	PFN_vkCmdEndDebugUtilsLabelEXT		fpCmdEndDebugUtilsLabelEXT = VK_NULL_HANDLE;
-	PFN_vkCmdInsertDebugUtilsLabelEXT	fpCmdInsertDebugUtilsLabelEXT = VK_NULL_HANDLE;
-	PFN_vkSetDebugUtilsObjectNameEXT	fpSetDebugUtilsObjectNameEXT = VK_NULL_HANDLE;
-	PFN_vkCreateDebugUtilsMessengerEXT  fpCreateDebugUtilsMessengerEXT = VK_NULL_HANDLE;
+	PFN_vkCmdBeginDebugUtilsLabelEXT	 fpCmdBeginDebugUtilsLabelEXT = VK_NULL_HANDLE;
+	PFN_vkCmdEndDebugUtilsLabelEXT		 fpCmdEndDebugUtilsLabelEXT = VK_NULL_HANDLE;
+	PFN_vkCmdInsertDebugUtilsLabelEXT	 fpCmdInsertDebugUtilsLabelEXT = VK_NULL_HANDLE;
+	PFN_vkSetDebugUtilsObjectNameEXT	 fpSetDebugUtilsObjectNameEXT = VK_NULL_HANDLE;
+	PFN_vkCreateDebugUtilsMessengerEXT   fpCreateDebugUtilsMessengerEXT = VK_NULL_HANDLE;
+	PFN_vkDestroyDebugUtilsMessengerEXT  fpDestroyDebugUtilsMessengerEXT = VK_NULL_HANDLE;
 };
 
 #endif // ENGINE_PLATFORM_VULKAN
