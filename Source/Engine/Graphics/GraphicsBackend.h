@@ -32,12 +32,11 @@ public:
 
 	/* Creates a texture 
 	 *
-	 * param[in, out] desc    The texture description
-	 * param[in, out] texture The handle to the created texture if successful
+	 * param[in, out] texture The wrapper containing the texture description and API handle
 	 *
 	 * return True if resource was created, False if not
 	 */
-	virtual bool createTexture(TextureDesc& desc, Texture* texture) = 0;
+	virtual bool createTexture(Texture& textureDesc) = 0;
 	virtual CommandBuffer beginCommandBuffer(QueueFamily queueFamily) = 0;
 	virtual void submitCommandBuffer(QueueFamily queueFamily) = 0;
 	virtual void acquireNextSwapchainImage() = 0;
@@ -48,6 +47,18 @@ public:
 
 	/* Waits for the GPU to complete work on all its the queues and become idle */
 	virtual void waitForIdleGPU() = 0;
+
+	/* Draw commands */
+	virtual void draw(uint32_t vertexCount, uint32_t firstVertex) = 0;
+	virtual void drawIndexed(uint32_t indexCount, uint32_t firstIndex) = 0;
+
+	/* Creates a graphics pipeline
+	 *
+	 * param[in, out] graphicsPipeline The wrapper containing the graphicsPipeline description and API handle
+	 *
+	 * return True if resource was created, False if not
+	 */
+	virtual bool createGraphicsPipeline(GraphicsPipeline& graphicsPipeline) = 0;
 
 	virtual ~GraphicsBackend() = default;
 

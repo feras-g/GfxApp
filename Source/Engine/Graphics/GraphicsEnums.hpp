@@ -32,3 +32,17 @@ enum ImageLayout
 	COLOR_ATTACHMENT = 1 << 1,
 	DEPTH_STENCIL_ATTACHMENT = 1 << 2,
 };
+
+enum class ShaderStage
+{
+	VERTEX,
+	FRAGMENT,
+	COMPUTE,
+	COUNT,
+};
+
+enum class PrimitiveTopology
+{
+	TRIANGLE_LIST,
+	LINE_LIST,
+};

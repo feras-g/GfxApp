@@ -8,12 +8,12 @@
 
 /* Generic object for a Graphics API resource
  * 
- * gfx_api_object is a pointer to the specialized Graphics API resource
+ * gfxApiObject is a pointer to the specialized Graphics API resource
  */
-struct GraphicsResource
+struct GraphicsApiResource
 {
 	void* gfxApiObject = nullptr;
-	virtual ~GraphicsResource() = default;
+	virtual ~GraphicsApiResource() = default;
 };
 
 struct SwapchainDesc
@@ -25,12 +25,12 @@ struct SwapchainDesc
 	ColorSpace colorSpace = ColorSpace::SRGB_NON_LINEAR;
 };
 
-struct Swapchain : GraphicsResource
+struct Swapchain : GraphicsApiResource
 {
 	SwapchainDesc desc;
 };
 
-struct CommandBuffer : GraphicsResource
+struct CommandBuffer : GraphicsApiResource
 {
 
 };
@@ -61,7 +61,7 @@ struct TextureDesc
 	} imageUsage;
 };
 
-struct Texture : GraphicsResource
+struct Texture : GraphicsApiResource
 {
 	TextureDesc desc;
 };
@@ -115,5 +115,22 @@ struct RenderPassDepthStencilAttachment : RenderPassAttachment
 	ImageLayout layoutAfterRenderPass = ImageLayout::SHADER_READ_ONLY;
 	float depthClearValue = 1.0f;
 	uint32_t stencilClearValue = 1;
+};
+
+struct Shader : GraphicsApiResource
+{
+	ShaderStage stage;
+};
+
+struct GraphicsPipelineDesc
+{
+	const Shader* vertexShader = nullptr;
+	const Shader* fragmentShader = nullptr;
+	const Shader* computeShader = nullptr;
+};
+
+struct GraphicsPipeline : GraphicsApiResource
+{
+	GraphicsPipelineDesc desc;
 };
 

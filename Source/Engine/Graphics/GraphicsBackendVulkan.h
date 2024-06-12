@@ -6,6 +6,8 @@
 #include <Engine/Graphics/Vulkan/VulkanContext.h>
 #include <Engine/Graphics/Vulkan/VulkanSwapchain.h>
 #include <Engine/Graphics/Vulkan/VulkanTexture.h>
+#include <Engine/Graphics/Vulkan/VulkanShader.h>
+#include <Engine/Graphics/Vulkan/VulkanGraphicsPipeline.h>
 
 class GraphicsBackendVulkan : public GraphicsBackend
 {
@@ -13,13 +15,19 @@ public:
     virtual bool init() final override;
     virtual void cleanup() final override;
     virtual bool createSwapchain(Swapchain* desc, WindowHandle window) final override;
-    virtual bool createTexture(TextureDesc& desc, Texture* texture) final override;
+    virtual bool createTexture(Texture& texture) final override;
     virtual CommandBuffer beginCommandBuffer(QueueFamily queueFamily) final override;
     virtual void submitCommandBuffer(QueueFamily queueFamily) final override;
     virtual void beginRenderPass(std::span<RenderPassAttachment> attachments) final override;
     virtual void beginRenderPassSwapchain() final override;
     virtual void endRenderPass() final override;
     virtual void waitForIdleGPU() final override;
+
+    /* Draw commands */
+    virtual void draw(uint32_t vertexCount, uint32_t firstVertex) final override;
+    virtual void drawIndexed(uint32_t indexCount, uint32_t firstIndex) final override;
+    virtual bool createGraphicsPipeline(GraphicsPipeline& graphicsPipeline) final override;
+
     constexpr VulkanContext getContext() const { return m_context; }
 	~GraphicsBackendVulkan() final override;
 protected:
@@ -73,13 +81,16 @@ protected:
 	std::array<Frame, GraphicsBackend::NUM_FRAMES_IN_FLIGHT> m_frames;
     constexpr Frame& getCurrentFrame() { return m_frames[m_frameIndex]; };
 
-    /* Holds the handles of all created textures */
-    std::vector<std::unique_ptr<VulkanTexture>> m_textures;
+
 
     /* Debug layer messenger */
 #ifdef ENGINE_DEBUG_BUILD
     VkDebugUtilsMessengerEXT m_debugUtilsMessenger = VK_NULL_HANDLE;
 #endif // ENGINE_DEBUG_BUILD
+
+    /* Holds the handles of all created vulkan graphics resources */
+    std::vector<std::unique_ptr<VulkanTexture>> m_textures;
+    std::vector<std::unique_ptr<VulkanGraphicsPipeline>> graphicsPipelines;
 };
 
 /* Helper functions converting generic graphics enum values to Vulkan
@@ -163,6 +174,21 @@ static constexpr VkImageLayout ConvertImageLayout(ImageLayout imageLayout)
     }
 
     return VK_IMAGE_LAYOUT_UNDEFINED;
+}
+
+static constexpr VkShaderStageFlagBits ConvertShaderStage(ShaderStage shaderStage)
+{
+    switch (shaderStage)
+    {
+    case ShaderStage::VERTEX:
+        return VK_SHADER_STAGE_VERTEX_BIT;
+    case ShaderStage::FRAGMENT:
+        return VK_SHADER_STAGE_FRAGMENT_BIT;
+    case ShaderStage::COMPUTE:
+        return VK_SHADER_STAGE_COMPUTE_BIT;
+    }
+
+    return VK_SHADER_STAGE_VERTEX_BIT;
 }
 
 #endif // ENGINE_PLATFORM_VULKAN

@@ -47,35 +47,35 @@ bool GraphicsBackendVulkan::createSwapchain(Swapchain* swapchain, WindowHandle w
     return true;
 }
 
-bool GraphicsBackendVulkan::createTexture(TextureDesc& desc, Texture* texture)
+bool GraphicsBackendVulkan::createTexture(Texture& texture)
 {
 	VkImage image = VK_NULL_HANDLE;
 	VkImageCreateInfo imageCreateInfo = {};
 
 	imageCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
 	imageCreateInfo.flags = 0;
-	imageCreateInfo.imageType = ConvertImageType(desc.imageType);
-	imageCreateInfo.format = ConvertFormat(desc.format);
-	imageCreateInfo.extent = { .width = desc.width, .height = desc.height, .depth = desc.depth };
-	imageCreateInfo.mipLevels = desc.mipLevels;
-	imageCreateInfo.arrayLayers = desc.arrayLayers;
-	imageCreateInfo.samples = (VkSampleCountFlagBits)desc.sampleCount;
+	imageCreateInfo.imageType = ConvertImageType(texture.desc.imageType);
+	imageCreateInfo.format = ConvertFormat(texture.desc.format);
+	imageCreateInfo.extent = { .width = texture.desc.width, .height = texture.desc.height, .depth = texture.desc.depth };
+	imageCreateInfo.mipLevels = texture.desc.mipLevels;
+	imageCreateInfo.arrayLayers = texture.desc.arrayLayers;
+	imageCreateInfo.samples = (VkSampleCountFlagBits)texture.desc.sampleCount;
 	imageCreateInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
 	imageCreateInfo.usage = 0;
 
-	if (!!(desc.imageUsage & TextureDesc::Usage::COLOR_ATTACHMENT))
+	if (!!(texture.desc.imageUsage & TextureDesc::Usage::COLOR_ATTACHMENT))
 	{
 		imageCreateInfo.usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
 	}
-	if (!!(desc.imageUsage & TextureDesc::Usage::DEPTH_STENCIL_ATTACHMENT))
+	if (!!(texture.desc.imageUsage & TextureDesc::Usage::DEPTH_STENCIL_ATTACHMENT))
 	{
 		imageCreateInfo.usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
 	}
-	if (!!(desc.imageUsage & TextureDesc::Usage::SAMPLED))
+	if (!!(texture.desc.imageUsage & TextureDesc::Usage::SAMPLED))
 	{
 		imageCreateInfo.usage |= VK_IMAGE_USAGE_SAMPLED_BIT;
 	}
-	if (!!(desc.imageUsage & TextureDesc::Usage::STORAGE))
+	if (!!(texture.desc.imageUsage & TextureDesc::Usage::STORAGE))
 	{
 		imageCreateInfo.usage |= VK_IMAGE_USAGE_STORAGE_BIT;
 	}
@@ -90,7 +90,7 @@ bool GraphicsBackendVulkan::createTexture(TextureDesc& desc, Texture* texture)
 
 	std::unique_ptr<VulkanTexture> vulkanTexture = std::make_unique<VulkanTexture>();
 	vulkanTexture->image = image;
-	texture->gfxApiObject = vulkanTexture.get();
+	texture.gfxApiObject = vulkanTexture.get();
 	m_textures.push_back(std::move(vulkanTexture));
 
 	return true;
@@ -318,6 +318,45 @@ void GraphicsBackendVulkan::waitForIdleGPU()
 	ENGINE_ASSERT(m_context.device);
 	VkResult result = vkDeviceWaitIdle(m_context.device);
 	ENGINE_ASSERT(VK_SUCCESS == result);
+}
+
+void GraphicsBackendVulkan::draw(uint32_t vertexCount, uint32_t firstVertex)
+{
+	vkCmdDraw(getCurrentFrame().cmdBuffer[QueueFamily::GRAPHICS], vertexCount, 1, firstVertex, 0);
+}
+
+void GraphicsBackendVulkan::drawIndexed(uint32_t indexCount, uint32_t firstIndex)
+{
+	vkCmdDrawIndexed(getCurrentFrame().cmdBuffer[QueueFamily::GRAPHICS], indexCount, 1, firstIndex, 0, 0);
+}
+
+bool GraphicsBackendVulkan::createGraphicsPipeline(GraphicsPipeline& graphicsPipeline)
+{
+	VkPipeline pipeline = VK_NULL_HANDLE;
+	VkGraphicsPipelineCreateInfo pipelineCreateInfo = {};
+
+	graphicsPipelines.emplace_back(std::unique_ptr<VulkanGraphicsPipeline>());
+
+	graphicsPipeline.gfxApiObject = graphicsPipelines.back().get();
+
+	VulkanGraphicsPipeline* vkGraphicsPipeline = static_cast<VulkanGraphicsPipeline*>(graphicsPipeline.gfxApiObject);
+
+	if (graphicsPipeline.desc.vertexShader != nullptr)
+	{
+		vkGraphicsPipeline->stages[static_cast<size_t>(ShaderStage::VERTEX)] = static_cast<VulkanShader*>(graphicsPipeline.desc.vertexShader->gfxApiObject)->stageInfo;
+		pipelineCreateInfo.stageCount++;
+	}
+
+	if (graphicsPipeline.desc.fragmentShader != nullptr)
+	{
+		vkGraphicsPipeline->stages[static_cast<size_t>(ShaderStage::FRAGMENT)] = static_cast<VulkanShader*>(graphicsPipeline.desc.fragmentShader->gfxApiObject)->stageInfo;
+		pipelineCreateInfo.stageCount++;
+	}
+
+	VkResult result = vkCreateGraphicsPipelines(m_context.device, VK_NULL_HANDLE, 1, &pipelineCreateInfo, nullptr, &pipeline);
+	ENGINE_ASSERT_NOT_IMPLEMENTED();
+
+	return true;
 }
 
 bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* genericSwapchain, VulkanSwapchain* vkSwapchain, WindowHandle window)
