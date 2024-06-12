@@ -53,12 +53,14 @@ bool App::init(const char* appTitle)
     Logger::init("Engine");
 
     /* Graphics API */
-    initGraphicsBackend();
+    bool success = initGraphicsBackend();
+    ENGINE_ASSERT(success);
 
-    LOG_INFO("Initialized Graphics Backend ({})", graphicsBackend->debugName);
+    LOG_INFO("Initialized {} graphics backend", graphicsBackend->debugName);
 
     /* Window */
-    initWindow();
+    success = initWindow();
+    ENGINE_ASSERT(success);
 
     LOG_INFO("Initialized App subsystems");
 

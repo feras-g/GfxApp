@@ -429,6 +429,26 @@ bool GraphicsBackendVulkan::createSwapchainVulkan(Swapchain* genericSwapchain, V
 	return false;
 }
 
+/* Debug messenger */
+#ifdef ENGINE_BUILD_DEBUG
+VKAPI_ATTR VkBool32 VKAPI_CALL vulkanDebugLayerMessageCallback(
+	VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
+	VkDebugUtilsMessageTypeFlagsEXT messageType,
+	const VkDebugUtilsMessengerCallbackDataEXT* callbackData,
+	void* user_data)
+{
+	if (messageSeverity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT)
+	{
+		LOG_WARN("{} - {}: {}", callbackData->messageIdNumber, callbackData->pMessageIdName, callbackData->pMessage);
+	}
+	else if (messageSeverity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
+	{
+		LOG_ERROR("{} - {}: {}", callbackData->messageIdNumber, callbackData->pMessageIdName, callbackData->pMessage);
+	}
+	return VK_FALSE;
+}
+#endif // ENGINE_BUILD_DEBUG
+
 bool GraphicsBackendVulkan::createContextVulkan()
 {
 	VkResult result = VK_SUCCESS;
@@ -447,7 +467,9 @@ bool GraphicsBackendVulkan::createContextVulkan()
 
 	std::vector<const char*> instanceLayers;
 	std::vector<const char*> instanceExtensions;
-	m_context.setInstanceExtensionsAndLayers(instanceLayers, instanceExtensions);
+
+	bool success = m_context.setInstanceExtensionsAndLayers(instanceLayers, instanceExtensions);
+	ENGINE_ASSERT(success);
 
 	VkInstanceCreateInfo instanceCreateInfo =
 	{
@@ -458,6 +480,14 @@ bool GraphicsBackendVulkan::createContextVulkan()
 		.enabledExtensionCount = (uint32_t)instanceExtensions.size(),
 		.ppEnabledExtensionNames = instanceExtensions.data(),
 	};
+
+#ifdef ENGINE_BUILD_DEBUG
+	VkDebugUtilsMessengerCreateInfoEXT debugUtilsCreateInfo = { VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT };
+	debugUtilsCreateInfo.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT;
+	debugUtilsCreateInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT;
+	debugUtilsCreateInfo.pfnUserCallback = vulkanDebugLayerMessageCallback;
+	instanceCreateInfo.pNext = &debugUtilsCreateInfo;
+#endif // ENGINE_BUILD_DEBUG
 
 	result = vkCreateInstance(&instanceCreateInfo, nullptr, &m_context.instance);
 	ENGINE_ASSERT(result == VK_SUCCESS);
@@ -576,7 +606,11 @@ bool GraphicsBackendVulkan::createContextVulkan()
 		vkGetDeviceQueue(m_context.device, m_context.queueFamilyIndices[QueueFamily::TRANSFER], 0, &m_context.queue[QueueFamily::TRANSFER]);
 	}
 
-	m_context.loadFunctionPointers(m_context.device);
+	m_context.loadFunctionPointers();
+
+#ifdef ENGINE_BUILD_DEBUG
+	result = m_context.fpCreateDebugUtilsMessengerEXT(m_context.instance, &debugUtilsCreateInfo, nullptr, &m_debugUtilsMessenger);
+#endif
 
 	return result == VK_SUCCESS;
 }

@@ -16,7 +16,6 @@
 class GraphicsBackend
 {
 public:
-
 	const char* debugName = "Unknown API";
 
 	/*

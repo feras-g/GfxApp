@@ -1,15 +1,16 @@
 #ifdef ENGINE_PLATFORM_VULKAN
 
 #include "VulkanContext.h"
+#include <Engine/Util/Logger.h>
 
 uint32_t VulkanContext::findMemoryType(uint32_t memory_type_bits, VkMemoryPropertyFlags memory_properties)
 {
-	VkPhysicalDeviceMemoryProperties device_mem_properties;
-	vkGetPhysicalDeviceMemoryProperties(physicalDevice, &device_mem_properties);
+	VkPhysicalDeviceMemoryProperties memProperties;
+	vkGetPhysicalDeviceMemoryProperties(physicalDevice, &memProperties);
 
-	for (uint32_t i = 0; i < device_mem_properties.memoryTypeCount; i++)
+	for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++)
 	{
-		if ((memory_type_bits & (1 << i) && (device_mem_properties.memoryTypes[i].propertyFlags & memory_properties) == memory_properties))
+		if ((memory_type_bits & (1 << i) && (memProperties.memoryTypes[i].propertyFlags & memory_properties) == memory_properties))
 		{
 			return i;
 		}
@@ -18,42 +19,114 @@ uint32_t VulkanContext::findMemoryType(uint32_t memory_type_bits, VkMemoryProper
 	return 0;
 }
 
-void VulkanContext::loadFunctionPointers(VkDevice Device)
+void VulkanContext::loadFunctionPointers()
 {
-	fpCmdBeginDebugUtilsLabelEXT = PFN_vkCmdBeginDebugUtilsLabelEXT(vkGetDeviceProcAddr(Device, "vkCmdBeginDebugUtilsLabelEXT"));
-	fpCmdEndDebugUtilsLabelEXT = PFN_vkCmdEndDebugUtilsLabelEXT(vkGetDeviceProcAddr(Device, "vkCmdEndDebugUtilsLabelEXT"));
-	fpCmdInsertDebugUtilsLabelEXT = PFN_vkCmdInsertDebugUtilsLabelEXT(vkGetDeviceProcAddr(Device, "vkCmdInsertDebugUtilsLabelEXT"));
-	fpSetDebugUtilsObjectNameEXT = PFN_vkSetDebugUtilsObjectNameEXT(vkGetDeviceProcAddr(Device, "vkSetDebugUtilsObjectNameEXT"));
-}
-void VulkanContext::setInstanceExtensionsAndLayers(std::vector<const char*>& enabled_instance_layers, std::vector<const char*>& enabled_instance_extensions)
-{
-	enabled_instance_extensions =
-	{
-		"VK_KHR_surface",
-#ifdef _WIN32
-		"VK_KHR_win32_surface",
-#endif // _WIN32
-#ifdef ENGINE_BUILD_DEBUG /* ENGINE_BUILD_DEBUG */
-		"VK_EXT_debug_utils",
-		"VK_EXT_validation_features",
+#ifdef ENGINE_BUILD_DEBUG
+	fpCmdBeginDebugUtilsLabelEXT = PFN_vkCmdBeginDebugUtilsLabelEXT(vkGetDeviceProcAddr(device, "vkCmdBeginDebugUtilsLabelEXT"));
+	fpCmdEndDebugUtilsLabelEXT = PFN_vkCmdEndDebugUtilsLabelEXT(vkGetDeviceProcAddr(device, "vkCmdEndDebugUtilsLabelEXT"));
+	fpCmdInsertDebugUtilsLabelEXT = PFN_vkCmdInsertDebugUtilsLabelEXT(vkGetDeviceProcAddr(device, "vkCmdInsertDebugUtilsLabelEXT"));
+	fpSetDebugUtilsObjectNameEXT = PFN_vkSetDebugUtilsObjectNameEXT(vkGetDeviceProcAddr(device, "vkSetDebugUtilsObjectNameEXT"));
+	fpSetDebugUtilsObjectNameEXT = PFN_vkSetDebugUtilsObjectNameEXT(vkGetDeviceProcAddr(device, "vkSetDebugUtilsObjectNameEXT"));
+	fpCreateDebugUtilsMessengerEXT = PFN_vkCreateDebugUtilsMessengerEXT(vkGetInstanceProcAddr(instance, "vkCreateDebugUtilsMessengerEXT"));
 #endif // ENGINE_BUILD_DEBUG
-	};
-
-	enabled_instance_layers =
+}
+bool VulkanContext::setInstanceExtensionsAndLayers(std::vector<const char*>& enabledInstanceLayers, std::vector<const char*>& enabledInstanceExtensions)
+{
+	// Instance extensions
+	const std::vector<const char*> requestedInstanceLayers
 	{
 #ifdef ENGINE_BUILD_DEBUG
 		"VK_LAYER_KHRONOS_validation",
 #endif // ENGINE_BUILD_DEBUG
-		"VK_LAYER_LUNARG_monitor"
+		"VK_LAYER_LUNARG_monitor",
 	};
+
+	uint32_t layerPropertiesCount = 0;
+	VkResult result = vkEnumerateInstanceLayerProperties(&layerPropertiesCount, nullptr);
+
+	if (result == VK_SUCCESS || result == VK_INCOMPLETE)
+	{
+		std::vector<VkLayerProperties> layerProperties(layerPropertiesCount);
+		vkEnumerateInstanceLayerProperties(&layerPropertiesCount, layerProperties.data());
+
+		for (int i = 0; i < requestedInstanceLayers.size(); i++)
+		{
+			bool found = false;
+			for (const VkLayerProperties& layerProperty : layerProperties)
+			{
+				if (strcmp(layerProperty.layerName, requestedInstanceLayers[i]) == 0)
+				{
+					found = true;
+					enabledInstanceLayers.push_back(requestedInstanceLayers[i]);
+					break;
+				}
+			}
+
+			if (not found)
+			{
+				LOG_WARN("{} instance layer is not available", requestedInstanceLayers[i]);
+			}
+		}
+	}
+	else
+	{
+		LOG_ERROR("vkEnumerateInstanceLayerProperties failed.");
+		return false;
+	}
+
+	// Instance layers
+	const std::vector<const char*> requestedInstanceExtensions
+	{
+		VK_KHR_SURFACE_EXTENSION_NAME,
+#ifdef _WIN32
+		VK_KHR_WIN32_SURFACE_EXTENSION_NAME,
+#endif // _WIN32
+#ifdef ENGINE_BUILD_DEBUG /* ENGINE_BUILD_DEBUG */
+		VK_EXT_DEBUG_UTILS_EXTENSION_NAME,
+#endif // ENGINE_BUILD_DEBUG
+	};
+
+	uint32_t extensionPropertiesCount = 0;
+	result = vkEnumerateInstanceExtensionProperties(nullptr, &extensionPropertiesCount, nullptr);
+	if (result == VK_SUCCESS || result == VK_INCOMPLETE)
+	{
+		std::vector<VkExtensionProperties> extensionProperties(extensionPropertiesCount);
+		result = vkEnumerateInstanceExtensionProperties(nullptr, &extensionPropertiesCount, extensionProperties.data());
+
+		for (int i = 0; i < requestedInstanceExtensions.size(); i++)
+		{
+			bool found = false;
+			for (const VkExtensionProperties& extensionProperty : extensionProperties)
+			{
+				if (strcmp(extensionProperty.extensionName, requestedInstanceExtensions[i]) == 0)
+				{
+					found = true;
+					enabledInstanceExtensions.push_back(requestedInstanceExtensions[i]);
+					break;
+				}
+			}
+
+			if (not found)
+			{
+				LOG_WARN("{} instance extension is not available", requestedInstanceExtensions[i]);
+			}
+		}
+	}
+	else
+	{
+		LOG_ERROR("vkEnumerateInstanceExtensionProperties error.");
+		return false;
+	}
+
+	return true;
 }
 void VulkanContext::setPhysicalDeviceExtensions(const std::unordered_set<std::string>& supported_device_extensions, std::vector<const char*>& enabled_device_extensions)
 {
 	std::vector<const char*> ext_to_enable =
 	{
-		"VK_KHR_maintenance1",
-		"VK_KHR_swapchain",
-		"VK_KHR_dynamic_rendering"
+		VK_KHR_MAINTENANCE1_EXTENSION_NAME,
+		VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+		VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME,
 	};
 
 	for (const char* ext : ext_to_enable)

@@ -1,5 +1,6 @@
 #include <Engine/Core/BaseSampleApp.h>
 #include <Engine/Core/EngineImGui.h>
+#include <Engine/Util/Logger.h>
 
 #include <Windows.h>
 #include <stdio.h>
@@ -15,8 +16,8 @@ public:
 
 void ExampleImGuiApp::sampleInit()
 {
-	printf("Initializing ExampleImGuiApp\n");
 	EngineImGui::init(App::window->getHandle(), App::graphicsBackend.get());
+	LOG_INFO("Initialized ExampleImGuiApp");
 }
 
 void ExampleImGuiApp::update(float dt)

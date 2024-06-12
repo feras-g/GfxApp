@@ -75,6 +75,11 @@ protected:
 
     /* Holds the handles of all created textures */
     std::vector<std::unique_ptr<VulkanTexture>> m_textures;
+
+    /* Debug layer messenger */
+#ifdef ENGINE_BUILD_DEBUG
+    VkDebugUtilsMessengerEXT m_debugUtilsMessenger = VK_NULL_HANDLE;
+#endif // ENGINE_BUILD_DEBUG
 };
 
 /* Helper functions converting generic graphics enum values to Vulkan

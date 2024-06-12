@@ -31,15 +31,16 @@ struct VulkanContext
 	/* Utils */
 	uint32_t findMemoryType(uint32_t memory_type_bits, VkMemoryPropertyFlags memory_properties);
 	int  getQueueFamilyIndex(VkQueueFlagBits queueFamily, std::span<VkQueueFamilyProperties> queueFamilyProperties);
-	void loadFunctionPointers(VkDevice Device);
-	void setInstanceExtensionsAndLayers(std::vector<const char*>& enabledInstanceLayers, std::vector<const char*>& enabledInstanceExtensions);
+	void loadFunctionPointers();
+	bool setInstanceExtensionsAndLayers(std::vector<const char*>& enabledInstanceLayers, std::vector<const char*>& enabledInstanceExtensions);
 	void setPhysicalDeviceExtensions(const std::unordered_set<std::string>& supportedPhysicalDeviceExtensions, std::vector<const char*>& enabledPhysicalDeviceExtensions);
 
 	/* Function pointers */
-	PFN_vkCmdBeginDebugUtilsLabelEXT	fpCmdBeginDebugUtilsLabelEXT = nullptr;
-	PFN_vkCmdEndDebugUtilsLabelEXT		fpCmdEndDebugUtilsLabelEXT = nullptr;
-	PFN_vkCmdInsertDebugUtilsLabelEXT	fpCmdInsertDebugUtilsLabelEXT = nullptr;
-	PFN_vkSetDebugUtilsObjectNameEXT	fpSetDebugUtilsObjectNameEXT = nullptr;
+	PFN_vkCmdBeginDebugUtilsLabelEXT	fpCmdBeginDebugUtilsLabelEXT = VK_NULL_HANDLE;
+	PFN_vkCmdEndDebugUtilsLabelEXT		fpCmdEndDebugUtilsLabelEXT = VK_NULL_HANDLE;
+	PFN_vkCmdInsertDebugUtilsLabelEXT	fpCmdInsertDebugUtilsLabelEXT = VK_NULL_HANDLE;
+	PFN_vkSetDebugUtilsObjectNameEXT	fpSetDebugUtilsObjectNameEXT = VK_NULL_HANDLE;
+	PFN_vkCreateDebugUtilsMessengerEXT  fpCreateDebugUtilsMessengerEXT = VK_NULL_HANDLE;
 };
 
 #endif // ENGINE_PLATFORM_VULKAN
