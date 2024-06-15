@@ -81,8 +81,6 @@ protected:
 	std::array<Frame, GraphicsBackend::NUM_FRAMES_IN_FLIGHT> m_frames;
     constexpr Frame& getCurrentFrame() { return m_frames[m_frameIndex]; };
 
-
-
     /* Debug layer messenger */
 #ifdef ENGINE_DEBUG_BUILD
     VkDebugUtilsMessengerEXT m_debugUtilsMessenger = VK_NULL_HANDLE;

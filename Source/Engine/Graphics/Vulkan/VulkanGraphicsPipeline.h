@@ -9,16 +9,16 @@ struct VulkanGraphicsPipeline
     VkPipeline pipeline;
     VkPipelineLayout layout;
     
-    std::array<VkPipelineShaderStageCreateInfo, static_cast<size_t>(ShaderStage::COUNT)> stages;
-    VkPipelineVertexInputStateCreateInfo pVertexInputState;
-    VkPipelineInputAssemblyStateCreateInfo pInputAssemblyState;
-    VkPipelineTessellationStateCreateInfo pTessellationState;
-    VkPipelineViewportStateCreateInfo pViewportState;
-    VkPipelineRasterizationStateCreateInfo pRasterizationState;
-    VkPipelineMultisampleStateCreateInfo pMultisampleState;
-    VkPipelineDepthStencilStateCreateInfo pDepthStencilState;
-    VkPipelineColorBlendStateCreateInfo pColorBlendState;
-    VkPipelineDynamicStateCreateInfo pDynamicState;
+    std::vector<VkPipelineShaderStageCreateInfo> stages;
+    VkPipelineVertexInputStateCreateInfo vertexInputState;
+    VkPipelineInputAssemblyStateCreateInfo inputAssemblyState;
+    VkPipelineTessellationStateCreateInfo tessellationState;
+    VkPipelineViewportStateCreateInfo viewportState;
+    VkPipelineRasterizationStateCreateInfo rasterizationState;
+    VkPipelineMultisampleStateCreateInfo multisampleState;
+    VkPipelineDepthStencilStateCreateInfo depthStencilState;
+    VkPipelineColorBlendStateCreateInfo colorBlendState;
+    VkPipelineDynamicStateCreateInfo dynamicState;
 };
 
 #endif // ENGINE_PLATFORM_VULKAN

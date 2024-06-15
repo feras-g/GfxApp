@@ -343,14 +343,114 @@ bool GraphicsBackendVulkan::createGraphicsPipeline(GraphicsPipeline& graphicsPip
 
 	if (graphicsPipeline.desc.vertexShader != nullptr)
 	{
-		vkGraphicsPipeline->stages[static_cast<size_t>(ShaderStage::VERTEX)] = static_cast<VulkanShader*>(graphicsPipeline.desc.vertexShader->gfxApiObject)->stageInfo;
+		vkGraphicsPipeline->stages.push_back(static_cast<VulkanShader*>(graphicsPipeline.desc.vertexShader->gfxApiObject)->stageInfo);
 		pipelineCreateInfo.stageCount++;
 	}
 
 	if (graphicsPipeline.desc.fragmentShader != nullptr)
 	{
-		vkGraphicsPipeline->stages[static_cast<size_t>(ShaderStage::FRAGMENT)] = static_cast<VulkanShader*>(graphicsPipeline.desc.fragmentShader->gfxApiObject)->stageInfo;
+		vkGraphicsPipeline->stages.push_back(static_cast<VulkanShader*>(graphicsPipeline.desc.fragmentShader->gfxApiObject)->stageInfo);
 		pipelineCreateInfo.stageCount++;
+	}
+
+	pipelineCreateInfo.pStages = vkGraphicsPipeline->stages.data();
+
+	// Vertex Input state
+	{
+		vkGraphicsPipeline->vertexInputState = {};
+		vkGraphicsPipeline->vertexInputState.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+		vkGraphicsPipeline->vertexInputState.vertexBindingDescriptionCount;
+		vkGraphicsPipeline->vertexInputState.pVertexBindingDescriptions;
+		vkGraphicsPipeline->vertexInputState.vertexAttributeDescriptionCount;
+		vkGraphicsPipeline->vertexInputState.pVertexAttributeDescriptions;
+
+		pipelineCreateInfo.pVertexInputState = &vkGraphicsPipeline->vertexInputState;
+	}
+
+	// Input Assembly state
+	{
+		vkGraphicsPipeline->inputAssemblyState = {};
+		vkGraphicsPipeline->inputAssemblyState.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
+		vkGraphicsPipeline->inputAssemblyState.sType;
+		vkGraphicsPipeline->inputAssemblyState.flags;
+		vkGraphicsPipeline->inputAssemblyState.topology;
+		vkGraphicsPipeline->inputAssemblyState.primitiveRestartEnable;
+
+		pipelineCreateInfo.pInputAssemblyState = &vkGraphicsPipeline->inputAssemblyState;
+	}
+
+	// Tessellation state
+	{
+		vkGraphicsPipeline->tessellationState = {};
+		vkGraphicsPipeline->tessellationState.sType = VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_STATE_CREATE_INFO;
+		pipelineCreateInfo.pTessellationState = &vkGraphicsPipeline->tessellationState;
+	}
+
+	// Viewport state
+	{
+		vkGraphicsPipeline->viewportState = {};
+		vkGraphicsPipeline->viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
+		vkGraphicsPipeline->viewportState.sType;
+		vkGraphicsPipeline->viewportState.flags;
+		vkGraphicsPipeline->viewportState.viewportCount;
+		vkGraphicsPipeline->viewportState.scissorCount;
+		vkGraphicsPipeline->viewportState.pScissors;
+		pipelineCreateInfo.pViewportState = &vkGraphicsPipeline->viewportState;
+	}
+
+	// Rasterization state
+	vkGraphicsPipeline->rasterizationState =
+	{
+		.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
+		.flags = 0, // Unused as of Vulkan 1.3 https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkPipelineRasterizationStateCreateFlags.html
+		.depthClampEnable = VK_TRUE,
+		.rasterizerDiscardEnable = VK_FALSE,
+		.polygonMode = VK_POLYGON_MODE_FILL,
+		.cullMode = VK_CULL_MODE_NONE,
+		.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE,
+		.depthBiasEnable = VK_FALSE,
+		.depthBiasConstantFactor = 1.0f,
+		.depthBiasClamp = 0.0f,
+		.depthBiasSlopeFactor = 0.0f,
+		.lineWidth = 10.0f,
+	};
+	pipelineCreateInfo.pRasterizationState = &vkGraphicsPipeline->rasterizationState;
+
+	// Multisample state
+	{
+		vkGraphicsPipeline->multisampleState = {};
+		vkGraphicsPipeline->multisampleState.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
+		vkGraphicsPipeline->multisampleState.flags;
+		vkGraphicsPipeline->multisampleState.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+		vkGraphicsPipeline->multisampleState.sampleShadingEnable = VK_FALSE;
+		vkGraphicsPipeline->multisampleState.minSampleShading = 0.0f;
+		vkGraphicsPipeline->multisampleState.alphaToCoverageEnable = VK_FALSE;
+		vkGraphicsPipeline->multisampleState.alphaToOneEnable = VK_FALSE;
+		pipelineCreateInfo.pMultisampleState = &vkGraphicsPipeline->multisampleState;
+	}
+
+	// Depth/Stencil state
+	{
+		vkGraphicsPipeline->depthStencilState = {};
+		vkGraphicsPipeline->depthStencilState.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
+
+		pipelineCreateInfo.pDepthStencilState = &vkGraphicsPipeline->depthStencilState;
+	}
+
+	// Color blend state
+	{
+		vkGraphicsPipeline->colorBlendState = {};
+		vkGraphicsPipeline->colorBlendState.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
+
+		pipelineCreateInfo.pColorBlendState = &vkGraphicsPipeline->colorBlendState;
+	}
+
+	// Dynamic state
+	{
+		vkGraphicsPipeline->dynamicState = {};
+		vkGraphicsPipeline->dynamicState.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
+
+		pipelineCreateInfo.pDynamicState = &vkGraphicsPipeline->dynamicState;
 	}
 
 	VkResult result = vkCreateGraphicsPipelines(m_context.device, VK_NULL_HANDLE, 1, &pipelineCreateInfo, nullptr, &pipeline);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Engine/Graphics/GraphicsEnums.hpp>
+#include <Engine/Graphics/GraphicsPipelineStates.hpp>
 
 #include <memory>
 
@@ -8,10 +9,11 @@
 
 /* Generic object for a Graphics API resource
  * 
- * gfxApiObject is a pointer to the specialized Graphics API resource
+ * gfxApiObject is a pointer to the specialized Graphics API resource wrapper (example : VulkanSwapchain)
  */
 struct GraphicsApiResource
 {
+	const char* debugName = nullptr;
 	void* gfxApiObject = nullptr;
 	virtual ~GraphicsApiResource() = default;
 };
@@ -122,15 +124,26 @@ struct Shader : GraphicsApiResource
 	ShaderStage stage;
 };
 
-struct GraphicsPipelineDesc
+struct GraphicsPipelineStateDesc
 {
 	const Shader* vertexShader = nullptr;
 	const Shader* fragmentShader = nullptr;
 	const Shader* computeShader = nullptr;
+
+	// Vertex Input state
+	// Input Assembly state
+	// Tessellation state
+	// Viewport state
+	// Rasterization state
+	RasterizationStateDesc* rasterizationState;
+	// Multisample state
+	// Depth/Stencil state
+	// Color blend state
+	// Dynamic state
 };
 
 struct GraphicsPipeline : GraphicsApiResource
 {
-	GraphicsPipelineDesc desc;
+	GraphicsPipelineStateDesc desc;
 };
 
