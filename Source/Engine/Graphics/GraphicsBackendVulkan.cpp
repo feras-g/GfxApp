@@ -403,16 +403,16 @@ bool GraphicsBackendVulkan::createGraphicsPipeline(GraphicsPipeline& graphicsPip
 	{
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
 		.flags = 0, // Unused as of Vulkan 1.3 https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkPipelineRasterizationStateCreateFlags.html
-		.depthClampEnable = VK_TRUE,
+		.depthClampEnable = graphicsPipeline.desc.rasterizationState.depthBiasClamp > 0.0f ? VK_TRUE : VK_FALSE,
 		.rasterizerDiscardEnable = VK_FALSE,
-		.polygonMode = VK_POLYGON_MODE_FILL,
-		.cullMode = VK_CULL_MODE_NONE,
-		.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE,
-		.depthBiasEnable = VK_FALSE,
-		.depthBiasConstantFactor = 1.0f,
-		.depthBiasClamp = 0.0f,
-		.depthBiasSlopeFactor = 0.0f,
-		.lineWidth = 10.0f,
+		.polygonMode = ConvertFillMode(graphicsPipeline.desc.rasterizationState.fillMode),
+		.cullMode = ConvertCullMode(graphicsPipeline.desc.rasterizationState.cullMode),
+		.frontFace = ConvertFrontFace(graphicsPipeline.desc.rasterizationState.frontFace),
+		.depthBiasEnable = graphicsPipeline.desc.rasterizationState.depthBias > 0.0f ? VK_TRUE : VK_FALSE,
+		.depthBiasConstantFactor = graphicsPipeline.desc.rasterizationState.depthBias,
+		.depthBiasClamp = graphicsPipeline.desc.rasterizationState.depthBiasClamp,
+		.depthBiasSlopeFactor = graphicsPipeline.desc.rasterizationState.depthBiasSlopeFactor,
+		.lineWidth = 1.0f,
 	};
 	pipelineCreateInfo.pRasterizationState = &vkGraphicsPipeline->rasterizationState;
 
@@ -430,12 +430,21 @@ bool GraphicsBackendVulkan::createGraphicsPipeline(GraphicsPipeline& graphicsPip
 	}
 
 	// Depth/Stencil state
+	vkGraphicsPipeline->depthStencilState = 
 	{
-		vkGraphicsPipeline->depthStencilState = {};
-		vkGraphicsPipeline->depthStencilState.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-
-		pipelineCreateInfo.pDepthStencilState = &vkGraphicsPipeline->depthStencilState;
-	}
+		.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
+		.flags = 0,
+		.depthTestEnable = graphicsPipeline.desc.depthStencilState.enableDepthTest,
+		.depthWriteEnable = graphicsPipeline.desc.depthStencilState.enableDepthWrite,
+		.depthCompareOp = ConvertCompareOp(graphicsPipeline.desc.depthStencilState.depthCompareOp),
+		.depthBoundsTestEnable = graphicsPipeline.desc.depthStencilState.enableDepthBoundsTest,
+		.stencilTestEnable = graphicsPipeline.desc.depthStencilState.enableStencilTest,
+		.front = ConvertStencilOpState(graphicsPipeline.desc.depthStencilState.frontFace),
+		.back = ConvertStencilOpState(graphicsPipeline.desc.depthStencilState.backFace),
+		.minDepthBounds = 0.0f,
+		.maxDepthBounds = 1.0f,
+	};
+	pipelineCreateInfo.pDepthStencilState = &vkGraphicsPipeline->depthStencilState;
 
 	// Color blend state
 	{

@@ -2,11 +2,13 @@
 
 /* This file contains cross-API (D3D12 - Vulkan) pipeline state descriptions */
 
+// ========================================================================================================
+
 /*
 *   RASTERIZATION STATE
 *	----------------------------------------------------------------------------------------------
-*	Vulkan : https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkPolygonMode.html
-*	----------------------------------------------------------------------------------------------	
+*	Vulkan : https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkPipelineRasterizationStateCreateInfo.html
+*	----------------------------------------------------------------------------------------------
 *    typedef struct VkPipelineRasterizationStateCreateInfo {
 *       VkStructureType                            sType;
 *       const void*                                pNext;
@@ -22,7 +24,7 @@
 *       float                                      depthBiasSlopeFactor;
 *       float                                      lineWidth;
 *   } VkPipelineRasterizationStateCreateInfo;
-* 
+*
 *
 *	----------------------------------------------------------------------------------------------
 *	D3D12 : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_rasterizer_desc
@@ -42,51 +44,126 @@
 *      D3D12_CONSERVATIVE_RASTERIZATION_MODE ConservativeRaster;
 *    } D3D12_RASTERIZER_DESC;
 *
+*	 Default values:
+*
+*	 FillMode	D3D12_FILL_MODE_SOLID
+*	 CullMode	D3D12_CULL_MODE_BACK
+*	 FrontCounterClockwise	FALSE
+*	 DepthBias	0
+*	 DepthBiasClamp	0.0f
+*	 SlopeScaledDepthBias	0.0f
+*	 DepthClipEnable	TRUE
+*	 MultisampleEnable	FALSE
+*	 AntialiasedLineEnable	FALSE
+*	 ForcedSampleCount	0
+*	 ConservativeRaster	D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF
+*
 */
-
-/*
-
- TODO:
-	Vertex Input state
-	Input Assembly state
-	Tessellation state
-	Viewport state
-	Multisample state
-	Depth/Stencil state
-	Color blend state
-	Dynamic state
-
- DONE:
-	Rasterization state
-
- */
-
-enum class FillMode
-{
-	FILL,
-	LINE,
-	POINT
-};
-
-enum class CullMode
-{
-	NONE,
-	BACK,
-	FRONT,
-};
-
-enum class FrontFace
-{
-	COUNTER_CLOCKWISE,
-	CLOCKWISE
-};
 
 struct RasterizationStateDesc
 {
-	FillMode fillMode;
-	CullMode cullMode;
-	FrontFace frontFace;
-	float depthBias;
-	float depthBiasClamp;
-	float depthBiasSlopeFactor;
+	FillMode fillMode = FillMode::FILL;
+	CullMode cullMode = CullMode::BACK;
+	FrontFace frontFace = FrontFace::COUNTER_CLOCKWISE;
+	float depthBias = 0.0f;
+	float depthBiasClamp = 0.0f;
+	float depthBiasSlopeFactor = 0.0f;
+};
+
+// ========================================================================================================
+
+/*
+*   DEPTH STENCIl STATE
+*	----------------------------------------------------------------------------------------------
+*	Vulkan : https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkPipelineDepthStencilStateCreateInfo.html
+*	----------------------------------------------------------------------------------------------
+*	// Provided by VK_VERSION_1_0
+*	typedef struct VkPipelineDepthStencilStateCreateInfo {
+*		VkStructureType                           sType;
+*		const void*                               pNext;
+*		VkPipelineDepthStencilStateCreateFlags    flags;
+*		VkBool32                                  depthTestEnable;
+*		VkBool32                                  depthWriteEnable;
+*		VkCompareOp                               depthCompareOp;
+*		VkBool32                                  depthBoundsTestEnable;
+*		VkBool32                                  stencilTestEnable;
+*		VkStencilOpState                          front;
+*		VkStencilOpState                          back;
+*		float                                     minDepthBounds;
+*		float                                     maxDepthBounds;
+*	} VkPipelineDepthStencilStateCreateInfo;
+*
+*
+*	----------------------------------------------------------------------------------------------
+*	D3D12 : https://learn.microsoft.com/fr-fr/windows/win32/api/d3d12/ns-d3d12-d3d12_depth_stencil_desc
+*	----------------------------------------------------------------------------------------------
+*
+*    typedef struct D3D12_DEPTH_STENCIL_DESC {
+*      BOOL                       DepthEnable;
+*      D3D12_DEPTH_WRITE_MASK     DepthWriteMask;
+*      D3D12_COMPARISON_FUNC      DepthFunc;
+*      BOOL                       StencilEnable;
+*      UINT8                      StencilReadMask;
+*      UINT8                      StencilWriteMask;
+*      D3D12_DEPTH_STENCILOP_DESC FrontFace;
+*      D3D12_DEPTH_STENCILOP_DESC BackFace;
+*    } D3D12_DEPTH_STENCIL_DESC;
+*
+*	 Default values:
+*
+*	 DepthEnable					TRUE
+*	 DepthWriteMask					D3D12_DEPTH_WRITE_MASK_ALL
+*	 DepthFunc						D3D12_COMPARISON_FUNC_LESS
+*	 StencilEnable					FALSE
+*	 StencilReadMask				D3D12_DEFAULT_STENCIL_READ_MASK
+*	 StencilWriteMask				D3D12_DEFAULT_STENCIL_WRITE_MASK
+*	 FrontFace.StencilFailOp		D3D12_STENCIL_OP_KEEP
+*	 BackFace.StencilFailOp			D3D12_STENCIL_OP_KEEP
+*	 
+*	 FrontFace.StencilDepthFailOp	D3D12_STENCIL_OP_KEEP
+*	 BackFace.StencilDepthFailOp	D3D12_STENCIL_OP_KEEP
+*	 
+*	 FrontFace.StencilPassOp		D3D12_STENCIL_OP_KEEP
+*	 BackFace.StencilPassOp			D3D12_STENCIL_OP_KEEP
+*	 
+*	 FrontFace.StencilFunc			D3D12_COMPARISON_FUNC_ALWAYS
+*	 BackFace.StencilFunc			D3D12_COMPARISON_FUNC_ALWAYS
+*/
+
+static constexpr uint32_t DEFAULT_STENCIL_READ_MASK = 0xFF;
+static constexpr uint32_t DEFAULT_STENCIL_WRITE_MASK = 0xFF;
+static constexpr uint32_t DEFAULT_STENCIL_REFERENCE_VALUE = 0xFF;
+
+struct StencilOpState
+{
+	StencilOp stencilFailOp;	// Action performed on samples failing the stencil test
+	StencilOp stencilPassOp;    // Action performed on samples passing both depth AND stencil test
+	StencilOp depthFailOp;		// Action performed on samples passing stencil test BUT failing depth test
+	CompareOp stencilCompareOp;
+	uint32_t stencilReadMask;
+	uint32_t stencilWriteMask;
+	uint32_t stencilReference;
+};
+
+struct DepthStencilStateDesc
+{
+	bool enableDepthTest = true;
+	bool enableDepthWrite = true;
+	bool enableStencilTest = false;
+	bool enableDepthBoundsTest = true;
+	CompareOp depthCompareOp = CompareOp::LESS;
+
+	StencilOpState frontFace =
+	{ 
+		.stencilFailOp = StencilOp::KEEP, .stencilPassOp = StencilOp::KEEP, .depthFailOp = StencilOp::KEEP, 
+		.stencilCompareOp = CompareOp::ALWAYS, .stencilReadMask = DEFAULT_STENCIL_READ_MASK, .stencilWriteMask = DEFAULT_STENCIL_WRITE_MASK,
+		.stencilReference = DEFAULT_STENCIL_REFERENCE_VALUE
+	};
+
+	StencilOpState backFace =
+	{ 
+		.stencilFailOp = StencilOp::KEEP, .stencilPassOp = StencilOp::KEEP, .depthFailOp = StencilOp::KEEP, 
+		.stencilCompareOp = CompareOp::ALWAYS, .stencilReadMask = DEFAULT_STENCIL_READ_MASK, .stencilWriteMask = DEFAULT_STENCIL_WRITE_MASK,
+		.stencilReference = DEFAULT_STENCIL_REFERENCE_VALUE
+	};
 };

@@ -189,4 +189,110 @@ static constexpr VkShaderStageFlagBits ConvertShaderStage(ShaderStage shaderStag
     return VK_SHADER_STAGE_VERTEX_BIT;
 }
 
+static constexpr VkCullModeFlags ConvertCullMode(CullMode cullMode)
+{
+    switch (cullMode)
+    {
+    case CullMode::NONE:
+        return VK_CULL_MODE_NONE;
+    case CullMode::FRONT:
+        return VK_CULL_MODE_FRONT_BIT;
+    case CullMode::BACK:
+        return VK_CULL_MODE_BACK_BIT;
+    }
+
+    return VK_CULL_MODE_NONE;
+}
+
+static constexpr VkFrontFace ConvertFrontFace(FrontFace frontFace)
+{
+    switch (frontFace)
+    {
+    case FrontFace::CLOCKWISE:
+        return VK_FRONT_FACE_CLOCKWISE;
+    case FrontFace::COUNTER_CLOCKWISE:
+        return VK_FRONT_FACE_COUNTER_CLOCKWISE;
+    }
+    return VK_FRONT_FACE_COUNTER_CLOCKWISE;
+}
+
+static constexpr VkPolygonMode ConvertFillMode(FillMode fillMode)
+{
+    switch (fillMode)
+    {
+    case FillMode::FILL:
+        return VK_POLYGON_MODE_FILL;
+    case FillMode::LINE:
+        return VK_POLYGON_MODE_LINE;
+    case FillMode::POINT:
+        return VK_POLYGON_MODE_POINT;
+    }
+    return VK_POLYGON_MODE_FILL;
+}
+
+static constexpr VkCompareOp ConvertCompareOp(CompareOp compareOp)
+{
+    switch (compareOp)
+    {
+    case CompareOp::NEVER:
+        return VK_COMPARE_OP_NEVER;
+    case CompareOp::LESS:
+        return VK_COMPARE_OP_LESS;
+    case CompareOp::EQUAL:
+        return VK_COMPARE_OP_EQUAL;
+    case CompareOp::LESS_EQUAL:
+        return VK_COMPARE_OP_LESS_OR_EQUAL;
+    case CompareOp::GREATER:
+        return VK_COMPARE_OP_GREATER;
+    case CompareOp::NOT_EQUAL:
+        return VK_COMPARE_OP_NOT_EQUAL;
+    case CompareOp::GREATER_EQUAL:
+        return VK_COMPARE_OP_GREATER_OR_EQUAL;
+    case CompareOp::ALWAYS:
+        return VK_COMPARE_OP_ALWAYS;
+    }
+
+    return VK_COMPARE_OP_NEVER;
+}
+
+static constexpr VkStencilOp ConvertStencilOp(StencilOp stencilOp)
+{
+    switch (stencilOp)
+    {
+    case StencilOp::KEEP:
+        return VK_STENCIL_OP_KEEP;
+    case StencilOp::ZERO:
+        return VK_STENCIL_OP_ZERO;
+    case StencilOp::REPLACE:
+        return VK_STENCIL_OP_REPLACE;
+    case StencilOp::INCREMENT_AND_CLAMP:
+        return VK_STENCIL_OP_INCREMENT_AND_CLAMP;
+    case StencilOp::DECREMENT_AND_CLAMP:
+        return VK_STENCIL_OP_DECREMENT_AND_CLAMP;
+    case StencilOp::INVERT:
+        return VK_STENCIL_OP_INVERT;
+    case StencilOp::INCREMENT_AND_WRAP:
+        return VK_STENCIL_OP_INCREMENT_AND_WRAP;
+    case StencilOp::DECREMENT_AND_WRAP:
+        return VK_STENCIL_OP_INCREMENT_AND_WRAP;
+    }
+
+    return VK_STENCIL_OP_KEEP;
+}
+
+static constexpr VkStencilOpState ConvertStencilOpState(StencilOpState stencilOpState)
+{
+    return 
+    {
+        .failOp = ConvertStencilOp(stencilOpState.stencilFailOp),
+        .passOp = ConvertStencilOp(stencilOpState.stencilPassOp),
+        .depthFailOp = ConvertStencilOp(stencilOpState.depthFailOp),
+        .compareOp = ConvertCompareOp(stencilOpState.stencilCompareOp),
+        .compareMask = stencilOpState.stencilReadMask,
+        .writeMask = stencilOpState.stencilWriteMask,
+        .reference = stencilOpState.stencilReference,
+    };
+}
+
+
 #endif // ENGINE_PLATFORM_VULKAN

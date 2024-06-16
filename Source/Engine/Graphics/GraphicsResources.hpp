@@ -130,20 +130,18 @@ struct GraphicsPipelineStateDesc
 	const Shader* fragmentShader = nullptr;
 	const Shader* computeShader = nullptr;
 
-	// Vertex Input state
-	// Input Assembly state
-	// Tessellation state
-	// Viewport state
-	// Rasterization state
-	RasterizationStateDesc* rasterizationState;
-	// Multisample state
-	// Depth/Stencil state
-	// Color blend state
-	// Dynamic state
+	// TODO: Vertex Input state
+	// TODO: Input Assembly state
+	// TODO: Tessellation state
+	// TODO: Viewport state
+	RasterizationStateDesc rasterizationState;
+	// TODO: Multisample state
+	DepthStencilStateDesc depthStencilState;
+	// TODO: Color blend state
+	// TODO: Dynamic state
 };
 
 struct GraphicsPipeline : GraphicsApiResource
 {
 	GraphicsPipelineStateDesc desc;
 };
-
