@@ -126,18 +126,18 @@ struct Shader : GraphicsApiResource
 
 struct GraphicsPipelineStateDesc
 {
-	const Shader* vertexShader = nullptr;
-	const Shader* fragmentShader = nullptr;
-	const Shader* computeShader = nullptr;
+	const Shader* VS = nullptr;
+	const Shader* FS = nullptr;
+	const Shader* CS = nullptr;
 
 	// TODO: Vertex Input state
-	// TODO: Input Assembly state
+	PrimitiveTopology primitiveTopology = PrimitiveTopology::TRIANGLE_LIST;	// D3D12 doesn't have Input Assembly State
 	// TODO: Tessellation state
-	// TODO: Viewport state
 	RasterizationStateDesc rasterizationState;
 	// TODO: Multisample state
 	DepthStencilStateDesc depthStencilState;
 	// TODO: Color blend state
+
 	// TODO: Dynamic state
 };
 

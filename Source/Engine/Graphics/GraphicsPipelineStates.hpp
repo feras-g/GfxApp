@@ -167,3 +167,57 @@ struct DepthStencilStateDesc
 		.stencilReference = DEFAULT_STENCIL_REFERENCE_VALUE
 	};
 };
+
+// ========================================================================================================
+
+/*
+*   INPUT ASSEMBLY STATE
+*	----------------------------------------------------------------------------------------------
+*	Vulkan : https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkPipelineInputAssemblyStateCreateInfo.html
+*	----------------------------------------------------------------------------------------------
+*   // Provided by VK_VERSION_1_0
+*   typedef struct VkPipelineInputAssemblyStateCreateInfo {
+*   	VkStructureType                            sType;
+*   	const void*                                pNext;
+*   	VkPipelineInputAssemblyStateCreateFlags    flags;
+*   	VkPrimitiveTopology                        topology;
+*   	VkBool32                                   primitiveRestartEnable;
+*   } VkPipelineInputAssemblyStateCreateInfo;
+*
+*	----------------------------------------------------------------------------------------------
+*	D3D12 : No 1:1 equivalent, just a type for the primitive topology
+*	https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_primitive_topology_type
+*	----------------------------------------------------------------------------------------------
+*
+*	typedef enum D3D12_PRIMITIVE_TOPOLOGY_TYPE {
+*	  D3D12_PRIMITIVE_TOPOLOGY_TYPE_UNDEFINED = 0,
+*	  D3D12_PRIMITIVE_TOPOLOGY_TYPE_POINT = 1,
+*	  D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE = 2,
+*	  D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE = 3,
+*	  D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH = 4
+*	};
+*/
+
+// ========================================================================================================
+
+/*
+*   VIEWPORT STATE
+*	----------------------------------------------------------------------------------------------
+*	Vulkan : https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkPipelineViewportStateCreateInfo.html
+*	Can (and should) also be set dynamically by specifying VK_DYNAMIC_STATE_VIEWPORT and VK_DYNAMIC_STATE_SCISSOR and
+*   using vkCmdSetViewport / vkCmdSetScissor
+*	----------------------------------------------------------------------------------------------
+*   // Provided by VK_VERSION_1_0
+*   typedef struct VkPipelineInputAssemblyStateCreateInfo {
+*   	VkStructureType                            sType;
+*   	const void*                                pNext;
+*   	VkPipelineInputAssemblyStateCreateFlags    flags;
+*   	VkPrimitiveTopology                        topology;
+*   	VkBool32                                   primitiveRestartEnable;
+*   } VkPipelineInputAssemblyStateCreateInfo;
+*
+*	----------------------------------------------------------------------------------------------
+*	D3D12 : Entirely set dynamically with commands (RSSetViewports, RSSetScissorRects)
+*	----------------------------------------------------------------------------------------------
+*
+*/

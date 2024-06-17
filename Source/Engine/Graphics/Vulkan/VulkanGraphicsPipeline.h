@@ -19,6 +19,8 @@ struct VulkanGraphicsPipeline
     VkPipelineDepthStencilStateCreateInfo depthStencilState;
     VkPipelineColorBlendStateCreateInfo colorBlendState;
     VkPipelineDynamicStateCreateInfo dynamicState;
+    static constexpr std::array<VkDynamicState, 2> enabledDynamicStates = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
+
 };
 
 #endif // ENGINE_PLATFORM_VULKAN
