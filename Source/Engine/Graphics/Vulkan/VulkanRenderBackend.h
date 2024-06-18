@@ -2,14 +2,9 @@
 
 #ifdef ENGINE_PLATFORM_VULKAN
 
-#include <Engine/Graphics/GraphicsBackend.h>
-#include <Engine/Graphics/Vulkan/VulkanContext.h>
-#include <Engine/Graphics/Vulkan/VulkanSwapchain.h>
-#include <Engine/Graphics/Vulkan/VulkanTexture.h>
-#include <Engine/Graphics/Vulkan/VulkanShader.h>
-#include <Engine/Graphics/Vulkan/VulkanGraphicsPipeline.h>
+#include <Engine/Graphics/Vulkan/CommonIncludes.h>
 
-class GraphicsBackendVulkan : public GraphicsBackend
+class VulkanRenderBackend : public RenderBackend
 {
 public:
     virtual bool init() final override;
@@ -28,8 +23,8 @@ public:
     virtual void drawIndexed(uint32_t indexCount, uint32_t firstIndex) final override;
     virtual bool createGraphicsPipeline(GraphicsPipeline& graphicsPipeline) final override;
 
-    constexpr VulkanContext getContext() const { return m_context; }
-	~GraphicsBackendVulkan() final override;
+    constexpr VulkanRenderDevice getRenderDevice() const { return m_renderDevice; }
+	~VulkanRenderBackend() final override;
 protected:
 
     /* Internal function creating a Vulkan swapchain
@@ -40,7 +35,7 @@ protected:
      * 
      * return True if resource was created, False if not
      */
-    bool createSwapchainVulkan(Swapchain* swapchainDesc, VulkanSwapchain* vkSwapchain, WindowHandle window);
+    bool createVulkanSwapchain(Swapchain* swapchainDesc, VulkanSwapchain* vkSwapchain, WindowHandle window);
     std::unique_ptr<VulkanSwapchain> m_swapchain;
 
     /*
@@ -54,8 +49,8 @@ protected:
     * Holds the common objects related to a Vulkan context
     * i.e device, physical device, instance and queue objects
     */
-    VulkanContext m_context;
-    bool createContextVulkan();
+    VulkanRenderDevice m_renderDevice;
+    bool createVulkanRenderDevice();
 
 	/*
      *	A Frame describes the set of rendering resources that the GPU and CPU can work on.
@@ -77,8 +72,8 @@ protected:
 	/* 
      * Internal function creating the Vulkan resources needed by a frame
      */
-    bool createFramesVulkan();
-	std::array<Frame, GraphicsBackend::NUM_FRAMES_IN_FLIGHT> m_frames;
+    bool createVulkanFrames();
+	std::array<Frame, RenderBackend::NUM_FRAMES_IN_FLIGHT> m_frames;
     constexpr Frame& getCurrentFrame() { return m_frames[m_frameIndex]; };
 
     /* Debug layer messenger */

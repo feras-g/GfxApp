@@ -1,7 +1,7 @@
 #pragma once
 
 #ifdef _WIN32
-#define NOMINMAX
+	#define NOMINMAX
 	#include <windows.h>
 	#include <WinUser.h>
 	using WindowHandle = HWND;

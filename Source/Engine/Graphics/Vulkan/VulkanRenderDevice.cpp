@@ -1,9 +1,9 @@
 #ifdef ENGINE_PLATFORM_VULKAN
 
-#include "VulkanContext.h"
+#include "VulkanRenderDevice.h"
 #include <Engine/Util/Logger.h>
 
-uint32_t VulkanContext::findMemoryType(uint32_t memory_type_bits, VkMemoryPropertyFlags memory_properties)
+uint32_t VulkanRenderDevice::findMemoryType(uint32_t memory_type_bits, VkMemoryPropertyFlags memory_properties)
 {
 	VkPhysicalDeviceMemoryProperties memProperties;
 	vkGetPhysicalDeviceMemoryProperties(physicalDevice, &memProperties);
@@ -19,7 +19,7 @@ uint32_t VulkanContext::findMemoryType(uint32_t memory_type_bits, VkMemoryProper
 	return 0;
 }
 
-void VulkanContext::loadFunctionPointers()
+void VulkanRenderDevice::loadFunctionPointers()
 {
 #ifdef ENGINE_DEBUG_BUILD
 	fpCmdBeginDebugUtilsLabelEXT = PFN_vkCmdBeginDebugUtilsLabelEXT(vkGetDeviceProcAddr(device, "vkCmdBeginDebugUtilsLabelEXT"));
@@ -31,7 +31,7 @@ void VulkanContext::loadFunctionPointers()
 	fpDestroyDebugUtilsMessengerEXT = PFN_vkDestroyDebugUtilsMessengerEXT(vkGetInstanceProcAddr(instance, "vkDestroyDebugUtilsMessengerEXT"));
 #endif // ENGINE_DEBUG_BUILD
 }
-bool VulkanContext::setInstanceExtensionsAndLayers(std::vector<const char*>& enabledInstanceLayers, std::vector<const char*>& enabledInstanceExtensions)
+bool VulkanRenderDevice::setInstanceExtensionsAndLayers(std::vector<const char*>& enabledInstanceLayers, std::vector<const char*>& enabledInstanceExtensions)
 {
 	// Instance extensions
 	const std::vector<const char*> requestedInstanceLayers
@@ -121,7 +121,7 @@ bool VulkanContext::setInstanceExtensionsAndLayers(std::vector<const char*>& ena
 
 	return true;
 }
-void VulkanContext::setPhysicalDeviceExtensions(const std::unordered_set<std::string>& supported_device_extensions, std::vector<const char*>& enabled_device_extensions)
+void VulkanRenderDevice::setPhysicalDeviceExtensions(const std::unordered_set<std::string>& supported_device_extensions, std::vector<const char*>& enabled_device_extensions)
 {
 	std::vector<const char*> ext_to_enable =
 	{
@@ -138,7 +138,7 @@ void VulkanContext::setPhysicalDeviceExtensions(const std::unordered_set<std::st
 		}
 	}
 }
-int VulkanContext::getQueueFamilyIndex(VkQueueFlagBits queue_family, std::span<VkQueueFamilyProperties> queue_family_properties)
+int VulkanRenderDevice::getQueueFamilyIndex(VkQueueFlagBits queue_family, std::span<VkQueueFamilyProperties> queue_family_properties)
 {
 	for (int queue_index = 0; queue_index < queue_family_properties.size(); queue_index++)
 	{

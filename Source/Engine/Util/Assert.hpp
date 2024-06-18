@@ -1,13 +1,14 @@
-#include <Engine/Core/PlatformDefinitions.h>
+#pragma once 
 
-#include <array>
+#include <Engine/Core/PlatformDefinitions.h>
 
 static const void ASSERT_INTERNAL(const char* function_name)
 {
 #ifdef _WIN32
-		std::array<char, 512> msg;
-		snprintf(msg.data(), msg.size(), "%s", function_name);
-		MessageBoxA(nullptr, msg.data(), "Assertion failed", MB_OK | MB_ICONERROR);
+		constexpr size_t length = 512;
+		char msg[length];
+		snprintf(msg, length, "%s", function_name);
+		MessageBoxA(nullptr, msg, "Assertion failed", MB_OK | MB_ICONERROR);
 #endif // _WIN32
 }
 

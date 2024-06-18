@@ -62,10 +62,10 @@ workspace "Engine"
 					includedirs(os.getenv("VULKAN_SDK") .. "/Include")
 					libdirs(os.getenv("VULKAN_SDK") .. "/Lib")
 					links("vulkan-1")
-					defines("ENGINE_PLATFORM_VULKAN")
+					defines("ENGINE_PLATFORM_VULKAN", "NOMINMAX")
 
 				filter "configurations:Win64D3D12"
-					defines("ENGINE_PLATFORM_D3D12")
+					defines("ENGINE_PLATFORM_D3D12", "NOMINMAX")
 
 	end
 

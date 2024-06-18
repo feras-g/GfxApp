@@ -1,13 +1,13 @@
 #pragma once
 
 #include <memory>
-#include <Engine/Graphics/GraphicsBackend.h>
+#include <Engine/Graphics/RenderBackend.h>
 #include <Engine/Window/Window.h>
 
 class App
 {
 protected:
-	std::unique_ptr<GraphicsBackend> graphicsBackend;
+	std::unique_ptr<RenderBackend> renderBackend;
 	std::unique_ptr<Window> window;
 	const char* m_appTitle; 
 public:

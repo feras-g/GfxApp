@@ -1,6 +1,7 @@
 #pragma once
 
 #ifdef ENGINE_PLATFORM_VULKAN
+
 #include <Engine/Graphics/Vulkan/CommonIncludes.h>
 
 struct VulkanTexture

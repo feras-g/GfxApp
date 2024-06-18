@@ -5,12 +5,11 @@
 #endif // _WIN32
 
 #ifdef ENGINE_PLATFORM_VULKAN
-#include <Engine/Graphics/GraphicsBackendVulkan.h>
+#include <Engine/Graphics/Vulkan/VulkanRenderBackend.h>
 #include <ThirdParty/imgui/backends/imgui_impl_vulkan.h>
 #endif // ENGINE_PLATFORM_VULKAN
 
-
-void EngineImGui::init(WindowHandle windowHandle, GraphicsBackend* graphicsBackend)
+void EngineImGui::init(WindowHandle windowHandle, RenderBackend* graphicsBackend)
 {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
@@ -19,8 +18,8 @@ void EngineImGui::init(WindowHandle windowHandle, GraphicsBackend* graphicsBacke
 #endif // _WIN32
 
 #ifdef ENGINE_PLATFORM_VULKAN
-    const GraphicsBackendVulkan* gfxBackendVulkan = static_cast<GraphicsBackendVulkan*>(graphicsBackend);
-    const VulkanContext& vulkanContext = gfxBackendVulkan->getContext();
+    const VulkanRenderBackend* renderBackend = static_cast<VulkanRenderBackend*>(graphicsBackend);
+    const VulkanRenderDevice& renderDevice = renderBackend->getRenderDevice();
 
     std::array<VkDescriptorPoolSize, 1> poolSizes =
     {
@@ -35,21 +34,21 @@ void EngineImGui::init(WindowHandle windowHandle, GraphicsBackend* graphicsBacke
     descriptorPoolInfo.maxSets = 1; // Minimum of 1 required for the font texture
     descriptorPoolInfo.poolSizeCount = (uint32_t)poolSizes.size();
     descriptorPoolInfo.pPoolSizes = poolSizes.data();
-    vkCreateDescriptorPool(vulkanContext.device, &descriptorPoolInfo, nullptr, &descriptorPool);
+    vkCreateDescriptorPool(renderDevice.device, &descriptorPoolInfo, nullptr, &descriptorPool);
 
     ImGui_ImplVulkan_InitInfo imguiVulkanInfo = {};
-    imguiVulkanInfo.Instance = vulkanContext.instance;
-    imguiVulkanInfo.PhysicalDevice = vulkanContext.physicalDevice;
-    imguiVulkanInfo.Device = vulkanContext.device;
+    imguiVulkanInfo.Instance = renderDevice.instance;
+    imguiVulkanInfo.PhysicalDevice = renderDevice.physicalDevice;
+    imguiVulkanInfo.Device = renderDevice.device;
     imguiVulkanInfo.QueueFamily = QueueFamily::GRAPHICS;
-    imguiVulkanInfo.Queue = vulkanContext.queue[imguiVulkanInfo.QueueFamily];
+    imguiVulkanInfo.Queue = renderDevice.queue[imguiVulkanInfo.QueueFamily];
     imguiVulkanInfo.DescriptorPool = descriptorPool;               // See requirements in note above
-    imguiVulkanInfo.MinImageCount = gfxBackendVulkan->genericSwapchain->desc.imageCount;                // >= 2
-    imguiVulkanInfo.ImageCount = gfxBackendVulkan->genericSwapchain->desc.imageCount;                   // >= MinImageCount
+    imguiVulkanInfo.MinImageCount = renderBackend->genericSwapchain->desc.imageCount;                // >= 2
+    imguiVulkanInfo.ImageCount = renderBackend->genericSwapchain->desc.imageCount;                   // >= MinImageCount
     imguiVulkanInfo.MSAASamples = VK_SAMPLE_COUNT_1_BIT;                  // 0 defaults to VK_SAMPLE_COUNT_1_BIT
     imguiVulkanInfo.UseDynamicRendering = true;
 #ifdef IMGUI_IMPL_VULKAN_HAS_DYNAMIC_RENDERING
-    VkFormat colorAttachementFormat = ConvertFormat(gfxBackendVulkan->genericSwapchain->desc.format);
+    VkFormat colorAttachementFormat = ConvertFormat(renderBackend->genericSwapchain->desc.format);
     imguiVulkanInfo.PipelineRenderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
     imguiVulkanInfo.PipelineRenderingCreateInfo.viewMask = 0;
     imguiVulkanInfo.PipelineRenderingCreateInfo.colorAttachmentCount = 1;

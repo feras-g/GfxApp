@@ -8,13 +8,13 @@
 #endif
 #include <Engine/Window/Event.h>
 
-#include <Engine/Graphics/GraphicsBackendVulkan.h>
+#include <Engine/Graphics/Vulkan/VulkanRenderBackend.h>
 #include <Engine/Core/EngineImGui.h>
 
 
 void App::onSuspend()
 {
-    graphicsBackend->waitForIdleGPU();
+    renderBackend->waitForIdleGPU();
     bInSuspend = true;
 }
 
@@ -26,8 +26,8 @@ void App::onResume()
 void App::onWindowSizeChanged(uint32_t width, uint32_t height)
 {
     LOG_INFO("Window Resized (w: {}, h: {})", width, height);
-    graphicsBackend->genericSwapchain->desc.width  = std::max(1u, width);
-    graphicsBackend->genericSwapchain->desc.height = std::max(1u, height);
+    renderBackend->genericSwapchain->desc.width  = std::max(1u, width);
+    renderBackend->genericSwapchain->desc.height = std::max(1u, height);
 }
 
 void App::runMainLoop()
@@ -58,7 +58,7 @@ bool App::init(const char* appTitle)
     bool success = initGraphicsBackend();
     ENGINE_ASSERT(success);
 
-    LOG_INFO("Initialized {} graphics backend", graphicsBackend->debugName);
+    LOG_INFO("Initialized {} Render Backend", renderBackend->debugName);
 
     /* Window */
     success = initWindow();
@@ -73,12 +73,12 @@ bool App::initGraphicsBackend()
 {
 #ifdef ENGINE_PLATFORM_VULKAN
     /* Graphics Backend */
-    graphicsBackend = std::make_unique<GraphicsBackendVulkan>();
+    renderBackend = std::make_unique<VulkanRenderBackend>();
 #endif // ENGINE_PLATFORM_VULKAN
 
-    if (graphicsBackend->init() == false)
+    if (renderBackend->init() == false)
     {
-        LOG_ERROR("Failed to initialize Graphics Backend. Quitting.");
+        LOG_ERROR("Failed to initialize Render Backend. Quitting.");
         return false;
     }
 
@@ -103,13 +103,13 @@ bool App::initWindow()
 
     ENGINE_ASSERT(result);
 
-    graphicsBackend->genericSwapchain = std::make_unique<Swapchain>();
-    graphicsBackend->genericSwapchain->desc.width = windowInfo.width;
-    graphicsBackend->genericSwapchain->desc.height = windowInfo.height;
-    graphicsBackend->genericSwapchain->desc.format = Format::R8G8B8A8_UNORM;
-    graphicsBackend->genericSwapchain->desc.colorSpace = ColorSpace::SRGB_NON_LINEAR;
+    renderBackend->genericSwapchain = std::make_unique<Swapchain>();
+    renderBackend->genericSwapchain->desc.width = windowInfo.width;
+    renderBackend->genericSwapchain->desc.height = windowInfo.height;
+    renderBackend->genericSwapchain->desc.format = Format::R8G8B8A8_UNORM;
+    renderBackend->genericSwapchain->desc.colorSpace = ColorSpace::SRGB_NON_LINEAR;
 
-    result = graphicsBackend->createSwapchain(graphicsBackend->genericSwapchain.get(), window->getHandle());
+    result = renderBackend->createSwapchain(renderBackend->genericSwapchain.get(), window->getHandle());
     ENGINE_ASSERT(result);
 
     return result;
@@ -117,5 +117,5 @@ bool App::initWindow()
 
 void App::cleanup()
 {
-    graphicsBackend->cleanup();
+    renderBackend->cleanup();
 }

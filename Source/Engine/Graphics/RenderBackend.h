@@ -5,15 +5,15 @@
 #include <Engine/Util/ResourceDeletionQueue.hpp>
 
 /*
- * GraphicsBackend is a Graphics API agnostic interface responsible 
- * for the creation, usage and destruction of graphics resources.
+ * RenderBackend is a Graphics API agnostic interface responsible 
+ * for the creation, usage and destruction of graphics API device and resources.
  * 
  * Graphics API specific implementation is derived in classes
- * having "GraphicsBackenApiName" convention.
+ * having "RenderBackendApiName" naming convention.
  * 
  */
 
-class GraphicsBackend
+class RenderBackend
 {
 public:
 	const char* debugName = "Unknown API";
@@ -60,7 +60,7 @@ public:
 	 */
 	virtual bool createGraphicsPipeline(GraphicsPipeline& graphicsPipeline) = 0;
 
-	virtual ~GraphicsBackend() = default;
+	virtual ~RenderBackend() = default;
 
 	std::unique_ptr<CommandBuffer> genericCmdBuffer;
 	std::unique_ptr<Swapchain> genericSwapchain;

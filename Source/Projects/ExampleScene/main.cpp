@@ -23,10 +23,10 @@ void ExampleSceneApp::update(float dt)
 
 void ExampleSceneApp::render()
 {
-	CommandBuffer cmdBuffer = graphicsBackend->beginCommandBuffer(QueueFamily::GRAPHICS);
-	graphicsBackend->beginRenderPassSwapchain();
-	graphicsBackend->endRenderPass();
-	graphicsBackend->submitCommandBuffer(QueueFamily::GRAPHICS);
+	CommandBuffer cmdBuffer = renderBackend->beginCommandBuffer(QueueFamily::GRAPHICS);
+	renderBackend->beginRenderPassSwapchain();
+	renderBackend->endRenderPass();
+	renderBackend->submitCommandBuffer(QueueFamily::GRAPHICS);
 }
 
 int main()

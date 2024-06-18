@@ -3,14 +3,8 @@
 #ifdef ENGINE_PLATFORM_VULKAN
 
 #include <Engine/Graphics/Vulkan/CommonIncludes.h>
-#include <Engine/Graphics/GraphicsBackend.h>
 
-#include <unordered_set>
-#include <string>
-#include <span>
-#include <array>
-
-struct VulkanContext
+struct VulkanRenderDevice
 {
 	static constexpr uint32_t VK_API_VERSION = VK_MAKE_VERSION(1, 3, 1);
 

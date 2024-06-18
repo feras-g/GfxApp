@@ -1,9 +1,8 @@
 #pragma once
 
 #ifdef ENGINE_PLATFORM_VULKAN
-#include <Engine/Graphics/Vulkan/CommonIncludes.h>
 
-#include <vector>
+#include <Engine/Graphics/Vulkan/CommonIncludes.h>
 
 struct VulkanSwapchain
 {

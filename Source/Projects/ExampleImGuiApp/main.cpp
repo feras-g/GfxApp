@@ -16,7 +16,7 @@ public:
 
 void ExampleImGuiApp::sampleInit()
 {
-	EngineImGui::init(App::window->getHandle(), App::graphicsBackend.get());
+	EngineImGui::init(App::window->getHandle(), App::renderBackend.get());
 	LOG_INFO("Initialized ExampleImGuiApp");
 }
 
@@ -28,16 +28,16 @@ void ExampleImGuiApp::update(float dt)
 
 void ExampleImGuiApp::render()
 {
-	CommandBuffer cmdBuffer = graphicsBackend->beginCommandBuffer(QueueFamily::GRAPHICS);
-	graphicsBackend->beginRenderPassSwapchain();
+	CommandBuffer cmdBuffer = renderBackend->beginCommandBuffer(QueueFamily::GRAPHICS);
+	renderBackend->beginRenderPassSwapchain();
 	EngineImGui::render(cmdBuffer);
-	graphicsBackend->endRenderPass();
-	graphicsBackend->submitCommandBuffer(QueueFamily::GRAPHICS);
+	renderBackend->endRenderPass();
+	renderBackend->submitCommandBuffer(QueueFamily::GRAPHICS);
 }
 
 void ExampleImGuiApp::cleanup()
 {
-	graphicsBackend->waitForIdleGPU();
+	renderBackend->waitForIdleGPU();
 	EngineImGui::cleanup();
 	App::cleanup();
 }
