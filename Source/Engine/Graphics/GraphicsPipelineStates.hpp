@@ -136,13 +136,13 @@ static constexpr uint32_t DEFAULT_STENCIL_REFERENCE_VALUE = 0xFF;
 
 struct StencilOpState
 {
-	StencilOp stencilFailOp;	// Action performed on samples failing the stencil test
-	StencilOp stencilPassOp;    // Action performed on samples passing both depth AND stencil test
-	StencilOp depthFailOp;		// Action performed on samples passing stencil test BUT failing depth test
-	CompareOp stencilCompareOp;
-	uint32_t stencilReadMask;
-	uint32_t stencilWriteMask;
-	uint32_t stencilReference;
+	StencilOp stencilFailOp = StencilOp::KEEP;	// Action performed on samples failing the stencil test
+	StencilOp stencilPassOp = StencilOp::KEEP;    // Action performed on samples passing both depth AND stencil test
+	StencilOp depthFailOp = StencilOp::KEEP;		// Action performed on samples passing stencil test BUT failing depth test
+	CompareOp stencilCompareOp = CompareOp::ALWAYS;
+	uint32_t stencilReadMask = DEFAULT_STENCIL_READ_MASK;
+	uint32_t stencilWriteMask = DEFAULT_STENCIL_WRITE_MASK;
+	uint32_t stencilReference = DEFAULT_STENCIL_REFERENCE_VALUE;
 };
 
 struct DepthStencilStateDesc
@@ -221,3 +221,112 @@ struct DepthStencilStateDesc
 *	----------------------------------------------------------------------------------------------
 *
 */
+
+// ========================================================================================================
+
+/*
+*   COLOR BLEND STATE
+*	----------------------------------------------------------------------------------------------
+*	Vulkan : https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkPipelineColorBlendAttachmentState.html
+*	----------------------------------------------------------------------------------------------
+*   // Provided by VK_VERSION_1_0
+*   typedef struct VkPipelineColorBlendAttachmentState {
+*   	VkBool32                 blendEnable;
+*   	VkBlendFactor            srcColorBlendFactor;
+*   	VkBlendFactor            dstColorBlendFactor;
+*   	VkBlendOp                colorBlendOp;
+*   	VkBlendFactor            srcAlphaBlendFactor;
+*   	VkBlendFactor            dstAlphaBlendFactor;
+*   	VkBlendOp                alphaBlendOp;
+*   	VkColorComponentFlags    colorWriteMask;
+*   } VkPipelineColorBlendAttachmentState;
+*
+*	----------------------------------------------------------------------------------------------
+*	D3D12 : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_render_target_blend_desc
+*	----------------------------------------------------------------------------------------------
+*   typedef struct D3D12_RENDER_TARGET_BLEND_DESC {
+*     BOOL           BlendEnable;
+*     BOOL           LogicOpEnable;
+*     D3D12_BLEND    SrcBlend;
+*     D3D12_BLEND    DestBlend;
+*     D3D12_BLEND_OP BlendOp;
+*     D3D12_BLEND    SrcBlendAlpha;
+*     D3D12_BLEND    DestBlendAlpha;
+*     D3D12_BLEND_OP BlendOpAlpha;
+*     D3D12_LOGIC_OP LogicOp;
+*     UINT8          RenderTargetWriteMask;
+*   } D3D12_RENDER_TARGET_BLEND_DESC;
+* 
+*	Default value:
+* 
+*	BlendEnable				FALSE
+*	LogicOpEnable			FALSE
+*	SrcBlend				D3D12_BLEND_ONE
+*	DestBlend				D3D12_BLEND_ZERO
+*	BlendOp					D3D12_BLEND_OP_ADD
+*	SrcBlendAlpha			D3D12_BLEND_ONE
+*	DestBlendAlpha			D3D12_BLEND_ZERO
+*	BlendOpAlpha			D3D12_BLEND_OP_ADD
+*	LogicOp					D3D12_LOGIC_OP_NOOP
+*	RenderTargetWriteMask	D3D12_COLOR_WRITE_ENABLE_ALL
+* 
+*/
+
+struct ColorBlendAttachmentDesc
+{
+	bool enableBlend = false;
+
+	BlendFactor srcColorBlendFactor = BlendFactor::ONE;
+	BlendFactor dstColorBlendFactor = BlendFactor::ZERO;
+	BlendOp colorBlendOp = BlendOp::ADD;
+
+	BlendFactor srcAlphaBlendFactor = BlendFactor::ONE;
+	BlendFactor dstAlphaBlendFactor = BlendFactor::ZERO;
+	BlendOp alphaBlendOp = BlendOp::ADD;
+
+	ColorComponent colorWriteMask = ColorComponent::COLOR_COMPONENT_ALL;
+};
+
+static constexpr int MAX_COLOR_ATTACHMENTS_RENDER_PASS = 8;
+
+struct ColorBlendStateDesc
+{
+	bool enableLogicOp = false;
+	LogicOp logicOp = LogicOp::NO_OP;
+	ColorBlendAttachmentDesc attachments[MAX_COLOR_ATTACHMENTS_RENDER_PASS] = {};
+};
+
+// ========================================================================================================
+
+/*
+*   MULTISAMPLE STATE
+*	----------------------------------------------------------------------------------------------
+*	Vulkan : https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkPipelineColorBlendAttachmentState.html
+*	----------------------------------------------------------------------------------------------
+*	typedef struct VkPipelineMultisampleStateCreateInfo {
+*		VkStructureType                          sType;
+*		const void* pNext;
+*		VkPipelineMultisampleStateCreateFlags    flags;
+*		VkSampleCountFlagBits                    rasterizationSamples;
+*		VkBool32                                 sampleShadingEnable;
+*		float                                    minSampleShading;
+*		const VkSampleMask* pSampleMask;
+*		VkBool32                                 alphaToCoverageEnable;
+*		VkBool32                                 alphaToOneEnable;
+*	} VkPipelineMultisampleStateCreateInfo;
+*
+*	----------------------------------------------------------------------------------------------
+*	D3D12 : 
+*	https://learn.microsoft.com/fr-fr/windows/win32/api/d3d12/ns-d3d12-d3d12_graphics_pipeline_state_desc
+*	https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_feature_data_multisample_quality_levels
+*	----------------------------------------------------------------------------------------------
+*
+*
+*/
+
+struct MultisampleStateDesc
+{
+	bool enableAlphaToCoverage = false;
+	uint32_t sampleMask = 0xFFFFFFFF;
+	uint32_t rasterizationSampleCount = 1;
+};

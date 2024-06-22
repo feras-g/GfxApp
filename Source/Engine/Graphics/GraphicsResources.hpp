@@ -4,6 +4,7 @@
 #include <Engine/Graphics/GraphicsPipelineStates.hpp>
 
 #include <memory>
+#include <vector>
 
 /* Contains cross-API graphics resource description */
 
@@ -91,6 +92,8 @@ struct RenderPassAttachment
 		DONT_CARE
 	};
 
+	constexpr Format getFormat() { return texture.desc.format; }
+
 	Type type;
 	LoadOp loadOp;
 	StoreOp storeOp;
@@ -119,6 +122,12 @@ struct RenderPassDepthStencilAttachment : RenderPassAttachment
 	uint32_t stencilClearValue = 1;
 };
 
+struct RenderPassDesc
+{
+	std::vector<Format> colorFormats;
+	Format* depthStencilFormat;
+};
+
 struct Shader : GraphicsApiResource
 {
 	ShaderStage stage;
@@ -135,9 +144,10 @@ struct GraphicsPipelineStateDesc
 	// TODO: Tessellation state
 	RasterizationStateDesc rasterizationState;
 	// TODO: Multisample state
+	MultisampleStateDesc multisampleState;
 	DepthStencilStateDesc depthStencilState;
 	// TODO: Color blend state
-
+	ColorBlendStateDesc colorBlendState;
 	// TODO: Dynamic state
 };
 

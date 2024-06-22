@@ -21,7 +21,7 @@ public:
     /* Draw commands */
     virtual void draw(uint32_t vertexCount, uint32_t firstVertex) final override;
     virtual void drawIndexed(uint32_t indexCount, uint32_t firstIndex) final override;
-    virtual bool createGraphicsPipeline(GraphicsPipeline& graphicsPipeline) final override;
+    virtual bool createGraphicsPipeline(GraphicsPipeline& graphicsPipeline, const RenderPassDesc& renderPass) final override;
 
     constexpr VulkanRenderDevice getRenderDevice() const { return m_renderDevice; }
 	~VulkanRenderBackend() final override;
@@ -319,4 +319,131 @@ static constexpr VkPrimitiveTopology ConvertPrimitiveTopology(PrimitiveTopology 
 
     return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 }
+
+static constexpr VkLogicOp ConvertLogicOp(LogicOp logicOp)
+{
+    switch (logicOp)
+    {
+    case LogicOp::CLEAR:
+        return VK_LOGIC_OP_CLEAR;
+    case LogicOp::AND:
+        return VK_LOGIC_OP_AND;
+    case LogicOp::AND_REVERSE:
+        return VK_LOGIC_OP_AND_REVERSE;
+    case LogicOp::COPY:
+        return VK_LOGIC_OP_COPY;
+    case LogicOp::AND_INVERTED:
+        return VK_LOGIC_OP_AND_INVERTED;
+    case LogicOp::NO_OP:
+        return VK_LOGIC_OP_NO_OP;
+    case LogicOp::XOR:
+        return VK_LOGIC_OP_XOR;
+    case LogicOp::OR:
+        return VK_LOGIC_OP_OR;
+    case LogicOp::NOR:
+        return VK_LOGIC_OP_NOR;
+    case LogicOp::EQUIVALENT:
+        return VK_LOGIC_OP_EQUIVALENT;
+    case LogicOp::INVERT:
+        return VK_LOGIC_OP_INVERT;
+    case LogicOp::OR_REVERSE:
+        return VK_LOGIC_OP_OR_REVERSE;
+    case LogicOp::COPY_INVERTED:
+        return VK_LOGIC_OP_COPY_INVERTED;
+    case LogicOp::OR_INVERTED:
+        return VK_LOGIC_OP_OR_INVERTED;
+    case LogicOp::NAND:
+        return VK_LOGIC_OP_NAND;
+    case LogicOp::SET:
+        return VK_LOGIC_OP_SET;
+    }
+    
+    return VK_LOGIC_OP_NO_OP;
+}
+static constexpr VkBlendFactor ConvertBlendFactor(BlendFactor blendFactor)
+{
+    switch (blendFactor)
+    {
+    case BlendFactor::ZERO:
+        return VK_BLEND_FACTOR_ZERO;
+    case BlendFactor::ONE:
+        return VK_BLEND_FACTOR_ONE;
+    case BlendFactor::SRC_COLOR:
+        return VK_BLEND_FACTOR_SRC_COLOR;
+    case BlendFactor::ONE_MINUS_SRC_COLOR:
+        return VK_BLEND_FACTOR_ONE_MINUS_SRC_COLOR;
+    case BlendFactor::DST_COLOR:
+        return VK_BLEND_FACTOR_DST_COLOR;
+    case BlendFactor::ONE_MINUS_DST_COLOR:
+        return VK_BLEND_FACTOR_ONE_MINUS_DST_COLOR;
+    case BlendFactor::SRC_ALPHA:
+        return VK_BLEND_FACTOR_SRC_ALPHA;
+    case BlendFactor::ONE_MINUS_SRC_ALPHA:
+        return VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+    case BlendFactor::DST_ALPHA:
+        return VK_BLEND_FACTOR_DST_ALPHA;
+    case BlendFactor::ONE_MINUS_DST_ALPHA:
+        return VK_BLEND_FACTOR_ONE_MINUS_DST_ALPHA;
+    case BlendFactor::CONSTANT_COLOR:
+        return VK_BLEND_FACTOR_CONSTANT_COLOR;
+    case BlendFactor::ONE_MINUS_CONSTANT_COLOR:
+        return VK_BLEND_FACTOR_ONE_MINUS_CONSTANT_COLOR;
+    case BlendFactor::CONSTANT_ALPHA:
+        return VK_BLEND_FACTOR_CONSTANT_ALPHA;
+    case BlendFactor::ONE_MINUS_CONSTANT_ALPHA:
+        return VK_BLEND_FACTOR_ONE_MINUS_CONSTANT_ALPHA;
+    case BlendFactor::SRC_ALPHA_SATURATE:
+        return VK_BLEND_FACTOR_SRC_ALPHA_SATURATE;
+    case BlendFactor::SRC1_COLOR:
+        return VK_BLEND_FACTOR_SRC1_COLOR;
+    case BlendFactor::ONE_MINUS_SRC1_COLOR:
+        return VK_BLEND_FACTOR_ONE_MINUS_SRC1_COLOR;
+    case BlendFactor::SRC1_ALPHA:
+        return VK_BLEND_FACTOR_SRC1_ALPHA;
+    case BlendFactor::ONE_MINUS_SRC1_ALPHA:
+        return VK_BLEND_FACTOR_ONE_MINUS_SRC1_ALPHA;
+    }
+
+    return VK_BLEND_FACTOR_ONE;
+}
+
+static constexpr VkBlendOp ConvertBlendOp(BlendOp blendOp)
+{
+    switch (blendOp)
+    {
+    case BlendOp::ADD:
+        return VK_BLEND_OP_ADD;
+    case BlendOp::SUBTRACT:
+        return VK_BLEND_OP_SUBTRACT;
+    case BlendOp::REVERSE_SUBTRACT:
+        return VK_BLEND_OP_REVERSE_SUBTRACT;
+    case BlendOp::MIN:
+        return VK_BLEND_OP_MIN;
+    case BlendOp::MAX:
+        return VK_BLEND_OP_MAX;
+    }
+
+    return VK_BLEND_OP_ADD;
+}
+
+static constexpr VkColorComponentFlags ConvertColorComponent(ColorComponent colorComponent)
+{
+    return static_cast<VkColorComponentFlags>(colorComponent);
+}
+
+static constexpr VkPipelineColorBlendAttachmentState ConvertColorBlendAttachmentDesc(ColorBlendAttachmentDesc colorBlendAttachmentDesc)
+{
+    return
+    {
+        .blendEnable = colorBlendAttachmentDesc.enableBlend,
+        .srcColorBlendFactor = ConvertBlendFactor(colorBlendAttachmentDesc.srcColorBlendFactor),
+        .dstColorBlendFactor = ConvertBlendFactor(colorBlendAttachmentDesc.dstColorBlendFactor),
+        .colorBlendOp = ConvertBlendOp(colorBlendAttachmentDesc.colorBlendOp),
+        .srcAlphaBlendFactor = ConvertBlendFactor(colorBlendAttachmentDesc.srcAlphaBlendFactor),
+        .dstAlphaBlendFactor = ConvertBlendFactor(colorBlendAttachmentDesc.dstAlphaBlendFactor),
+        .alphaBlendOp = ConvertBlendOp(colorBlendAttachmentDesc.alphaBlendOp),
+        .colorWriteMask = ConvertColorComponent(colorBlendAttachmentDesc.colorWriteMask),
+    };
+}
+
 #endif // ENGINE_PLATFORM_VULKAN

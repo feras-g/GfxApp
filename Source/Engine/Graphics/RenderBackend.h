@@ -55,10 +55,11 @@ public:
 	/* Creates a graphics pipeline
 	 *
 	 * param[in, out] graphicsPipeline The wrapper containing the graphicsPipeline description and API handle
+	 * param[in, out] renderPass	   The wrapper containing the render pass description
 	 *
 	 * return True if resource was created, False if not
 	 */
-	virtual bool createGraphicsPipeline(GraphicsPipeline& graphicsPipeline) = 0;
+	virtual bool createGraphicsPipeline(GraphicsPipeline& graphicsPipeline, const RenderPassDesc& renderPass) = 0;
 
 	virtual ~RenderBackend() = default;
 

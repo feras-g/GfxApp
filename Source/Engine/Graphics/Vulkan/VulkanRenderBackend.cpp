@@ -326,7 +326,7 @@ void VulkanRenderBackend::drawIndexed(uint32_t indexCount, uint32_t firstIndex)
 	vkCmdDrawIndexed(getCurrentFrame().cmdBuffer[QueueFamily::GRAPHICS], indexCount, 1, firstIndex, 0, 0);
 }
 
-bool VulkanRenderBackend::createGraphicsPipeline(GraphicsPipeline& graphicsPipeline)
+bool VulkanRenderBackend::createGraphicsPipeline(GraphicsPipeline& graphicsPipeline, const RenderPassDesc& renderPass)
 {
 	VkPipeline pipeline = VK_NULL_HANDLE;
 	VkGraphicsPipelineCreateInfo pipelineCreateInfo = {};
@@ -349,6 +349,38 @@ bool VulkanRenderBackend::createGraphicsPipeline(GraphicsPipeline& graphicsPipel
 		pipelineCreateInfo.stageCount++;
 	}
 
+	/* Render pass (Dynamic rendering) */
+	VkPipelineRenderingCreateInfo dynamicRenderPassInfo = {};
+	std::vector<VkFormat> colorFormats;
+	for (const Format& format : renderPass.colorFormats)
+	{
+		colorFormats.push_back(ConvertFormat(format));
+	}
+
+	dynamicRenderPassInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
+	dynamicRenderPassInfo.viewMask = 0;
+	dynamicRenderPassInfo.colorAttachmentCount = (uint32_t)colorFormats.size();
+	dynamicRenderPassInfo.pColorAttachmentFormats = colorFormats.data();
+
+	if (nullptr != renderPass.depthStencilFormat)
+	{
+		const Format engineFormat = *renderPass.depthStencilFormat;
+		const VkFormat format = ConvertFormat(*renderPass.depthStencilFormat);
+
+		if (FormatSupportsDepth(engineFormat))
+		{
+			dynamicRenderPassInfo.depthAttachmentFormat = format;
+		}
+
+		if (FormatSupportsStencil(engineFormat))
+		{
+			dynamicRenderPassInfo.stencilAttachmentFormat = format;
+		}
+	}
+	pipelineCreateInfo.pNext = &dynamicRenderPassInfo;
+
+
+	/* Pipeline stages */
 	pipelineCreateInfo.pStages = vkGraphicsPipeline->stages.data();
 
 	// Vertex Input state
@@ -410,17 +442,18 @@ bool VulkanRenderBackend::createGraphicsPipeline(GraphicsPipeline& graphicsPipel
 	pipelineCreateInfo.pRasterizationState = &vkGraphicsPipeline->rasterizationState;
 
 	// Multisample state
+	vkGraphicsPipeline->multisampleState =
 	{
-		vkGraphicsPipeline->multisampleState = {};
-		vkGraphicsPipeline->multisampleState.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
-		vkGraphicsPipeline->multisampleState.flags;
-		vkGraphicsPipeline->multisampleState.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
-		vkGraphicsPipeline->multisampleState.sampleShadingEnable = VK_FALSE;
-		vkGraphicsPipeline->multisampleState.minSampleShading = 0.0f;
-		vkGraphicsPipeline->multisampleState.alphaToCoverageEnable = VK_FALSE;
-		vkGraphicsPipeline->multisampleState.alphaToOneEnable = VK_FALSE;
-		pipelineCreateInfo.pMultisampleState = &vkGraphicsPipeline->multisampleState;
-	}
+		.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
+		.flags = 0,
+		.rasterizationSamples = static_cast<VkSampleCountFlagBits>(graphicsPipeline.desc.multisampleState.rasterizationSampleCount),
+		.sampleShadingEnable = VK_FALSE,
+		.minSampleShading = 0.0f,
+		.pSampleMask = &graphicsPipeline.desc.multisampleState.sampleMask,
+		.alphaToCoverageEnable = VK_FALSE,
+		.alphaToOneEnable = VK_FALSE,
+	};
+	pipelineCreateInfo.pMultisampleState = &vkGraphicsPipeline->multisampleState;
 
 	// Depth/Stencil state
 	vkGraphicsPipeline->depthStencilState = 
@@ -439,14 +472,29 @@ bool VulkanRenderBackend::createGraphicsPipeline(GraphicsPipeline& graphicsPipel
 	};
 	pipelineCreateInfo.pDepthStencilState = &vkGraphicsPipeline->depthStencilState;
 
-	// Color blend state (TODO)
+	// Color blend state
 	{
-		vkGraphicsPipeline->colorBlendState = {};
-		vkGraphicsPipeline->colorBlendState.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
+		VkPipelineColorBlendAttachmentState colorBlendAttachmentStates[MAX_COLOR_ATTACHMENTS_RENDER_PASS];
+		for (size_t i = 0; i < renderPass.colorFormats.size(); i++)
+		{
+			colorBlendAttachmentStates[i] = ConvertColorBlendAttachmentDesc(graphicsPipeline.desc.colorBlendState.attachments[i]);
+		}
 
-		pipelineCreateInfo.pColorBlendState = &vkGraphicsPipeline->colorBlendState;
+		vkGraphicsPipeline->colorBlendState = 
+		{
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
+			.logicOpEnable = graphicsPipeline.desc.colorBlendState.enableLogicOp,
+			.logicOp = ConvertLogicOp(graphicsPipeline.desc.colorBlendState.logicOp),
+			.attachmentCount = (uint32_t)renderPass.colorFormats.size(),
+			.pAttachments = colorBlendAttachmentStates,
+		};
+		vkGraphicsPipeline->colorBlendState.blendConstants[0] = 1.0f;
+		vkGraphicsPipeline->colorBlendState.blendConstants[1] = 1.0f;
+		vkGraphicsPipeline->colorBlendState.blendConstants[2] = 1.0f;
+		vkGraphicsPipeline->colorBlendState.blendConstants[3] = 1.0f;
 	}
-
+	pipelineCreateInfo.pColorBlendState = &vkGraphicsPipeline->colorBlendState;
+	
 	// Dynamic state
 	vkGraphicsPipeline->dynamicState =
 	{

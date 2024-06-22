@@ -18,6 +18,7 @@
 
 #include <vulkan/vulkan.h>
 
+#include <Engine/Graphics/GraphicsConstants.hpp>
 #include <Engine/Graphics/GraphicsResources.hpp>
 #include <Engine/Graphics/RenderBackend.h>
 #include <Engine/Graphics/Vulkan/VulkanGraphicsPipeline.h>
