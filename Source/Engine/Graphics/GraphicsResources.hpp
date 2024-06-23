@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Engine/Core/GeometryTypes.h>
 #include <Engine/Graphics/GraphicsEnums.hpp>
 #include <Engine/Graphics/GraphicsPipelineStates.hpp>
 

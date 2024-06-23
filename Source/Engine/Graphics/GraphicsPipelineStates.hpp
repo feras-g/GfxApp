@@ -330,3 +330,18 @@ struct MultisampleStateDesc
 	uint32_t sampleMask = 0xFFFFFFFF;
 	uint32_t rasterizationSampleCount = 1;
 };
+
+// ===========================================================================================================
+
+static constexpr int MAX_VIEWPORTS = 8;
+static constexpr int MAX_SCISSORS = 8;
+
+struct ViewportDesc
+{
+	float topLeft = 0.0f;
+	float topRight = 0.0f;
+	float width = 0.0f;
+	float height = 0.0f;
+	float minDepth = 0.0f;
+	float maxDepth = 1.0f;
+};

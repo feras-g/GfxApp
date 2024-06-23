@@ -52,6 +52,10 @@ public:
 	virtual void draw(uint32_t vertexCount, uint32_t firstVertex) = 0;
 	virtual void drawIndexed(uint32_t indexCount, uint32_t firstIndex) = 0;
 
+	/* State commands */
+	virtual void setViewports(uint32_t viewportCount, ViewportDesc viewportDescs[MAX_VIEWPORTS]) = 0;
+	virtual void setScissors(uint32_t scissorCount, Rect scissorDescs[MAX_SCISSORS]) = 0;
+
 	/* Creates a graphics pipeline
 	 *
 	 * param[in, out] graphicsPipeline The wrapper containing the graphicsPipeline description and API handle

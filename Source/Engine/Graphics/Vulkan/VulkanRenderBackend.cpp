@@ -396,81 +396,99 @@ bool VulkanRenderBackend::createGraphicsPipeline(GraphicsPipeline& graphicsPipel
 	}
 
 	// Input Assembly state
-	vkGraphicsPipeline->inputAssemblyState =
 	{
-		.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
-		.topology = ConvertPrimitiveTopology(graphicsPipeline.desc.primitiveTopology),
-		.primitiveRestartEnable = VK_FALSE,
-	};
-	pipelineCreateInfo.pInputAssemblyState = &vkGraphicsPipeline->inputAssemblyState;
-
-	// Tessellation state
-	{
-		vkGraphicsPipeline->tessellationState = {};
-		vkGraphicsPipeline->tessellationState.sType = VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_STATE_CREATE_INFO;
-		pipelineCreateInfo.pTessellationState = &vkGraphicsPipeline->tessellationState;
+		vkGraphicsPipeline->inputAssemblyState =
+		{
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
+			.topology = ConvertPrimitiveTopology(graphicsPipeline.desc.primitiveTopology),
+			.primitiveRestartEnable = VK_FALSE,
+		};
+		pipelineCreateInfo.pInputAssemblyState = &vkGraphicsPipeline->inputAssemblyState;
 	}
 
-	// Viewport state
+
+	// Tessellation state (Unused)
 	{
-		vkGraphicsPipeline->viewportState = {};
-		vkGraphicsPipeline->viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
-		vkGraphicsPipeline->viewportState.sType;
-		vkGraphicsPipeline->viewportState.flags;
-		vkGraphicsPipeline->viewportState.viewportCount;
-		vkGraphicsPipeline->viewportState.scissorCount;
-		vkGraphicsPipeline->viewportState.pScissors;
-		pipelineCreateInfo.pViewportState = &vkGraphicsPipeline->viewportState;
+		//vkGraphicsPipeline->tessellationState = {};
+		//vkGraphicsPipeline->tessellationState.sType = VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_STATE_CREATE_INFO;
+		//pipelineCreateInfo.pTessellationState = &vkGraphicsPipeline->tessellationState;
 	}
 
-	// Rasterization state
-	vkGraphicsPipeline->rasterizationState =
+	// Viewport state (Unused static state : viewport/scissor is dynamic state by default)
 	{
-		.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
-		.flags = 0, // Unused as of Vulkan 1.3 https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkPipelineRasterizationStateCreateFlags.html
-		.depthClampEnable = graphicsPipeline.desc.rasterizationState.depthBiasClamp > 0.0f ? VK_TRUE : VK_FALSE,
-		.rasterizerDiscardEnable = VK_FALSE,
-		.polygonMode = ConvertFillMode(graphicsPipeline.desc.rasterizationState.fillMode),
-		.cullMode = ConvertCullMode(graphicsPipeline.desc.rasterizationState.cullMode),
-		.frontFace = ConvertFrontFace(graphicsPipeline.desc.rasterizationState.frontFace),
-		.depthBiasEnable = graphicsPipeline.desc.rasterizationState.depthBias > 0.0f ? VK_TRUE : VK_FALSE,
-		.depthBiasConstantFactor = graphicsPipeline.desc.rasterizationState.depthBias,
-		.depthBiasClamp = graphicsPipeline.desc.rasterizationState.depthBiasClamp,
-		.depthBiasSlopeFactor = graphicsPipeline.desc.rasterizationState.depthBiasSlopeFactor,
-		.lineWidth = 1.0f,
-	};
-	pipelineCreateInfo.pRasterizationState = &vkGraphicsPipeline->rasterizationState;
+		//VkViewport viewport = {};
+		//VkRect2D scissor = {};
+		//vkGraphicsPipeline->viewportState = 
+		//{
+		//	.viewportCount = 1,
+		//	.pViewports = &viewport,
+		//	.scissorCount = 1,
+		//	.pScissors = &scissor,
+		//};
+		//vkGraphicsPipeline->viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
+		//vkGraphicsPipeline->viewportState.flags = 0;
+		//vkGraphicsPipeline->viewportState.viewportCount = 1;
+		//vkGraphicsPipeline->viewportState.scissorCount;
+		//vkGraphicsPipeline->viewportState.pScissors;
+		//pipelineCreateInfo.pViewportState = &vkGraphicsPipeline->viewportState;
+	}
+
+	{
+		// Rasterization state
+		vkGraphicsPipeline->rasterizationState =
+		{
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
+			.flags = 0, // Unused as of Vulkan 1.3 https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkPipelineRasterizationStateCreateFlags.html
+			.depthClampEnable = graphicsPipeline.desc.rasterizationState.depthBiasClamp > 0.0f ? VK_TRUE : VK_FALSE,
+			.rasterizerDiscardEnable = VK_FALSE,
+			.polygonMode = ConvertFillMode(graphicsPipeline.desc.rasterizationState.fillMode),
+			.cullMode = ConvertCullMode(graphicsPipeline.desc.rasterizationState.cullMode),
+			.frontFace = ConvertFrontFace(graphicsPipeline.desc.rasterizationState.frontFace),
+			.depthBiasEnable = graphicsPipeline.desc.rasterizationState.depthBias > 0.0f ? VK_TRUE : VK_FALSE,
+			.depthBiasConstantFactor = graphicsPipeline.desc.rasterizationState.depthBias,
+			.depthBiasClamp = graphicsPipeline.desc.rasterizationState.depthBiasClamp,
+			.depthBiasSlopeFactor = graphicsPipeline.desc.rasterizationState.depthBiasSlopeFactor,
+			.lineWidth = 1.0f,
+		};
+		pipelineCreateInfo.pRasterizationState = &vkGraphicsPipeline->rasterizationState;
+	}
+
 
 	// Multisample state
-	vkGraphicsPipeline->multisampleState =
 	{
-		.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
-		.flags = 0,
-		.rasterizationSamples = static_cast<VkSampleCountFlagBits>(graphicsPipeline.desc.multisampleState.rasterizationSampleCount),
-		.sampleShadingEnable = VK_FALSE,
-		.minSampleShading = 0.0f,
-		.pSampleMask = &graphicsPipeline.desc.multisampleState.sampleMask,
-		.alphaToCoverageEnable = VK_FALSE,
-		.alphaToOneEnable = VK_FALSE,
-	};
-	pipelineCreateInfo.pMultisampleState = &vkGraphicsPipeline->multisampleState;
+		vkGraphicsPipeline->multisampleState =
+		{
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
+			.flags = 0,
+			.rasterizationSamples = static_cast<VkSampleCountFlagBits>(graphicsPipeline.desc.multisampleState.rasterizationSampleCount),
+			.sampleShadingEnable = VK_FALSE,
+			.minSampleShading = 0.0f,
+			.pSampleMask = &graphicsPipeline.desc.multisampleState.sampleMask,
+			.alphaToCoverageEnable = graphicsPipeline.desc.multisampleState.enableAlphaToCoverage,
+			.alphaToOneEnable = VK_FALSE,
+		};
+		pipelineCreateInfo.pMultisampleState = &vkGraphicsPipeline->multisampleState;
+	}
 
 	// Depth/Stencil state
-	vkGraphicsPipeline->depthStencilState = 
 	{
-		.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
-		.flags = 0,
-		.depthTestEnable = graphicsPipeline.desc.depthStencilState.enableDepthTest,
-		.depthWriteEnable = graphicsPipeline.desc.depthStencilState.enableDepthWrite,
-		.depthCompareOp = ConvertCompareOp(graphicsPipeline.desc.depthStencilState.depthCompareOp),
-		.depthBoundsTestEnable = graphicsPipeline.desc.depthStencilState.enableDepthBoundsTest,
-		.stencilTestEnable = graphicsPipeline.desc.depthStencilState.enableStencilTest,
-		.front = ConvertStencilOpState(graphicsPipeline.desc.depthStencilState.frontFace),
-		.back = ConvertStencilOpState(graphicsPipeline.desc.depthStencilState.backFace),
-		.minDepthBounds = 0.0f,
-		.maxDepthBounds = 1.0f,
-	};
-	pipelineCreateInfo.pDepthStencilState = &vkGraphicsPipeline->depthStencilState;
+		vkGraphicsPipeline->depthStencilState =
+		{
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
+			.flags = 0,
+			.depthTestEnable = graphicsPipeline.desc.depthStencilState.enableDepthTest,
+			.depthWriteEnable = graphicsPipeline.desc.depthStencilState.enableDepthWrite,
+			.depthCompareOp = ConvertCompareOp(graphicsPipeline.desc.depthStencilState.depthCompareOp),
+			.depthBoundsTestEnable = graphicsPipeline.desc.depthStencilState.enableDepthBoundsTest,
+			.stencilTestEnable = graphicsPipeline.desc.depthStencilState.enableStencilTest,
+			.front = ConvertStencilOpState(graphicsPipeline.desc.depthStencilState.frontFace),
+			.back = ConvertStencilOpState(graphicsPipeline.desc.depthStencilState.backFace),
+			.minDepthBounds = 0.0f,
+			.maxDepthBounds = 1.0f,
+		};
+		pipelineCreateInfo.pDepthStencilState = &vkGraphicsPipeline->depthStencilState;
+	}
+
 
 	// Color blend state
 	{
@@ -509,6 +527,36 @@ bool VulkanRenderBackend::createGraphicsPipeline(GraphicsPipeline& graphicsPipel
 	ENGINE_ASSERT_NOT_IMPLEMENTED();
 
 	return true;
+}
+
+void VulkanRenderBackend::setViewports(uint32_t viewportCount, ViewportDesc viewportDescs[MAX_VIEWPORTS])
+{
+	ENGINE_ASSERT(viewportCount <= MAX_VIEWPORTS);
+	VkViewport viewports[MAX_VIEWPORTS];
+	for (uint32_t i = 0; i < viewportCount; i++)
+	{
+		viewports[i].x = viewportDescs[i].topLeft;
+		viewports[i].y = viewportDescs[i].topRight;
+		viewports[i].width = viewportDescs[i].width;
+		viewports[i].height = viewportDescs[i].height;
+		viewports[i].minDepth = viewportDescs[i].minDepth;
+		viewports[i].maxDepth = viewportDescs[i].maxDepth;
+	}
+	vkCmdSetViewport(getCurrentFrame().cmdBuffer[QueueFamily::GRAPHICS], 0, viewportCount, viewports);
+}
+
+void VulkanRenderBackend::setScissors(uint32_t scissorCount, Rect scissorDescs[MAX_SCISSORS])
+{
+	ENGINE_ASSERT(scissorCount <= MAX_SCISSORS);
+	VkRect2D scissors[MAX_SCISSORS];
+	for (uint32_t i = 0; i < scissorCount; i++)
+	{
+		scissors[i].offset.x = scissorDescs[i].xOffset;
+		scissors[i].offset.y = scissorDescs[i].yOffset;
+		scissors[i].extent.width = scissorDescs[i].width;
+		scissors[i].extent.height = scissorDescs[i].height;
+	}
+	vkCmdSetScissor(getCurrentFrame().cmdBuffer[QueueFamily::GRAPHICS], 0, scissorCount, scissors);
 }
 
 bool VulkanRenderBackend::createVulkanSwapchain(Swapchain* genericSwapchain, VulkanSwapchain* vkSwapchain, WindowHandle window)

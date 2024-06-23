@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Engine/Common.h>
+#include <Engine/CommonIncludes.h>
 
 /* 
 	Base class handling the boilerplate init/update of functionalities usually common to sample apps 

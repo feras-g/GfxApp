@@ -1,8 +1,9 @@
 #pragma once
 
 #include <memory>
-#include <Engine/Graphics/RenderBackend.h>
-#include <Engine/Window/Window.h>
+
+class RenderBackend;
+class Window;
 
 class App
 {

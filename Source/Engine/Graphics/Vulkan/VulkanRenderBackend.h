@@ -23,6 +23,10 @@ public:
     virtual void drawIndexed(uint32_t indexCount, uint32_t firstIndex) final override;
     virtual bool createGraphicsPipeline(GraphicsPipeline& graphicsPipeline, const RenderPassDesc& renderPass) final override;
 
+    /* State commands */
+    virtual void setViewports(uint32_t viewportCount, ViewportDesc viewportDescs[MAX_VIEWPORTS]) final override;
+    virtual void setScissors(uint32_t scissorCount, Rect scissorDescs[MAX_SCISSORS]) final override;
+
     constexpr VulkanRenderDevice getRenderDevice() const { return m_renderDevice; }
 	~VulkanRenderBackend() final override;
 protected:

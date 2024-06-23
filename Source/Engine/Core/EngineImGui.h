@@ -1,6 +1,9 @@
 #pragma once
 
-#include <Engine/Common.h>
+#include <Engine/Window/Window.h>
+
+struct CommandBuffer;
+class RenderBackend;
 
 /*
 	Base class for projects using an ImGui interface
