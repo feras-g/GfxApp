@@ -7,12 +7,27 @@
 #include <memory>
 #include <vector>
 
-/* Contains cross-API graphics resource description */
+/* 
+	Contains cross-API graphics resource description 
+	Each resource definition follows the following schema
 
-/* Generic object for a Graphics API resource
- * 
- * gfxApiObject is a pointer to the specialized Graphics API resource wrapper (example : VulkanSwapchain)
- */
+	struct ResourceDesc
+	{
+		// type1 propertyName1
+		// type2 propertyName2
+		// type3 propertyName3
+		// type4 propertyName4
+	};
+
+	struct Resource : GraphicsApiResource
+	{
+		ResourceDesc desc;
+
+		const char* debugName = nullptr;
+		void* gfxApiObject = nullptr;
+	};
+*/
+
 struct GraphicsApiResource
 {
 	const char* debugName = nullptr;
@@ -129,9 +144,14 @@ struct RenderPassDesc
 	Format* depthStencilFormat;
 };
 
-struct Shader : GraphicsApiResource
+struct ShaderDesc
 {
 	ShaderStage stage;
+};
+
+struct Shader : GraphicsApiResource
+{
+	ShaderDesc desc;
 };
 
 struct GraphicsPipelineStateDesc

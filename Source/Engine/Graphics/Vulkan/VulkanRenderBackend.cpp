@@ -328,14 +328,13 @@ void VulkanRenderBackend::drawIndexed(uint32_t indexCount, uint32_t firstIndex)
 
 bool VulkanRenderBackend::createGraphicsPipeline(GraphicsPipeline& graphicsPipeline, const RenderPassDesc& renderPass)
 {
-	VkPipeline pipeline = VK_NULL_HANDLE;
-	VkGraphicsPipelineCreateInfo pipelineCreateInfo = {};
-
 	graphicsPipelines.emplace_back(std::unique_ptr<VulkanGraphicsPipeline>());
 
 	graphicsPipeline.gfxApiObject = graphicsPipelines.back().get();
 
 	VulkanGraphicsPipeline* vkGraphicsPipeline = static_cast<VulkanGraphicsPipeline*>(graphicsPipeline.gfxApiObject);
+
+	VkGraphicsPipelineCreateInfo pipelineCreateInfo = {};
 
 	if (graphicsPipeline.desc.VS != nullptr)
 	{
@@ -383,20 +382,8 @@ bool VulkanRenderBackend::createGraphicsPipeline(GraphicsPipeline& graphicsPipel
 	/* Pipeline stages */
 	pipelineCreateInfo.pStages = vkGraphicsPipeline->stages.data();
 
-	// Vertex Input state
 	{
-		vkGraphicsPipeline->vertexInputState = {};
-		vkGraphicsPipeline->vertexInputState.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-		vkGraphicsPipeline->vertexInputState.vertexBindingDescriptionCount;
-		vkGraphicsPipeline->vertexInputState.pVertexBindingDescriptions;
-		vkGraphicsPipeline->vertexInputState.vertexAttributeDescriptionCount;
-		vkGraphicsPipeline->vertexInputState.pVertexAttributeDescriptions;
-
-		pipelineCreateInfo.pVertexInputState = &vkGraphicsPipeline->vertexInputState;
-	}
-
-	// Input Assembly state
-	{
+		// Input Assembly state
 		vkGraphicsPipeline->inputAssemblyState =
 		{
 			.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
@@ -406,16 +393,29 @@ bool VulkanRenderBackend::createGraphicsPipeline(GraphicsPipeline& graphicsPipel
 		pipelineCreateInfo.pInputAssemblyState = &vkGraphicsPipeline->inputAssemblyState;
 	}
 
-
-	// Tessellation state (Unused)
 	{
+		// Vertex Input state
+		vkGraphicsPipeline->vertexInputState =
+		{
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
+			.vertexBindingDescriptionCount = 0,
+			.pVertexBindingDescriptions = nullptr,
+			.vertexAttributeDescriptionCount = 0,
+			.pVertexAttributeDescriptions = nullptr,
+		};
+		pipelineCreateInfo.pVertexInputState = &vkGraphicsPipeline->vertexInputState;
+	}
+
+	{
+		// Tessellation state (Unused)
 		//vkGraphicsPipeline->tessellationState = {};
 		//vkGraphicsPipeline->tessellationState.sType = VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_STATE_CREATE_INFO;
 		//pipelineCreateInfo.pTessellationState = &vkGraphicsPipeline->tessellationState;
 	}
 
-	// Viewport state (Unused static state : viewport/scissor is dynamic state by default)
 	{
+		// Viewport state (Unused static state : viewport/scissor is dynamic state by default)
+
 		//VkViewport viewport = {};
 		//VkRect2D scissor = {};
 		//vkGraphicsPipeline->viewportState = 
@@ -453,9 +453,8 @@ bool VulkanRenderBackend::createGraphicsPipeline(GraphicsPipeline& graphicsPipel
 		pipelineCreateInfo.pRasterizationState = &vkGraphicsPipeline->rasterizationState;
 	}
 
-
-	// Multisample state
 	{
+		// Multisample state
 		vkGraphicsPipeline->multisampleState =
 		{
 			.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
@@ -470,8 +469,8 @@ bool VulkanRenderBackend::createGraphicsPipeline(GraphicsPipeline& graphicsPipel
 		pipelineCreateInfo.pMultisampleState = &vkGraphicsPipeline->multisampleState;
 	}
 
-	// Depth/Stencil state
 	{
+		// Depth/Stencil state
 		vkGraphicsPipeline->depthStencilState =
 		{
 			.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
@@ -489,9 +488,8 @@ bool VulkanRenderBackend::createGraphicsPipeline(GraphicsPipeline& graphicsPipel
 		pipelineCreateInfo.pDepthStencilState = &vkGraphicsPipeline->depthStencilState;
 	}
 
-
-	// Color blend state
 	{
+		// Color blend state
 		VkPipelineColorBlendAttachmentState colorBlendAttachmentStates[MAX_COLOR_ATTACHMENTS_RENDER_PASS];
 		for (size_t i = 0; i < renderPass.colorFormats.size(); i++)
 		{
@@ -513,18 +511,19 @@ bool VulkanRenderBackend::createGraphicsPipeline(GraphicsPipeline& graphicsPipel
 	}
 	pipelineCreateInfo.pColorBlendState = &vkGraphicsPipeline->colorBlendState;
 	
-	// Dynamic state
-	vkGraphicsPipeline->dynamicState =
 	{
-		.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
-		.dynamicStateCount = (uint32_t)vkGraphicsPipeline->enabledDynamicStates.size(),
-		.pDynamicStates = vkGraphicsPipeline->enabledDynamicStates.data(),
-	};
+		// Dynamic state
+		vkGraphicsPipeline->dynamicState =
+		{
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
+			.dynamicStateCount = (uint32_t)vkGraphicsPipeline->enabledDynamicStates.size(),
+			.pDynamicStates = vkGraphicsPipeline->enabledDynamicStates.data(),
+		};
+	}
 
 	pipelineCreateInfo.pDynamicState = &vkGraphicsPipeline->dynamicState;
 
-	VkResult result = vkCreateGraphicsPipelines(m_renderDevice.device, VK_NULL_HANDLE, 1, &pipelineCreateInfo, nullptr, &pipeline);
-	ENGINE_ASSERT_NOT_IMPLEMENTED();
+	VkResult result = vkCreateGraphicsPipelines(m_renderDevice.device, VK_NULL_HANDLE, 1, &pipelineCreateInfo, nullptr, &vkGraphicsPipeline->pipeline);
 
 	return true;
 }
