@@ -3,7 +3,6 @@
 #include <Engine/Graphics/Components/RenderBackend.h>
 #include <Engine/Util/Logger.h>
 
-#include <Windows.h>
 #include <stdio.h>
  
 class ExampleImGuiApp : public BaseSampleApp
