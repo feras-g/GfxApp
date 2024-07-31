@@ -3,9 +3,10 @@ project "imgui"
     language "C++"
     cppdialect "C++20"
 
+    generated_dir = "./Source/ThirdParty/Generated/imgui"
     imgui_dir = "./Source/ThirdParty/imgui/"
 
-    location(imgui_dir)
+    location(generated_dir)
 
     printf(_WORKING_DIR .. "/Source/ThirdParty/imgui/")
 

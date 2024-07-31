@@ -2,3 +2,4 @@ Build
 .vs
 *.sln
 *.vcxproj*
+Source/ThirdParty/Generated
