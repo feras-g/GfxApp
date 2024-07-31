@@ -3,14 +3,14 @@
 #include "VulkanRenderDevice.h"
 #include <Engine/Util/Logger.h>
 
-uint32_t VulkanRenderDevice::findMemoryType(uint32_t memory_type_bits, VkMemoryPropertyFlags memory_properties)
+uint32_t VulkanRenderDevice::findMemoryType(uint32_t memoryTypeBits, VkMemoryPropertyFlags memoryProperties)
 {
 	VkPhysicalDeviceMemoryProperties memProperties;
 	vkGetPhysicalDeviceMemoryProperties(physicalDevice, &memProperties);
 
 	for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++)
 	{
-		if ((memory_type_bits & (1 << i) && (memProperties.memoryTypes[i].propertyFlags & memory_properties) == memory_properties))
+		if ((memoryTypeBits & (1 << i) && (memProperties.memoryTypes[i].propertyFlags & memoryProperties) == memoryProperties))
 		{
 			return i;
 		}
@@ -121,37 +121,38 @@ bool VulkanRenderDevice::setInstanceExtensionsAndLayers(std::vector<const char*>
 
 	return true;
 }
-void VulkanRenderDevice::setPhysicalDeviceExtensions(const std::unordered_set<std::string>& supported_device_extensions, std::vector<const char*>& enabled_device_extensions)
+void VulkanRenderDevice::setPhysicalDeviceExtensions(const std::unordered_set<std::string>& supportedDeviceExtensions, std::vector<const char*>& enabledDeviceExtensions)
 {
-	std::vector<const char*> ext_to_enable =
+	std::vector<const char*> requestedDeviceExtensions =
 	{
 		VK_KHR_MAINTENANCE1_EXTENSION_NAME,
 		VK_KHR_SWAPCHAIN_EXTENSION_NAME,
 		VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME,
+		VK_EXT_DEPTH_CLAMP_ZERO_ONE_EXTENSION_NAME,
 	};
 
-	for (const char* ext : ext_to_enable)
+	for (const char* ext : requestedDeviceExtensions)
 	{
-		if (supported_device_extensions.contains(ext))
+		if (supportedDeviceExtensions.contains(ext))
 		{
-			enabled_device_extensions.push_back(ext);
+			enabledDeviceExtensions.push_back(ext);
 		}
 	}
 }
-int VulkanRenderDevice::getQueueFamilyIndex(VkQueueFlagBits queue_family, std::span<VkQueueFamilyProperties> queue_family_properties)
+int VulkanRenderDevice::getQueueFamilyIndex(VkQueueFlagBits queueFamily, std::span<VkQueueFamilyProperties> queueFamilyProperties)
 {
-	for (int queue_index = 0; queue_index < queue_family_properties.size(); queue_index++)
+	for (int queue_index = 0; queue_index < queueFamilyProperties.size(); queue_index++)
 	{
-		VkQueueFlags queue_flags = queue_family_properties[queue_index].queueFlags;
+		VkQueueFlags queue_flags = queueFamilyProperties[queue_index].queueFlags;
 
-		if (!!(queue_family & VK_QUEUE_COMPUTE_BIT))
+		if (!!(queueFamily & VK_QUEUE_COMPUTE_BIT))
 		{
 			if (!!(queue_flags & VK_QUEUE_COMPUTE_BIT) && (queue_flags & VK_QUEUE_GRAPHICS_BIT) == 0)
 			{
 				return queue_index;
 			}
 		}
-		else if (!!(queue_family & VK_QUEUE_TRANSFER_BIT))
+		else if (!!(queueFamily & VK_QUEUE_TRANSFER_BIT))
 		{
 			if (!!(queue_flags & VK_QUEUE_TRANSFER_BIT) && (queue_flags & VK_QUEUE_GRAPHICS_BIT) == 0 && (queue_flags & VK_QUEUE_COMPUTE_BIT) == 0)
 			{
@@ -160,7 +161,7 @@ int VulkanRenderDevice::getQueueFamilyIndex(VkQueueFlagBits queue_family, std::s
 		}
 		else
 		{
-			if (!!(queue_flags & queue_family))
+			if (!!(queue_flags & queueFamily))
 			{
 				return queue_index;
 			}

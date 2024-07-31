@@ -5,21 +5,21 @@
 
 struct ResouceDeletionQueue
 {
-	std::queue<std::function<void()>> deletion_queue;
+	std::queue<std::function<void()>> deletionQueue;
 
-	/* Pushes a deletion function call with its arguments to the queue */
-	void push(std::function<void()> destroy_function_call)
+	/* Pushes a deletion function call to the queue */
+	void push(std::function<void()> destroyFunctionCall)
 	{
-		deletion_queue.push(destroy_function_call);
+		deletionQueue.push(destroyFunctionCall);
 	}
 
 	/* Call destroy functions in submission order (FIFO) */
 	void execute()
 	{
-		while (!deletion_queue.empty())
+		while (!deletionQueue.empty())
 		{
-			deletion_queue.front()();
-			deletion_queue.pop();
+			deletionQueue.front()();
+			deletionQueue.pop();
 		}
 	}
 };

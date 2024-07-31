@@ -12,7 +12,6 @@
 void EngineImGui::init(WindowHandle windowHandle, RenderBackend* graphicsBackend)
 {
     ImGui::CreateContext();
-    ImGuiIO& io = ImGui::GetIO();
 #ifdef _WIN32
     ImGui_ImplWin32_Init(windowHandle);
 #endif // _WIN32
@@ -35,7 +34,7 @@ void EngineImGui::init(WindowHandle windowHandle, RenderBackend* graphicsBackend
     descriptorPoolInfo.poolSizeCount = (uint32_t)poolSizes.size();
     descriptorPoolInfo.pPoolSizes = poolSizes.data();
     vkCreateDescriptorPool(renderDevice.device, &descriptorPoolInfo, nullptr, &descriptorPool);
-
+    graphicsBackend->pushToDeletionQueue([=]() { vkDestroyDescriptorPool(renderDevice.device, descriptorPool, nullptr); });
     ImGui_ImplVulkan_InitInfo imguiVulkanInfo = {};
     imguiVulkanInfo.Instance = renderDevice.instance;
     imguiVulkanInfo.PhysicalDevice = renderDevice.physicalDevice;

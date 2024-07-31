@@ -659,7 +659,7 @@ bool VulkanRenderBackend::createVulkanSwapchain(Swapchain* genericSwapchain, Vul
 					VkSemaphoreCreateInfo semaphoreInfo = {};
 					semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
 					vkCreateSemaphore(m_renderDevice.device, &semaphoreInfo, nullptr, &frame.imageAcquiredSemaphore);
-					m_deletionQueue.push([=]() { vkDestroySemaphore(m_renderDevice.device, frame.imageAcquiredSemaphore, nullptr); });
+					pushToDeletionQueue([=]() { vkDestroySemaphore(m_renderDevice.device, frame.imageAcquiredSemaphore, nullptr); });
 				}
 			}
 		}
@@ -884,7 +884,7 @@ bool VulkanRenderBackend::createVulkanFrames()
 				poolCreateInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
 				VkResult result = vkCreateCommandPool(m_renderDevice.device, &poolCreateInfo, nullptr, &frame.cmdPool[queueIndex]);
 				ENGINE_ASSERT(VK_SUCCESS == result);
-				m_deletionQueue.push([=]() { vkDestroyCommandPool(m_renderDevice.device, frame.cmdPool[queueIndex], nullptr); });
+				pushToDeletionQueue([=]() { vkDestroyCommandPool(m_renderDevice.device, frame.cmdPool[queueIndex], nullptr); });
 
 				// One command buffer per queue family, per frame
 				VkCommandBufferAllocateInfo allocInfo = {};
@@ -903,7 +903,7 @@ bool VulkanRenderBackend::createVulkanFrames()
 				fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
 				VkResult result = vkCreateFence(m_renderDevice.device, &fenceInfo, nullptr, &frame.cmdBufferCompletedExecutionFence[queueIndex]);
 				ENGINE_ASSERT(result == VK_SUCCESS);
-				m_deletionQueue.push([=]() { vkDestroyFence(m_renderDevice.device, frame.cmdBufferCompletedExecutionFence[queueIndex], nullptr); });
+				pushToDeletionQueue([=]() { vkDestroyFence(m_renderDevice.device, frame.cmdBufferCompletedExecutionFence[queueIndex], nullptr); });
 			}
 
 			if (frame.queueSubmitSemaphore == VK_NULL_HANDLE)
@@ -912,7 +912,7 @@ bool VulkanRenderBackend::createVulkanFrames()
 				semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
 				VkResult result = vkCreateSemaphore(m_renderDevice.device, &semaphoreInfo, nullptr, &frame.queueSubmitSemaphore);
 				ENGINE_ASSERT(result == VK_SUCCESS);
-				m_deletionQueue.push([=]() { vkDestroySemaphore(m_renderDevice.device, frame.queueSubmitSemaphore, nullptr); });
+				pushToDeletionQueue([=]() { vkDestroySemaphore(m_renderDevice.device, frame.queueSubmitSemaphore, nullptr); });
 			}
 		}
 	}

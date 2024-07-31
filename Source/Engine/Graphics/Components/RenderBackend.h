@@ -70,6 +70,8 @@ public:
 	std::unique_ptr<CommandBuffer> genericCmdBuffer;
 	std::unique_ptr<Swapchain> genericSwapchain;
 
+	virtual void pushToDeletionQueue(const std::function<void()>& destroyFunctionCall) { m_deletionQueue.push(destroyFunctionCall); };
+
 protected:
 	ResouceDeletionQueue m_deletionQueue;
 	uint32_t m_frameIndex = 0;
