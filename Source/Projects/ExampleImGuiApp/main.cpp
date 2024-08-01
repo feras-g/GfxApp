@@ -1,5 +1,5 @@
-#include <Engine/Core/BaseSampleApp.h>
-#include <Engine/Core/EngineImGui.h>
+#include <Core/BaseSampleApp.h>
+#include <Core/EngineImGui.h>
  
 class ExampleImGuiApp : public BaseSampleApp
 {

@@ -1,0 +1,121 @@
+#include "App.h"
+#include <Core/App.h>
+#include <Core/Util/Timer.h>
+#include <Core/Util/Assert.hpp>
+#include <Core/Util/Logger.h>
+#ifdef _WIN32
+#include <Core/Window/Win32Window.h>
+#endif
+#include <Core/Window/Event.h>
+
+#include <Core/Graphics/Vulkan/VulkanRenderBackend.h>
+#include <Core/EngineImGui.h>
+
+
+void App::onSuspend()
+{
+    renderBackend->waitForIdleGPU();
+    bInSuspend = true;
+}
+
+void App::onResume()
+{
+    bInSuspend = false;
+}
+
+void App::onWindowSizeChanged(uint32_t width, uint32_t height)
+{
+    LOG_INFO("Window Resized (w: {}, h: {})", width, height);
+    renderBackend->genericSwapchain->desc.width  = std::max(1u, width);
+    renderBackend->genericSwapchain->desc.height = std::max(1u, height);
+}
+
+void App::runMainLoop()
+{
+	while(!bQuit)
+    {
+        Event::getInstance().getEvents(bQuit);
+        
+        if (!bInSuspend)
+        {
+            update(1.0f);
+            render();
+        }
+    }
+
+    cleanup();
+}
+
+bool App::init(const char* appTitle)
+{
+    /* initializes basic systems used by the derived applications i.e window, inputs, timer ... */
+    this->m_appTitle = appTitle;
+
+    /* Logger */
+    Logger::init("Engine");
+
+    /* Graphics API */
+    bool success = initGraphicsBackend();
+    ENGINE_ASSERT(success);
+
+    LOG_INFO("Initialized {} Render Backend", renderBackend->debugName);
+
+    /* Window */
+    success = initWindow();
+    ENGINE_ASSERT(success);
+
+    LOG_INFO("Initialized App subsystems");
+
+    return true;
+}
+
+bool App::initGraphicsBackend()
+{
+#ifdef ENGINE_PLATFORM_VULKAN
+    /* Graphics Backend */
+    renderBackend = std::make_unique<VulkanRenderBackend>();
+#endif // ENGINE_PLATFORM_VULKAN
+
+    if (renderBackend->init() == false)
+    {
+        LOG_ERROR("Failed to initialize Render Backend. Quitting.");
+        return false;
+    }
+
+    return true;
+}
+
+bool App::initWindow()
+{
+#ifdef _WIN32
+    window = std::make_unique<Win32Window>();
+#endif // ENGINE_PLATFORM_VULKAN
+
+    WindowInfo windowInfo
+    {
+        .width = 1920,
+        .height = 1080,
+        .title = m_appTitle,
+        .user_data = this
+    };
+
+    bool result = window->init(windowInfo);
+
+    ENGINE_ASSERT(result);
+
+    renderBackend->genericSwapchain = std::make_unique<Swapchain>();
+    renderBackend->genericSwapchain->desc.width = windowInfo.width;
+    renderBackend->genericSwapchain->desc.height = windowInfo.height;
+    renderBackend->genericSwapchain->desc.format = Format::R8G8B8A8_UNORM;
+    renderBackend->genericSwapchain->desc.colorSpace = ColorSpace::SRGB_NON_LINEAR;
+
+    result = renderBackend->createSwapchain(renderBackend->genericSwapchain.get(), window->getHandle());
+    ENGINE_ASSERT(result);
+
+    return result;
+}
+
+void App::cleanup()
+{
+    renderBackend->cleanup();
+}

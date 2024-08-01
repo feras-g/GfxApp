@@ -4,14 +4,10 @@ workspace "Engine"
 
 	architecture "x64"
 
-	subsystems_source_root = "./Source/Engine/"
+	corelib_name = "EngineCore"
+	subsystems_source_root = "./Source/Core/"
 	thirdparty_source_root = "./Source/ThirdParty/"
 	projects_source_root = "./Source/Projects/"
-
-	-- Retrieve folder names for each engine subsystem and project
-	os.chdir(subsystems_source_root)
-	subsystems = os.matchdirs("*")
-	os.chdir(_WORKING_DIR)
 
 	os.chdir(projects_source_root)
 	projects = os.matchdirs("*")
@@ -76,18 +72,14 @@ workspace "Engine"
 	end
 
 	-- Generates a Visual Studio Project for each engine subsystem. Each subsystem is a static library.
-	for i, name in ipairs(subsystems) do
-		local location = subsystems_source_root .. "/%{prj.name}/"
-		local kind = "StaticLib"
-		group("Engine")
-		generate_project(kind, name, location, {})
-	end
+	group("Core")
+	generate_project("StaticLib", corelib_name, subsystems_source_root, {})
 
 	-- Generates a Visual Studio Project for each engine project. Each project is a console app.
 
 	for i, name in ipairs(projects) do
 		local kind = "ConsoleApp"
 		local location = projects_source_root .. "/%{prj.name}/"
-		group("Projects")
-		generate_project(kind, name, location, { subsystems, "imgui" }) -- Projects are linked against the subsystems static libraries
+		group("Samples")
+		generate_project(kind, name, location, { corelib_name, "imgui" }) -- Projects are linked against the subsystems static libraries
 	end

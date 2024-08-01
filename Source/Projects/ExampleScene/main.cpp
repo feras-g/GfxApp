@@ -1,4 +1,4 @@
-#include <Engine/Core/BaseSampleApp.h>
+#include <Core/BaseSampleApp.h>
  
 class ExampleSceneApp : public BaseSampleApp
 {
