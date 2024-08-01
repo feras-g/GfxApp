@@ -72,6 +72,7 @@ workspace "Engine"
 	-- Run premake scripts for thirdparty libs
 	thirdparty_premake_scripts = { "imgui.lua" } -- premake scripts for thirdparty libs located in engine root
 	for i, script in ipairs(thirdparty_premake_scripts) do
+		group("ThirdParty")
 		include(script)
 	end
 
@@ -79,6 +80,7 @@ workspace "Engine"
 	for i, name in ipairs(subsystems) do
 		local location = subsystems_source_root .. "/%{prj.name}/"
 		local kind = "StaticLib"
+		group("Engine")
 		generate_project(kind, name, location, {})
 	end
 
@@ -87,5 +89,6 @@ workspace "Engine"
 	for i, name in ipairs(projects) do
 		local kind = "ConsoleApp"
 		local location = projects_source_root .. "/%{prj.name}/"
+		group("Projects")
 		generate_project(kind, name, location, { subsystems, "imgui" }) -- Projects are linked against the subsystems static libraries
 	end
