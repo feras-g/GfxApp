@@ -41,7 +41,7 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 		case WM_PAINT:
 		{
 			PAINTSTRUCT ps;
-			HDC hdc = BeginPaint(hwnd, &ps);
+			BeginPaint(hwnd, &ps);
 			EndPaint(hwnd, &ps);
 		}
 		break;

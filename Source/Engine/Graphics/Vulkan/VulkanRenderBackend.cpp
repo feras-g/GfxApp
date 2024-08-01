@@ -523,7 +523,7 @@ bool VulkanRenderBackend::createGraphicsPipeline(GraphicsPipeline& graphicsPipel
 
 	pipelineCreateInfo.pDynamicState = &vkGraphicsPipeline->dynamicState;
 
-	VkResult result = vkCreateGraphicsPipelines(m_renderDevice.device, VK_NULL_HANDLE, 1, &pipelineCreateInfo, nullptr, &vkGraphicsPipeline->pipeline);
+	ENGINE_ASSERT(VK_SUCCESS == vkCreateGraphicsPipelines(m_renderDevice.device, VK_NULL_HANDLE, 1, &pipelineCreateInfo, nullptr, &vkGraphicsPipeline->pipeline));
 
 	return true;
 }

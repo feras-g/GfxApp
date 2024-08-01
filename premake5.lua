@@ -41,7 +41,6 @@ workspace "Engine"
 					thirdparty_source_root .. "/imgui/"
 				}
 				files { 
-					subsystems_source_root .. "Common.h",
 					"%{prj.location}/**.h", "%{prj.location}/**.hpp", 
 					"%{prj.location}/**.cpp",
 					"%{prj.location}/*.ini",

@@ -1,4 +1,5 @@
 #include <Engine/Core/EngineImGui.h>
+#include <Engine/Window/Window.h>
 
 #ifdef _WIN32
 #include <ThirdParty/imgui/backends/imgui_impl_win32.h>

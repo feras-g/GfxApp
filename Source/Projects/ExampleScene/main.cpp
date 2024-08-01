@@ -1,5 +1,4 @@
 #include <Engine/Core/BaseSampleApp.h>
-#include <stdio.h>
  
 class ExampleSceneApp : public BaseSampleApp
 {
@@ -17,7 +16,6 @@ void ExampleSceneApp::sampleInit()
 void ExampleSceneApp::update(float dt)
 {
 	BaseSampleApp::update(dt);
-	//printf("Updating ExampleSceneApp\n");
 }
 
 void ExampleSceneApp::render()

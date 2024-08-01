@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Engine/Window/Window.h>
+#include <Engine/Core/PlatformDefinitions.h>
 
 struct CommandBuffer;
 class RenderBackend;
