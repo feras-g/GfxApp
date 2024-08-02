@@ -71,6 +71,7 @@ struct TextureDesc
 		TEXTURE_3D,
 	} imageType = Type::TEXTURE_2D;
 
+	/* Based on https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkImageUsageFlags.html */
 	enum Usage
 	{
 		COLOR_ATTACHMENT,
@@ -175,4 +176,28 @@ struct GraphicsPipelineStateDesc
 struct GraphicsPipeline : GraphicsApiResource
 {
 	GraphicsPipelineStateDesc desc;
+};
+
+struct BufferDesc
+{
+	uint32_t size = 0; /* size in bytes of the buffer to be created */
+
+	/* Based on https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkBufferUsageFlagBits.html */
+	enum class Usage
+	{
+		TRANSFER_SRC = 0x00000001,
+		TRANSFER_DST = 0x00000002,
+		UNIFORM_TEXEL_BUFFER = 0x00000004,
+		STORAGE_TEXEL_BUFFER = 0x00000008,
+		UNIFORM_BUFFER = 0x00000010,
+		STORAGE_BUFFER = 0x00000020,
+		INDEX_BUFFER = 0x00000040,
+		VERTEX_BUFFER = 0x00000080,
+		INDIRECT_BUFFER = 0x00000100,
+	};
+};
+
+struct Buffer : GraphicsApiResource
+{
+	BufferDesc desc;
 };

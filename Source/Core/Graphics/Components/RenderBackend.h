@@ -30,13 +30,6 @@ public:
 	virtual void cleanup() = 0;
 	virtual bool createSwapchain(Swapchain* swapchain, WindowHandle window) = 0;
 
-	/* Creates a texture 
-	 *
-	 * param[in, out] texture The wrapper containing the texture description and API handle
-	 *
-	 * return True if resource was created, False if not
-	 */
-	virtual bool createTexture(Texture& textureDesc) = 0;
 	virtual CommandBuffer beginCommandBuffer(QueueFamily queueFamily) = 0;
 	virtual void submitCommandBuffer(QueueFamily queueFamily) = 0;
 	virtual void acquireNextSwapchainImage() = 0;
@@ -55,6 +48,14 @@ public:
 	/* State commands */
 	virtual void setViewports(uint32_t viewportCount, ViewportDesc viewportDescs[MAX_VIEWPORTS]) = 0;
 	virtual void setScissors(uint32_t scissorCount, Rect scissorDescs[MAX_SCISSORS]) = 0;
+
+	/* Creates a texture
+	*
+	* param[in, out] texture The wrapper containing the texture description and API handle
+	*
+	* return True if resource was created, False if not
+	*/
+	virtual bool createTexture(Texture& textureDesc) = 0;
 
 	/* Creates a graphics pipeline
 	 *

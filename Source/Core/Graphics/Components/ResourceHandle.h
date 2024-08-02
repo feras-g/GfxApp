@@ -2,11 +2,14 @@
 
 #include <stdint.h>
 
-/*	https://floooh.github.io/2018/06/17/handles-vs-pointers.html */
+/*	
+ *	https://giordi91.github.io/post/resourcesystem/
+ *	https://floooh.github.io/2018/06/17/handles-vs-pointers.html 
+ */
 
 static constexpr uint32_t invalidHandle = 0xFFFFFFFF;
 
-struct Handle
+struct ResourceHandle
 {
 	/* 
 	 * The first 16 bits store the array index to lookup an item in a resource manager's array (2^16 = 65536 indices)
@@ -22,5 +25,5 @@ struct Handle
 
 struct TextureHandle
 {
-	Handle handle;
+	ResourceHandle handle;
 };
