@@ -1,5 +1,5 @@
 #include "App.h"
-#include <Core/App.h>
+#include <Core/App/App.h>
 #include <Core/Util/Timer.h>
 #include <Core/Util/Assert.hpp>
 #include <Core/Util/Logger.h>
