@@ -33,7 +33,7 @@ void ExampleImGuiApp::render()
 
 void ExampleImGuiApp::cleanup()
 {
-	renderBackend->waitForIdleGPU();
+	renderBackend->waitIdleGPU();
 	EngineImGui::cleanup();
 	App::cleanup();
 }

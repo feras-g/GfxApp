@@ -2,6 +2,7 @@
 
 #include <Core/PlatformDefinitions.h>
 #include <Core/Graphics/GraphicsResources.hpp>
+#include <Core/Graphics/ResourceManager/TextureManager.h>
 #include <Core/Util/ResourceDeletionQueue.hpp>
 
 /*
@@ -28,7 +29,6 @@ public:
 public:
 	virtual bool init() = 0;
 	virtual void cleanup() = 0;
-	virtual bool createSwapchain(Swapchain* swapchain, WindowHandle window) = 0;
 
 	virtual CommandBuffer beginCommandBuffer(QueueFamily queueFamily) = 0;
 	virtual void submitCommandBuffer(QueueFamily queueFamily) = 0;
@@ -39,19 +39,28 @@ public:
 	virtual void endRenderPass() = 0;
 
 	/* Waits for the GPU to complete work on all its the queues and become idle */
-	virtual void waitForIdleGPU() = 0;
+	virtual void waitIdleGPU() = 0;
 
 	/* Draw commands */
 	virtual void draw(uint32_t vertexCount, uint32_t firstVertex) = 0;
 	virtual void drawIndexed(uint32_t indexCount, uint32_t firstIndex) = 0;
 
-	/* State commands */
+	/* State setting commands */
 	virtual void setViewports(uint32_t viewportCount, ViewportDesc viewportDescs[MAX_VIEWPORTS]) = 0;
 	virtual void setScissors(uint32_t scissorCount, Rect scissorDescs[MAX_SCISSORS]) = 0;
 
+	/* Creates a swapchain
+	 *
+	 * param[in,out] swapchainDesc The swapchain description and object wrapper
+	 * param[in]     window        The handle to the window
+	 *
+	 * return True if resource was created, False if not
+	 */
+	virtual bool createSwapchain(Swapchain& swapchain, WindowHandle window) = 0;
+
 	/* Creates a texture
 	*
-	* param[in, out] texture The wrapper containing the texture description and API handle
+	* param[in, out] texture The texture description and object wrapper
 	*
 	* return True if resource was created, False if not
 	*/
@@ -68,12 +77,12 @@ public:
 
 	virtual ~RenderBackend() = default;
 
-	std::unique_ptr<CommandBuffer> genericCmdBuffer;
-	std::unique_ptr<Swapchain> genericSwapchain;
+	std::unique_ptr<Swapchain> prevSwapchain;
 
 	virtual void pushToDeletionQueue(const std::function<void()>& destroyFunctionCall) { m_deletionQueue.push(destroyFunctionCall); };
 
 protected:
 	ResouceDeletionQueue m_deletionQueue;
 	uint32_t m_frameIndex = 0;
+	TextureManager m_textureManager;
 };

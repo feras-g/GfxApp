@@ -10,6 +10,13 @@ class TextureManager
 public:
 	TextureManager() = default;
 
+	/*
+	 *	param[in] filepath Path to image file
+	 * 
+	 *  return Handle to texture resource
+	 */
+	TextureHandle loadFromFile(const char* filepath);
+
 protected:
 	std::vector<Texture> m_textures;
 

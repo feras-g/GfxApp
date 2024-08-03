@@ -43,12 +43,12 @@ void EngineImGui::init(WindowHandle windowHandle, RenderBackend* graphicsBackend
     imguiVulkanInfo.QueueFamily = QueueFamily::GRAPHICS;
     imguiVulkanInfo.Queue = renderDevice.queue[imguiVulkanInfo.QueueFamily];
     imguiVulkanInfo.DescriptorPool = descriptorPool;               // See requirements in note above
-    imguiVulkanInfo.MinImageCount = renderBackend->genericSwapchain->desc.imageCount;                // >= 2
-    imguiVulkanInfo.ImageCount = renderBackend->genericSwapchain->desc.imageCount;                   // >= MinImageCount
+    imguiVulkanInfo.MinImageCount = renderBackend->prevSwapchain->desc.imageCount;                // >= 2
+    imguiVulkanInfo.ImageCount = renderBackend->prevSwapchain->desc.imageCount;                   // >= MinImageCount
     imguiVulkanInfo.MSAASamples = VK_SAMPLE_COUNT_1_BIT;                  // 0 defaults to VK_SAMPLE_COUNT_1_BIT
     imguiVulkanInfo.UseDynamicRendering = true;
 #ifdef IMGUI_IMPL_VULKAN_HAS_DYNAMIC_RENDERING
-    VkFormat colorAttachementFormat = ConvertFormat(renderBackend->genericSwapchain->desc.format);
+    VkFormat colorAttachementFormat = ConvertFormat(renderBackend->prevSwapchain->desc.format);
     imguiVulkanInfo.PipelineRenderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
     imguiVulkanInfo.PipelineRenderingCreateInfo.viewMask = 0;
     imguiVulkanInfo.PipelineRenderingCreateInfo.colorAttachmentCount = 1;

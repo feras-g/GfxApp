@@ -9,14 +9,14 @@ class VulkanRenderBackend : public RenderBackend
 public:
     virtual bool init() final override;
     virtual void cleanup() final override;
-    virtual bool createSwapchain(Swapchain* desc, WindowHandle window) final override;
+    virtual bool createSwapchain(Swapchain& desc, WindowHandle window) final override;
     virtual bool createTexture(Texture& texture) final override;
     virtual CommandBuffer beginCommandBuffer(QueueFamily queueFamily) final override;
     virtual void submitCommandBuffer(QueueFamily queueFamily) final override;
     virtual void beginRenderPass(std::span<RenderPassAttachment> attachments) final override;
     virtual void beginRenderPassSwapchain() final override;
     virtual void endRenderPass() final override;
-    virtual void waitForIdleGPU() final override;
+    virtual void waitIdleGPU() final override;
 
     /* Draw commands */
     virtual void draw(uint32_t vertexCount, uint32_t firstVertex) final override;
@@ -30,16 +30,8 @@ public:
     constexpr VulkanRenderDevice getRenderDevice() const { return m_renderDevice; }
 	~VulkanRenderBackend() final override;
 protected:
-
-    /* Internal function creating a Vulkan swapchain
-     * 
-     * param[in,out] swapchainDesc The generic swapchain description
-     * param[out]    swapchain     The vulkan swapchain to be created
-     * param[in]     window        The handle to the window
-     * 
-     * return True if resource was created, False if not
-     */
-    bool createVulkanSwapchain(Swapchain* swapchainDesc, VulkanSwapchain* vkSwapchain, WindowHandle window);
+    
+    /* The vulkan swapchain */
     std::unique_ptr<VulkanSwapchain> m_swapchain;
 
     /*

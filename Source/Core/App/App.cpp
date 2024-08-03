@@ -14,7 +14,7 @@
 
 void App::onSuspend()
 {
-    renderBackend->waitForIdleGPU();
+    renderBackend->waitIdleGPU();
     bInSuspend = true;
 }
 
@@ -26,8 +26,8 @@ void App::onResume()
 void App::onWindowSizeChanged(uint32_t width, uint32_t height)
 {
     LOG_INFO("Window Resized (w: {}, h: {})", width, height);
-    renderBackend->genericSwapchain->desc.width  = std::max(1u, width);
-    renderBackend->genericSwapchain->desc.height = std::max(1u, height);
+    renderBackend->prevSwapchain->desc.width  = std::max(1u, width);
+    renderBackend->prevSwapchain->desc.height = std::max(1u, height);
 }
 
 void App::runMainLoop()
@@ -103,13 +103,13 @@ bool App::initWindow()
 
     ENGINE_ASSERT(result);
 
-    renderBackend->genericSwapchain = std::make_unique<Swapchain>();
-    renderBackend->genericSwapchain->desc.width = windowInfo.width;
-    renderBackend->genericSwapchain->desc.height = windowInfo.height;
-    renderBackend->genericSwapchain->desc.format = Format::R8G8B8A8_UNORM;
-    renderBackend->genericSwapchain->desc.colorSpace = ColorSpace::SRGB_NON_LINEAR;
+    renderBackend->prevSwapchain = std::make_unique<Swapchain>();
+    renderBackend->prevSwapchain->desc.width = windowInfo.width;
+    renderBackend->prevSwapchain->desc.height = windowInfo.height;
+    renderBackend->prevSwapchain->desc.format = Format::R8G8B8A8_UNORM;
+    renderBackend->prevSwapchain->desc.colorSpace = ColorSpace::SRGB_NON_LINEAR;
 
-    result = renderBackend->createSwapchain(renderBackend->genericSwapchain.get(), window->getHandle());
+    result = renderBackend->createSwapchain(*renderBackend->prevSwapchain.get(), window->getHandle());
     ENGINE_ASSERT(result);
 
     return result;
