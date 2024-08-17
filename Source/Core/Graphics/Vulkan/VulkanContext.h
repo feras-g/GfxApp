@@ -4,7 +4,12 @@
 
 #include <Core/Graphics/Vulkan/CommonIncludes.h>
 
-struct VulkanRenderDevice
+/*
+* Holds the common objects related to a Vulkan context
+* i.e device, physical device, instance and queue objects
+*/
+
+struct VulkanContext
 {
 	static constexpr uint32_t VK_API_VERSION = VK_MAKE_VERSION(1, 3, 1);
 
@@ -13,6 +18,7 @@ struct VulkanRenderDevice
 	VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
 	VkPhysicalDeviceLimits limits = {};
 	VkPhysicalDeviceProperties physicalDeviceProperties = {};
+	VkPhysicalDeviceMemoryProperties physicalDeviceMemoryProperties = {};
 	VkPhysicalDeviceFeatures2 physicalDeviceFeatures = {};
 
 	/* Queue */
@@ -23,11 +29,12 @@ struct VulkanRenderDevice
 	std::array<VkQueue, QueueFamily::COUNT> queue;
 
 	/* Utils */
-	uint32_t findMemoryType(uint32_t memory_type_bits, VkMemoryPropertyFlags memory_properties);
-	int  getQueueFamilyIndex(VkQueueFlagBits queueFamily, std::span<VkQueueFamilyProperties> queueFamilyProperties);
+	uint32_t findMemoryType(uint32_t memory_type_bits, VkMemoryPropertyFlags memory_properties) const;
+	int  getQueueFamilyIndex(VkQueueFlagBits queueFamily, std::span<VkQueueFamilyProperties> queueFamilyProperties) const;
 	void loadFunctionPointers();
 	bool setInstanceExtensionsAndLayers(std::vector<const char*>& enabledInstanceLayers, std::vector<const char*>& enabledInstanceExtensions);
 	void setPhysicalDeviceExtensions(const std::unordered_set<std::string>& supportedPhysicalDeviceExtensions, std::vector<const char*>& enabledPhysicalDeviceExtensions);
+	VkQueue getQueue(QueueFamily queueFamily) const;
 
 	/* Function pointers */
 	PFN_vkCmdBeginDebugUtilsLabelEXT	 fpCmdBeginDebugUtilsLabelEXT = VK_NULL_HANDLE;
@@ -36,6 +43,11 @@ struct VulkanRenderDevice
 	PFN_vkSetDebugUtilsObjectNameEXT	 fpSetDebugUtilsObjectNameEXT = VK_NULL_HANDLE;
 	PFN_vkCreateDebugUtilsMessengerEXT   fpCreateDebugUtilsMessengerEXT = VK_NULL_HANDLE;
 	PFN_vkDestroyDebugUtilsMessengerEXT  fpDestroyDebugUtilsMessengerEXT = VK_NULL_HANDLE;
+
+	/* Debug layer messenger */
+#ifdef ENGINE_DEBUG_BUILD
+	VkDebugUtilsMessengerEXT debugUtilsMessenger = VK_NULL_HANDLE;
+#endif // ENGINE_DEBUG_BUILD
 };
 
 #endif // ENGINE_PLATFORM_VULKAN

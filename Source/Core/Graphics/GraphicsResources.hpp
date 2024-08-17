@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Core/GeometryTypes.h>
+#include <Core/Graphics/Components/ResourceHandle.h>
 #include <Core/Graphics/GraphicsEnums.hpp>
 #include <Core/Graphics/GraphicsPipelineStates.hpp>
 
@@ -31,7 +32,7 @@
 struct GraphicsApiResource
 {
 	const char* debugName = nullptr;
-	void* gfxApiObject = nullptr;
+	ResourceHandle gfxApiResourceHandle;
 	virtual ~GraphicsApiResource() = default;
 };
 
@@ -44,14 +45,15 @@ struct SwapchainDesc
 	ColorSpace colorSpace = ColorSpace::SRGB_NON_LINEAR;
 };
 
-struct Swapchain : GraphicsApiResource
+struct Swapchain
 {
 	SwapchainDesc desc;
+	void* gfxApiObjectPtr = nullptr;
 };
 
-struct CommandBuffer : GraphicsApiResource
+struct CommandBuffer
 {
-
+	void* gfxApiObjectPtr = nullptr;
 };
 
 struct TextureDesc
@@ -63,6 +65,8 @@ struct TextureDesc
 	uint32_t mipLevels = 1;
 	uint32_t sampleCount = 1;
 	Format   format = Format::NONE;
+	ImageLayout imageLayout = ImageLayout::UNDEFINED;
+	ImageAspect imageAspect = ImageAspect::ASPECT_NONE;
 
 	enum class Type
 	{
@@ -74,10 +78,11 @@ struct TextureDesc
 	/* Based on https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkImageUsageFlags.html */
 	enum Usage
 	{
-		COLOR_ATTACHMENT,
-		DEPTH_STENCIL_ATTACHMENT,
-		SAMPLED, // Supports SAMPLING operation
-		STORAGE, // Supports LOAD, STORE, ATOMIC operations
+		COLOR_ATTACHMENT = 1 << 0,
+		DEPTH_STENCIL_ATTACHMENT = 1 << 1,
+		SAMPLED = 1 << 2, // Supports SAMPLING operation
+		STORAGE = 1 << 3, // Supports LOAD, STORE, ATOMIC operations
+		TRANSFER_DST = 1 << 4, 
 	} imageUsage;
 };
 
@@ -159,9 +164,9 @@ struct GraphicsPipelineStateDesc
 {
 	const Shader* VS = nullptr;
 	const Shader* FS = nullptr;
-	const Shader* CS = nullptr;
 
 	// TODO: Vertex Input state
+	VertexInputStateDesc vertexInputState;
 	PrimitiveTopology primitiveTopology = PrimitiveTopology::TRIANGLE_LIST;	// D3D12 doesn't have Input Assembly State
 	// TODO: Tessellation state
 	RasterizationStateDesc rasterizationState;
@@ -183,8 +188,9 @@ struct BufferDesc
 	uint32_t size = 0; /* size in bytes of the buffer to be created */
 
 	/* Based on https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkBufferUsageFlagBits.html */
-	enum class Usage
+	enum Usage
 	{
+		INVALID = 0,
 		TRANSFER_SRC = 0x00000001,
 		TRANSFER_DST = 0x00000002,
 		UNIFORM_TEXEL_BUFFER = 0x00000004,
@@ -194,7 +200,7 @@ struct BufferDesc
 		INDEX_BUFFER = 0x00000040,
 		VERTEX_BUFFER = 0x00000080,
 		INDIRECT_BUFFER = 0x00000100,
-	};
+	} usage = INVALID;
 };
 
 struct Buffer : GraphicsApiResource

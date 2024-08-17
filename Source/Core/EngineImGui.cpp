@@ -18,8 +18,8 @@ void EngineImGui::init(WindowHandle windowHandle, RenderBackend* graphicsBackend
 #endif // _WIN32
 
 #ifdef ENGINE_PLATFORM_VULKAN
-    const VulkanRenderBackend* renderBackend = static_cast<VulkanRenderBackend*>(graphicsBackend);
-    const VulkanRenderDevice& renderDevice = renderBackend->getRenderDevice();
+    const VulkanRenderBackend* vkBackend = static_cast<VulkanRenderBackend*>(graphicsBackend);
+    const VulkanContext& vkContext = vkBackend->getVulkanContext();
 
     std::array<VkDescriptorPoolSize, 1> poolSizes =
     {
@@ -34,21 +34,21 @@ void EngineImGui::init(WindowHandle windowHandle, RenderBackend* graphicsBackend
     descriptorPoolInfo.maxSets = 1; // Minimum of 1 required for the font texture
     descriptorPoolInfo.poolSizeCount = (uint32_t)poolSizes.size();
     descriptorPoolInfo.pPoolSizes = poolSizes.data();
-    vkCreateDescriptorPool(renderDevice.device, &descriptorPoolInfo, nullptr, &descriptorPool);
-    graphicsBackend->pushToDeletionQueue([=]() { vkDestroyDescriptorPool(renderDevice.device, descriptorPool, nullptr); });
+    vkCreateDescriptorPool(vkContext.device, &descriptorPoolInfo, nullptr, &descriptorPool);
+    graphicsBackend->pushToDeletionQueue([=]() { vkDestroyDescriptorPool(vkContext.device, descriptorPool, nullptr); });
     ImGui_ImplVulkan_InitInfo imguiVulkanInfo = {};
-    imguiVulkanInfo.Instance = renderDevice.instance;
-    imguiVulkanInfo.PhysicalDevice = renderDevice.physicalDevice;
-    imguiVulkanInfo.Device = renderDevice.device;
+    imguiVulkanInfo.Instance = vkContext.instance;
+    imguiVulkanInfo.PhysicalDevice = vkContext.physicalDevice;
+    imguiVulkanInfo.Device = vkContext.device;
     imguiVulkanInfo.QueueFamily = QueueFamily::GRAPHICS;
-    imguiVulkanInfo.Queue = renderDevice.queue[imguiVulkanInfo.QueueFamily];
+    imguiVulkanInfo.Queue = vkContext.queue[imguiVulkanInfo.QueueFamily];
     imguiVulkanInfo.DescriptorPool = descriptorPool;               // See requirements in note above
-    imguiVulkanInfo.MinImageCount = renderBackend->prevSwapchain->desc.imageCount;                // >= 2
-    imguiVulkanInfo.ImageCount = renderBackend->prevSwapchain->desc.imageCount;                   // >= MinImageCount
+    imguiVulkanInfo.MinImageCount = vkBackend->prevSwapchain->desc.imageCount;                // >= 2
+    imguiVulkanInfo.ImageCount = vkBackend->prevSwapchain->desc.imageCount;                   // >= MinImageCount
     imguiVulkanInfo.MSAASamples = VK_SAMPLE_COUNT_1_BIT;                  // 0 defaults to VK_SAMPLE_COUNT_1_BIT
     imguiVulkanInfo.UseDynamicRendering = true;
 #ifdef IMGUI_IMPL_VULKAN_HAS_DYNAMIC_RENDERING
-    VkFormat colorAttachementFormat = ConvertFormat(renderBackend->prevSwapchain->desc.format);
+    VkFormat colorAttachementFormat = ConvertFormat(vkBackend->prevSwapchain->desc.format);
     imguiVulkanInfo.PipelineRenderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
     imguiVulkanInfo.PipelineRenderingCreateInfo.viewMask = 0;
     imguiVulkanInfo.PipelineRenderingCreateInfo.colorAttachmentCount = 1;
@@ -81,7 +81,7 @@ void EngineImGui::render(const CommandBuffer& cmdBuffer)
 {
     ImGui::Render();
 #ifdef ENGINE_PLATFORM_VULKAN
-    VkCommandBuffer* vkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.gfxApiObject);
+    VkCommandBuffer* vkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.gfxApiObjectPtr);
     ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), *vkCmdBuffer);
 #endif // ENGINE_PLATFORM_VULKAN
 }

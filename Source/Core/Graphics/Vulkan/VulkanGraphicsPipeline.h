@@ -8,6 +8,7 @@ struct VulkanGraphicsPipeline
 {
     VkPipeline pipeline;
     VkPipelineLayout layout;
+    uint32_t magicNumber : 16;
     
     std::vector<VkPipelineShaderStageCreateInfo> stages;
     VkPipelineVertexInputStateCreateInfo vertexInputState;

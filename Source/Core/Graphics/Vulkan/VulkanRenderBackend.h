@@ -10,12 +10,14 @@ public:
     virtual bool init() final override;
     virtual void cleanup() final override;
     virtual bool createSwapchain(Swapchain& desc, WindowHandle window) final override;
-    virtual bool createTexture(Texture& texture) final override;
-    virtual CommandBuffer beginCommandBuffer(QueueFamily queueFamily) final override;
-    virtual void submitCommandBuffer(QueueFamily queueFamily) final override;
+    virtual bool createTexture(Texture& texture, const void* initialData, size_t initialDataSize) final override;
+    virtual bool createBuffer(Buffer& buffer, const void* initialData, size_t initialDataSize) final override;
+    virtual void beginFrameCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily) final override;
+    virtual void submitFrameCommandBuffer(QueueFamily queueFamily) final override;
     virtual void beginRenderPass(std::span<RenderPassAttachment> attachments) final override;
     virtual void beginRenderPassSwapchain() final override;
     virtual void endRenderPass() final override;
+    virtual void addImageMemoryBarrier(CommandBuffer& cmdBuffer, Texture& texture, ImageLayout newImageLayout);
     virtual void waitIdleGPU() final override;
 
     /* Draw commands */
@@ -27,7 +29,8 @@ public:
     virtual void setViewports(uint32_t viewportCount, ViewportDesc viewportDescs[MAX_VIEWPORTS]) final override;
     virtual void setScissors(uint32_t scissorCount, Rect scissorDescs[MAX_SCISSORS]) final override;
 
-    constexpr VulkanRenderDevice getRenderDevice() const { return m_renderDevice; }
+    static VulkanContext getVulkanContext();
+
 	~VulkanRenderBackend() final override;
 protected:
     
@@ -41,13 +44,9 @@ protected:
     virtual void presentSwapchainImage() final override;
     bool m_isRenderingToSwapchain = false;
 
-	/*
-    * Holds the common objects related to a Vulkan context
-    * i.e device, physical device, instance and queue objects
-    */
-    VulkanRenderDevice m_renderDevice;
-    bool createVulkanRenderDevice();
-
+    static inline bool createVulkanContext();
+    static inline VulkanContext m_vulkanContext;
+    static inline bool isVulkanContextCreated = false;
 	/*
      *	A Frame describes the set of rendering resources that the GPU and CPU can work on.
      */
@@ -65,6 +64,13 @@ protected:
         VkSemaphore queueSubmitSemaphore = VK_NULL_HANDLE;
 	};
 
+    void createSingleUseCmdBuffers();
+    void beginSingleUseCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily);
+    void submitSingleUseCommandBuffer(CommandBuffer cmdBuffer, QueueFamily queueFamily);
+
+    std::array<VkCommandPool, QueueFamily::COUNT> singleUseCmdBufferPool = { VK_NULL_HANDLE };
+    std::array<VkCommandBuffer, QueueFamily::COUNT> singleUseCmdBuffer = { VK_NULL_HANDLE };
+
 	/* 
      * Internal function creating the Vulkan resources needed by a frame
      */
@@ -72,14 +78,11 @@ protected:
 	std::array<Frame, RenderBackend::NUM_FRAMES_IN_FLIGHT> m_frames;
     constexpr Frame& getCurrentFrame() { return m_frames[m_frameIndex]; };
 
-    /* Debug layer messenger */
-#ifdef ENGINE_DEBUG_BUILD
-    VkDebugUtilsMessengerEXT m_debugUtilsMessenger = VK_NULL_HANDLE;
-#endif // ENGINE_DEBUG_BUILD
-
     /* Holds the handles of all created vulkan graphics resources */
-    std::vector<std::unique_ptr<VulkanTexture>> m_textures;
-    std::vector<std::unique_ptr<VulkanGraphicsPipeline>> graphicsPipelines;
+    ResourceManager<VulkanTexture> m_textureManager;
+    ResourceManager<VulkanGraphicsPipeline> m_graphicsPipelineManager;
+    ResourceManager<VulkanBuffer> m_bufferManager;
+    ResourceManager<VulkanShader> m_shaderManager;
 };
 
 /* Helper functions converting generic graphics enum values to Vulkan
@@ -91,6 +94,18 @@ static constexpr VkFormat ConvertFormat(Format format)
     {
     case Format::R8G8B8A8_UNORM:
         return VK_FORMAT_R8G8B8A8_UNORM;
+    case Format::D16_UNORM:
+        return VK_FORMAT_D16_UNORM;
+    case Format::D16_UNORM_S8_UINT:
+        return VK_FORMAT_D16_UNORM_S8_UINT;
+    case Format::D24_UNORM_S8_UINT:
+        return VK_FORMAT_D24_UNORM_S8_UINT;
+    case Format::D32_SFLOAT_S8_UINT:
+        return VK_FORMAT_D32_SFLOAT_S8_UINT;
+    case Format::S8_UINT:
+        return VK_FORMAT_S8_UINT;
+    case Format::R8_UINT:
+        return VK_FORMAT_R8_UINT;
     }
 
     return VK_FORMAT_UNDEFINED;
@@ -156,10 +171,22 @@ static constexpr VkImageLayout ConvertImageLayout(ImageLayout imageLayout)
 {
     switch (imageLayout)
     {
-    case ImageLayout::COLOR_ATTACHMENT:
+    case UNDEFINED:
+        return VK_IMAGE_LAYOUT_UNDEFINED;
+    case GENERAL:
+        return VK_IMAGE_LAYOUT_GENERAL;
+    case COLOR_ATTACHMENT:
         return VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-    case ImageLayout::DEPTH_STENCIL_ATTACHMENT:
+    case DEPTH_STENCIL_ATTACHMENT:
         return VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+    case DEPTH_STENCIL_READ_ONLY:
+        return VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+    case SHADER_READ_ONLY:
+        return VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    case TRANSFER_SRC:
+        return VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+    case TRANSFER_DST:
+        return VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
     }
 
     return VK_IMAGE_LAYOUT_UNDEFINED;
@@ -442,4 +469,214 @@ static constexpr VkPipelineColorBlendAttachmentState ConvertColorBlendAttachment
     };
 }
 
+/*
+    Find a memory in `memoryTypeBitsRequirement` that includes all of `requiredProperties`
+
+    param[in] pMemoryProperties         Array of memory types supported by the physical device
+    param[in] memoryTypeBitsRequirement Bitmask returned by vkGet*MemoryRequirements where each set bit corresponds to a supported memory type for the resource
+    param[in] requiredProperties        Memory type for which we want to find the index
+
+    returns the index corresponding to the requested memory type, or -1 if none could be found
+
+    https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkPhysicalDeviceMemoryProperties.html
+*/
+static int32_t findMemoryTypeIndex(const VkPhysicalDeviceMemoryProperties* pMemoryProperties, uint32_t memoryTypeBitsRequirement, VkMemoryPropertyFlags requiredProperties)
+{
+    const uint32_t memoryCount = pMemoryProperties->memoryTypeCount;
+    for (uint32_t memoryIndex = 0; memoryIndex < memoryCount; ++memoryIndex) 
+    {
+        const uint32_t memoryTypeBits = (1 << memoryIndex);
+        const bool isRequiredMemoryType = memoryTypeBitsRequirement & memoryTypeBits;
+
+        const VkMemoryPropertyFlags properties =
+            pMemoryProperties->memoryTypes[memoryIndex].propertyFlags;
+        const bool hasRequiredProperties =
+            (properties & requiredProperties) == requiredProperties;
+
+        if (isRequiredMemoryType && hasRequiredProperties)
+            return static_cast<int32_t>(memoryIndex);
+    }
+
+    // Failed to find memory type
+    return -1;
+}
+
+static constexpr VkImageAspectFlags ConvertImageAspect(ImageAspect imageAspect)
+{
+    VkImageAspectFlags vkImageAspect = 0;
+
+    if ((imageAspect & ASPECT_COLOR) == ASPECT_COLOR)
+    {
+        vkImageAspect |= VK_IMAGE_ASPECT_COLOR_BIT;
+
+    }
+    if ((imageAspect & ASPECT_DEPTH) == ASPECT_DEPTH)
+    {
+        vkImageAspect |= VK_IMAGE_ASPECT_DEPTH_BIT;
+
+    }
+    if ((imageAspect & ASPECT_STENCIL) == ASPECT_STENCIL)
+    {
+        vkImageAspect |= VK_IMAGE_ASPECT_STENCIL_BIT;
+
+    }
+
+    return vkImageAspect;
+}
+
+static constexpr VkAccessFlags GetAccessTypeFromLayout(VkImageLayout imageLayout)
+{
+    switch (imageLayout)
+    {
+    case VK_IMAGE_LAYOUT_UNDEFINED:
+        return VK_ACCESS_NONE;
+    case VK_IMAGE_LAYOUT_GENERAL:
+        return VK_ACCESS_NONE;
+    case VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL:
+        return VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    case VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL:
+        return VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+    case VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL:
+        return VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
+    case VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:
+        return VK_ACCESS_SHADER_READ_BIT;
+    case VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL:
+        return VK_ACCESS_TRANSFER_READ_BIT;
+    case VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL:
+        return VK_ACCESS_TRANSFER_WRITE_BIT;
+    case VK_IMAGE_LAYOUT_PREINITIALIZED:
+        return VK_ACCESS_NONE;
+    case VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL:
+        return VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+    case VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_STENCIL_READ_ONLY_OPTIMAL:
+        return VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+    case VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL:
+        return VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+    case VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL:
+        return VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
+    case VK_IMAGE_LAYOUT_STENCIL_ATTACHMENT_OPTIMAL:
+        return VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+    case VK_IMAGE_LAYOUT_STENCIL_READ_ONLY_OPTIMAL:
+        return VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
+    case VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL:
+        return VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_INPUT_ATTACHMENT_READ_BIT;
+    case VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL:
+        return VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_INPUT_ATTACHMENT_READ_BIT;
+    case VK_IMAGE_LAYOUT_PRESENT_SRC_KHR:
+        return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_VIDEO_DECODE_DST_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_VIDEO_DECODE_SRC_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_VIDEO_DECODE_DPB_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_SHARED_PRESENT_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_FRAGMENT_DENSITY_MAP_OPTIMAL_EXT:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_FRAGMENT_SHADING_RATE_ATTACHMENT_OPTIMAL_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_VIDEO_ENCODE_DST_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_VIDEO_ENCODE_SRC_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_VIDEO_ENCODE_DPB_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_ATTACHMENT_FEEDBACK_LOOP_OPTIMAL_EXT:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_STENCIL_READ_ONLY_OPTIMAL_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_SHADING_RATE_OPTIMAL_NV:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_STENCIL_ATTACHMENT_OPTIMAL_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_STENCIL_READ_ONLY_OPTIMAL_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL_KHR:
+        //    return VK_ACCESS_NONE;
+        //case VK_IMAGE_LAYOUT_MAX_ENUM:
+        //    return VK_ACCESS_NONE;
+        //default:
+    }
+
+    return VK_ACCESS_NONE;
+}
+
+static constexpr VkPipelineStageFlags GetPipelineStageFromLayout(VkImageLayout imageLayout)
+{
+    //VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT = 0x00000001,
+    //VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT = 0x00000002,
+    //VK_PIPELINE_STAGE_VERTEX_INPUT_BIT = 0x00000004,
+    //VK_PIPELINE_STAGE_VERTEX_SHADER_BIT = 0x00000008,
+    //VK_PIPELINE_STAGE_TESSELLATION_CONTROL_SHADER_BIT = 0x00000010,
+    //VK_PIPELINE_STAGE_TESSELLATION_EVALUATION_SHADER_BIT = 0x00000020,
+    //VK_PIPELINE_STAGE_GEOMETRY_SHADER_BIT = 0x00000040,
+    //VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT = 0x00000080,
+    //VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT = 0x00000100,
+    //VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT = 0x00000200,
+    //VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT = 0x00000400,
+    //VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT = 0x00000800,
+    //VK_PIPELINE_STAGE_TRANSFER_BIT = 0x00001000,
+    //VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT = 0x00002000,
+    //VK_PIPELINE_STAGE_HOST_BIT = 0x00004000,
+    //VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT = 0x00008000,
+    //VK_PIPELINE_STAGE_ALL_COMMANDS_BIT = 0x00010000,
+    //VK_PIPELINE_STAGE_NONE = 0,
+    //VK_PIPELINE_STAGE_TRANSFORM_FEEDBACK_BIT_EXT = 0x01000000,
+    //VK_PIPELINE_STAGE_CONDITIONAL_RENDERING_BIT_EXT = 0x00040000,
+    //VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR = 0x02000000,
+    //VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR = 0x00200000,
+    //VK_PIPELINE_STAGE_FRAGMENT_DENSITY_PROCESS_BIT_EXT = 0x00800000,
+    //VK_PIPELINE_STAGE_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR = 0x00400000,
+    //VK_PIPELINE_STAGE_COMMAND_PREPROCESS_BIT_NV = 0x00020000,
+    //VK_PIPELINE_STAGE_TASK_SHADER_BIT_EXT = 0x00080000,
+    //VK_PIPELINE_STAGE_MESH_SHADER_BIT_EXT = 0x00100000,
+    //VK_PIPELINE_STAGE_SHADING_RATE_IMAGE_BIT_NV = VK_PIPELINE_STAGE_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR,
+    //VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_NV = VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR,
+    //VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_NV = VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR,
+    //VK_PIPELINE_STAGE_TASK_SHADER_BIT_NV = VK_PIPELINE_STAGE_TASK_SHADER_BIT_EXT,
+    //VK_PIPELINE_STAGE_MESH_SHADER_BIT_NV = VK_PIPELINE_STAGE_MESH_SHADER_BIT_EXT,
+    //VK_PIPELINE_STAGE_NONE_KHR = VK_PIPELINE_STAGE_NONE,
+    //VK_PIPELINE_STAGE_FLAG_BITS_MAX_ENUM = 0x7FFFFFFF
+
+    if (imageLayout == VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL)
+    {
+        return VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+    }
+
+    if (imageLayout == VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL ||
+        imageLayout == VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL  ||
+        imageLayout == VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL ||
+        imageLayout == VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL ||
+        imageLayout == VK_IMAGE_LAYOUT_STENCIL_ATTACHMENT_OPTIMAL ||
+        imageLayout == VK_IMAGE_LAYOUT_STENCIL_READ_ONLY_OPTIMAL)
+    {
+        return VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+    }
+
+    if (imageLayout == VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL ||
+        imageLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
+    {
+        return VK_PIPELINE_STAGE_TRANSFER_BIT;
+    }
+
+    if (imageLayout == VK_IMAGE_LAYOUT_UNDEFINED)
+    {
+        return VK_PIPELINE_STAGE_NONE;
+    }
+
+    ENGINE_ASSERT(false);
+
+    return VK_PIPELINE_STAGE_NONE;
+}
 #endif // ENGINE_PLATFORM_VULKAN

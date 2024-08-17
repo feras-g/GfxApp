@@ -1,9 +1,9 @@
 #ifdef ENGINE_PLATFORM_VULKAN
 
-#include "VulkanRenderDevice.h"
+#include "VulkanContext.h"
 #include <Core/Util/Logger.h>
 
-uint32_t VulkanRenderDevice::findMemoryType(uint32_t memoryTypeBits, VkMemoryPropertyFlags memoryProperties)
+uint32_t VulkanContext::findMemoryType(uint32_t memoryTypeBits, VkMemoryPropertyFlags memoryProperties) const
 {
 	VkPhysicalDeviceMemoryProperties memProperties;
 	vkGetPhysicalDeviceMemoryProperties(physicalDevice, &memProperties);
@@ -19,7 +19,7 @@ uint32_t VulkanRenderDevice::findMemoryType(uint32_t memoryTypeBits, VkMemoryPro
 	return 0;
 }
 
-void VulkanRenderDevice::loadFunctionPointers()
+void VulkanContext::loadFunctionPointers()
 {
 #ifdef ENGINE_DEBUG_BUILD
 	fpCmdBeginDebugUtilsLabelEXT = PFN_vkCmdBeginDebugUtilsLabelEXT(vkGetDeviceProcAddr(device, "vkCmdBeginDebugUtilsLabelEXT"));
@@ -31,7 +31,7 @@ void VulkanRenderDevice::loadFunctionPointers()
 	fpDestroyDebugUtilsMessengerEXT = PFN_vkDestroyDebugUtilsMessengerEXT(vkGetInstanceProcAddr(instance, "vkDestroyDebugUtilsMessengerEXT"));
 #endif // ENGINE_DEBUG_BUILD
 }
-bool VulkanRenderDevice::setInstanceExtensionsAndLayers(std::vector<const char*>& enabledInstanceLayers, std::vector<const char*>& enabledInstanceExtensions)
+bool VulkanContext::setInstanceExtensionsAndLayers(std::vector<const char*>& enabledInstanceLayers, std::vector<const char*>& enabledInstanceExtensions)
 {
 	// Instance extensions
 	const std::vector<const char*> requestedInstanceLayers
@@ -121,7 +121,7 @@ bool VulkanRenderDevice::setInstanceExtensionsAndLayers(std::vector<const char*>
 
 	return true;
 }
-void VulkanRenderDevice::setPhysicalDeviceExtensions(const std::unordered_set<std::string>& supportedDeviceExtensions, std::vector<const char*>& enabledDeviceExtensions)
+void VulkanContext::setPhysicalDeviceExtensions(const std::unordered_set<std::string>& supportedDeviceExtensions, std::vector<const char*>& enabledDeviceExtensions)
 {
 	std::vector<const char*> requestedDeviceExtensions =
 	{
@@ -139,29 +139,35 @@ void VulkanRenderDevice::setPhysicalDeviceExtensions(const std::unordered_set<st
 		}
 	}
 }
-int VulkanRenderDevice::getQueueFamilyIndex(VkQueueFlagBits queueFamily, std::span<VkQueueFamilyProperties> queueFamilyProperties)
+VkQueue VulkanContext::getQueue(QueueFamily queueFamily) const
+{
+	ENGINE_ASSERT(queueFamily < QueueFamily::COUNT);
+	return queue[queueFamilyIndices[queueFamily]];
+}
+
+int VulkanContext::getQueueFamilyIndex(VkQueueFlagBits queueFamily, std::span<VkQueueFamilyProperties> queueFamilyProperties) const
 {
 	for (int queue_index = 0; queue_index < queueFamilyProperties.size(); queue_index++)
 	{
 		VkQueueFlags queue_flags = queueFamilyProperties[queue_index].queueFlags;
 
-		if (!!(queueFamily & VK_QUEUE_COMPUTE_BIT))
+		if ((queueFamily & VK_QUEUE_COMPUTE_BIT) == VK_QUEUE_COMPUTE_BIT)
 		{
-			if (!!(queue_flags & VK_QUEUE_COMPUTE_BIT) && (queue_flags & VK_QUEUE_GRAPHICS_BIT) == 0)
+			if (((queue_flags & VK_QUEUE_COMPUTE_BIT) == VK_QUEUE_COMPUTE_BIT) && ((queue_flags & VK_QUEUE_GRAPHICS_BIT) == 0))
 			{
 				return queue_index;
 			}
 		}
-		else if (!!(queueFamily & VK_QUEUE_TRANSFER_BIT))
+		else if ((queueFamily & VK_QUEUE_TRANSFER_BIT) == VK_QUEUE_TRANSFER_BIT)
 		{
-			if (!!(queue_flags & VK_QUEUE_TRANSFER_BIT) && (queue_flags & VK_QUEUE_GRAPHICS_BIT) == 0 && (queue_flags & VK_QUEUE_COMPUTE_BIT) == 0)
+			if (((queue_flags & VK_QUEUE_TRANSFER_BIT) == VK_QUEUE_TRANSFER_BIT) && (queue_flags & VK_QUEUE_GRAPHICS_BIT) == 0 && (queue_flags & VK_QUEUE_COMPUTE_BIT) == 0)
 			{
 				return queue_index;
 			}
 		}
 		else
 		{
-			if (!!(queue_flags & queueFamily))
+			if ((queue_flags & queueFamily) == queueFamily)
 			{
 				return queue_index;
 			}

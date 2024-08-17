@@ -14,6 +14,7 @@ enum class Format : uint32_t
 	D24_UNORM_S8_UINT = 4,
 	D32_SFLOAT_S8_UINT = 5,
 	S8_UINT = 6,
+	R8_UINT = 7,
 };
 
 static constexpr std::array<Format, 16> formatsSupportingDepth
@@ -32,7 +33,7 @@ static constexpr std::array<Format, 16> formatsSupportingStencil
 	Format::D32_SFLOAT_S8_UINT
 };
 
-static constexpr bool FormatSupportsDepth(Format format)
+static constexpr bool formatSupportsDepth(Format format)
 {
 	for (const Format& depthFormat : formatsSupportingDepth)
 	{
@@ -42,7 +43,7 @@ static constexpr bool FormatSupportsDepth(Format format)
 	return false;
 }
 
-static constexpr bool FormatSupportsStencil(Format format)
+static constexpr bool formatSupportsStencil(Format format)
 {
 	for (const Format& stencilFormat : formatsSupportingStencil)
 	{
@@ -70,9 +71,22 @@ enum QueueFamily : uint8_t
 enum ImageLayout : uint8_t
 {
 	/* Based on : https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkImageLayout.html */
-	SHADER_READ_ONLY = 1 << 0, // read-only access in a shader as a sampled image, combined image/sampler, or input attachment
-	COLOR_ATTACHMENT = 1 << 1,
-	DEPTH_STENCIL_ATTACHMENT = 1 << 2,
+	UNDEFINED = 0,
+	GENERAL = 1,
+	COLOR_ATTACHMENT = 2,
+	DEPTH_STENCIL_ATTACHMENT = 3,
+	DEPTH_STENCIL_READ_ONLY = 4,
+	SHADER_READ_ONLY = 5,
+	TRANSFER_SRC = 6,
+	TRANSFER_DST = 7,
+};
+
+enum ImageAspect : uint8_t
+{
+	ASPECT_NONE = 0,
+	ASPECT_COLOR = 1 << 0,
+	ASPECT_DEPTH = 1 << 1,
+	ASPECT_STENCIL = 1 << 2
 };
 
 enum class ShaderStage : uint8_t

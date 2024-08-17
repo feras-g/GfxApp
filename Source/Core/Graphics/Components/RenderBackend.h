@@ -2,8 +2,9 @@
 
 #include <Core/PlatformDefinitions.h>
 #include <Core/Graphics/GraphicsResources.hpp>
-#include <Core/Graphics/ResourceManager/TextureManager.h>
+#include <Core/Graphics/ResourceManager/ResourceManager.hpp>
 #include <Core/Util/ResourceDeletionQueue.hpp>
+#include <Core/Util/Singleton.hpp>
 
 /*
  * RenderBackend is a Graphics API agnostic interface responsible 
@@ -30,13 +31,14 @@ public:
 	virtual bool init() = 0;
 	virtual void cleanup() = 0;
 
-	virtual CommandBuffer beginCommandBuffer(QueueFamily queueFamily) = 0;
-	virtual void submitCommandBuffer(QueueFamily queueFamily) = 0;
+	virtual void beginFrameCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily) = 0;
+	virtual void submitFrameCommandBuffer(QueueFamily queueFamily) = 0;
 	virtual void acquireNextSwapchainImage() = 0;
 	virtual void presentSwapchainImage() = 0;
 	virtual void beginRenderPass(std::span<RenderPassAttachment> attachments) = 0;
 	virtual void beginRenderPassSwapchain() = 0;
 	virtual void endRenderPass() = 0;
+	virtual void addImageMemoryBarrier(CommandBuffer& cmdBuffer, Texture& texture, ImageLayout newImageLayout) = 0;
 
 	/* Waits for the GPU to complete work on all its the queues and become idle */
 	virtual void waitIdleGPU() = 0;
@@ -60,11 +62,14 @@ public:
 
 	/* Creates a texture
 	*
-	* param[in, out] texture The texture description and object wrapper
+	* param[in, out] texture		 The texture description and object wrapper
+	* param[in]		 initialData	 The texture's initial data
+	* param[in]		 initialDataSize The initial data size in bytes
 	*
 	* return True if resource was created, False if not
 	*/
-	virtual bool createTexture(Texture& textureDesc) = 0;
+	virtual bool createTexture(Texture& texture, const void* initialData, size_t initialDataSize) = 0;
+	virtual bool createBuffer(Buffer& buffer, const void* initialData, size_t initialDataSize) = 0;
 
 	/* Creates a graphics pipeline
 	 *
@@ -84,5 +89,4 @@ public:
 protected:
 	ResouceDeletionQueue m_deletionQueue;
 	uint32_t m_frameIndex = 0;
-	TextureManager m_textureManager;
 };

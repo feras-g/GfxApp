@@ -19,11 +19,8 @@ struct ResourceHandle
 	 * to pointed item's, if both match, the pointer is valid, otherwise the pointed item
 	 * might have been reused (magic number don't match) or destroyed (handle has invalid value) or .
 	 */
-	uint32_t handle = invalidHandle;
-	bool isValid() { return handle != invalidHandle; }
-};
+	uint32_t index : 16 = 0xFFFF;
+	uint32_t magicNumber : 16 = 0xFFFF;
 
-struct TextureHandle
-{
-	ResourceHandle handle;
+	bool isValid() { return static_cast<uint32_t>(index | magicNumber) != invalidHandle; }
 };

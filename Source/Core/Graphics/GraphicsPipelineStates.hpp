@@ -333,6 +333,37 @@ struct MultisampleStateDesc
 
 // ===========================================================================================================
 
+enum class VertexInputRate
+{
+	PER_VERTEX = 0,
+	PER_INSTANCE = 1
+};
+
+struct VertexInputBindingDesc
+{
+	uint32_t index;
+	uint32_t stride;
+	VertexInputRate inputRate;
+};
+
+struct VertexInputAttributeDesc
+{
+	uint32_t bindingIndex;
+	uint32_t location;
+	uint32_t offset;
+	Format format;
+};
+
+struct VertexInputStateDesc
+{
+	VertexInputBindingDesc* vertexBindings;
+	uint32_t numBindings;
+	VertexInputAttributeDesc* vertexAttributes;
+	uint32_t numAttributes;
+};
+
+// ===========================================================================================================
+
 static constexpr int MAX_VIEWPORTS = 8;
 static constexpr int MAX_SCISSORS = 8;
 

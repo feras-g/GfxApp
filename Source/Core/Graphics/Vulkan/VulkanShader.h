@@ -11,6 +11,7 @@ struct VulkanShader
 	VkPushConstantRange pushConstantRange;
 	VkShaderModule module;
 	VkPipelineShaderStageCreateInfo stageInfo;
+	uint32_t magicNumber : 16;
 };
 
 #endif // ENGINE_PLATFORM_VULKAN
