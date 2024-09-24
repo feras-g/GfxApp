@@ -4,13 +4,11 @@
 
 #include <Core/Graphics/Vulkan/CommonIncludes.h>
 
-struct VulkanBuffer
+struct VulkanBuffer : IGraphicsApiResourceWrapper
 {
 	VkBuffer buffer = VK_NULL_HANDLE;
 	VkDeviceMemory memory = VK_NULL_HANDLE;
-	uint32_t magicNumber : 16;
-
-	void destroy();
+	void destroy() final override;
 };
 
 #endif // ENGINE_PLATFORM_VULKAN

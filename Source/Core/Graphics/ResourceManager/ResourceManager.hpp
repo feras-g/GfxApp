@@ -11,10 +11,13 @@ class ResourceManager
 public:
 	ResourceManager() = default;
 
-	ResourceHandle add(T resource);
-	T const & getRefToConstResource(const ResourceHandle& resourceHandle) const;
-	T& getRefToResource(const ResourceHandle& resourceHandle);
+	ResourceHandle add(T& resource);
+	T const * getPtrToConstResource(const ResourceHandle& resourceHandle) const;
+	T* getPtrToResource(const ResourceHandle& resourceHandle);
 
+	bool exists(const ResourceHandle& resourceHandle) const;
+
+	void destroy(const ResourceHandle& resourceHandle);
 	void destroyAll();
 
 protected:
@@ -26,7 +29,7 @@ protected:
 };
 
 template<typename T>
-inline ResourceHandle ResourceManager<T>::add(T resource)
+inline ResourceHandle ResourceManager<T>::add(T& resource)
 {
 	static uint16_t magicNumber = 0;
 
@@ -41,21 +44,54 @@ inline ResourceHandle ResourceManager<T>::add(T resource)
 }
 
 template<typename T>
-inline T const & ResourceManager<T>::getRefToConstResource(const ResourceHandle& resourceHandle) const
+inline T const * ResourceManager<T>::getPtrToConstResource(const ResourceHandle& resourceHandle) const
 {
-	uint32_t index = resourceHandle.index;
-	ENGINE_ASSERT(index < m_resources.size());
-	ENGINE_ASSERT(m_resources[index].magicNumber == resourceHandle.magicNumber);
-	return m_resources[index];
+	if (resourceHandle.index < m_resources.size())
+	{
+		if (m_resources[resourceHandle.index].magicNumber == resourceHandle.magicNumber)
+		{
+			return &m_resources[resourceHandle.index];
+		}
+	}
+
+	return nullptr;
 }
 
 template<typename T>
-inline T& ResourceManager<T>::getRefToResource(const ResourceHandle& resourceHandle)
+inline T* ResourceManager<T>::getPtrToResource(const ResourceHandle& resourceHandle)
 {
-	uint32_t index = resourceHandle.index;
-	ENGINE_ASSERT(index < m_resources.size());
-	ENGINE_ASSERT(m_resources[index].magicNumber == resourceHandle.magicNumber);
-	return m_resources[index];
+	if (resourceHandle.index < m_resources.size())
+	{
+		if (m_resources[resourceHandle.index].magicNumber == resourceHandle.magicNumber)
+		{
+			return &m_resources[resourceHandle.index];
+		}
+	}
+
+	return nullptr;
+}
+
+template<typename T>
+inline bool ResourceManager<T>::exists(const ResourceHandle& resourceHandle) const
+{
+	if (not resourceHandle.isValid())
+	{
+		return false;
+	}
+
+	ENGINE_ASSERT(resourceHandle.index >= 0 && resourceHandle.index < m_resources.size());
+
+	return resourceHandle.magicNumber == m_resources[resourceHandle.index].magicNumber;
+}
+
+template<typename T>
+inline void ResourceManager<T>::destroy(const ResourceHandle& resourceHandle)
+{
+	if (exists(resourceHandle))
+	{
+		m_resources[resourceHandle.index].destroy();
+		m_resources.erase(m_resources.begin() + resourceHandle.index);
+	}
 }
 
 template<typename T>
@@ -66,4 +102,5 @@ inline void ResourceManager<T>::destroyAll()
 		resource.destroy();
 		resource.magicNumber = 0xFFFF;
 	}
+	m_resources.clear();
 }

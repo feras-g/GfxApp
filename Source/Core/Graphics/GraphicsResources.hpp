@@ -32,7 +32,7 @@
 struct GraphicsApiResource
 {
 	const char* debugName = nullptr;
-	ResourceHandle gfxApiResourceHandle;
+	ResourceHandle gfxApiResourceHandle; // To be set only by render backends
 	virtual ~GraphicsApiResource() = default;
 };
 
@@ -56,6 +56,18 @@ struct CommandBuffer
 	void* gfxApiObjectPtr = nullptr;
 };
 
+/* Based on https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkImageUsageFlags.html */
+enum ImageUsage
+{
+	USAGE_NONE = 0,
+	USAGE_TRANSFER_SRC = 0x00000001,
+	USAGE_TRANSFER_DST = 0x00000002,
+	USAGE_SAMPLED = 0x00000004,
+	USAGE_STORAGE = 0x00000008,
+	USAGE_COLOR_ATTACHMENT = 0x00000010,
+	USAGE_DEPTH_STENCIL_ATTACHMENT = 0x00000020,
+};
+
 struct TextureDesc
 {
 	uint32_t width = 1;
@@ -75,20 +87,50 @@ struct TextureDesc
 		TEXTURE_3D,
 	} imageType = Type::TEXTURE_2D;
 
-	/* Based on https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkImageUsageFlags.html */
-	enum Usage
-	{
-		COLOR_ATTACHMENT = 1 << 0,
-		DEPTH_STENCIL_ATTACHMENT = 1 << 1,
-		SAMPLED = 1 << 2, // Supports SAMPLING operation
-		STORAGE = 1 << 3, // Supports LOAD, STORE, ATOMIC operations
-		TRANSFER_DST = 1 << 4, 
-	} imageUsage;
+	ImageUsage imageUsage = USAGE_NONE;
 };
+
+
 
 struct Texture : GraphicsApiResource
 {
 	TextureDesc desc;
+};
+
+enum class TexelFilter
+{
+	NEAREST = 0,
+	LINEAR = 1,
+};
+
+// https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_sampler_desc
+// https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkSamplerMipmapMode.html
+enum class SamplerAddressMode
+{
+	REPEAT = 0,	// Aka Wrap in D3D12
+	MIRRORED_REPEAT = 1,
+	CLAMP_TO_EDGE = 2,
+	CLAMP_TO_BORDER = 3,
+};
+
+struct SamplerDesc
+{
+	/* https://learn.microsoft.com/en-us/windows/uwp/graphics-concepts/texture-filtering */
+	TexelFilter minFilter;
+	TexelFilter magFilter;
+	TexelFilter mipFilter;
+
+	/* Specifies the method to use for resolving a U, V, or W texture coordinate that is outside the 0 to 1 range */
+	SamplerAddressMode addressModeU;
+	SamplerAddressMode addressModeV;
+	SamplerAddressMode addressModeW;
+
+	bool enableAnisotropy = true;
+};
+
+struct Sampler : GraphicsApiResource
+{
+	SamplerDesc desc;
 };
 
 struct RenderPassAttachment
@@ -147,12 +189,67 @@ struct RenderPassDepthStencilAttachment : RenderPassAttachment
 struct RenderPassDesc
 {
 	std::vector<Format> colorFormats;
-	Format* depthStencilFormat;
+	Format depthStencilFormat = Format::NONE;
+};
+
+enum class DescriptorType : uint8_t
+{
+	NONE = 0,
+	SAMPLER = 1,
+	COMBINED_IMAGE_SAMPLER = 2,
+	SAMPLED_IMAGE = 3,
+	STORAGE_IMAGE = 4,
+	UNIFORM_TEXEL_BUFFER = 5,
+	STORAGE_TEXEL_BUFFER = 6,
+	UNIFORM_BUFFER = 7,
+	STORAGE_BUFFER = 8,
+	UNIFORM_BUFFER_DYNAMIC = 9,
+	STORAGE_BUFFER_DYNAMIC = 10,
+	INPUT_ATTACHMENT = 11,
+	COUNT
+};
+
+struct ImageDescriptorData
+{
+	ResourceHandle imageHandle;
+	ImageLayout imageLayout = ImageLayout::UNDEFINED;
+};
+
+struct BufferDescriptorData
+{
+	ResourceHandle bufferHandle;
+	uint32_t offset = 0;
+	uint32_t range = 0;
+};
+
+/*
+ * https://registry.khronos.org/VulkanSC/specs/1.0-extensions/man/html/VkDescriptorSetLayoutBinding.html
+ * An entry in a descriptor set layout corresponding to zero or more descriptors of a descriptor type in a set.
+ */
+struct DescriptorBinding
+{
+	const char* debugName;
+	uint32_t bindingNumber = 0; // Number associated to this descriptor binding inside the descriptor set layout
+	uint32_t descriptorCount = 0; // Number of descriptors contained in this binding (accessed as an array if count is greater than 1)
+	DescriptorType descriptorType = DescriptorType::NONE;
+	ShaderStageFlag shaderStages; // Shader stages that can access this binding
+	std::vector<BufferDescriptorData> bufferDescriptorData; // Actual descriptor data associated to this binding
+	std::vector<ImageDescriptorData> imageDescriptorData; // Actual descriptor data associated to this binding
+};
+
+static constexpr const char* defaultShaderEntryPointName = "main";
+
+// Descriptor of the descriptor set contents
+struct DescriptorSetLayout
+{
+	std::vector<DescriptorBinding> bindings;
 };
 
 struct ShaderDesc
 {
 	ShaderStage stage;
+	const char* shaderFilename;
+	std::vector<DescriptorSetLayout> descriptorSetLayouts; 
 };
 
 struct Shader : GraphicsApiResource
@@ -160,32 +257,37 @@ struct Shader : GraphicsApiResource
 	ShaderDesc desc;
 };
 
-struct GraphicsPipelineStateDesc
+struct GraphicsPipelineDesc
 {
-	const Shader* VS = nullptr;
-	const Shader* FS = nullptr;
+	ResourceHandle VS;
+	ResourceHandle FS;
 
-	// TODO: Vertex Input state
 	VertexInputStateDesc vertexInputState;
 	PrimitiveTopology primitiveTopology = PrimitiveTopology::TRIANGLE_LIST;	// D3D12 doesn't have Input Assembly State
-	// TODO: Tessellation state
 	RasterizationStateDesc rasterizationState;
-	// TODO: Multisample state
 	MultisampleStateDesc multisampleState;
 	DepthStencilStateDesc depthStencilState;
-	// TODO: Color blend state
 	ColorBlendStateDesc colorBlendState;
-	// TODO: Dynamic state
 };
 
 struct GraphicsPipeline : GraphicsApiResource
 {
-	GraphicsPipelineStateDesc desc;
+	GraphicsPipelineDesc desc;
+};
+
+struct ComputePipelineDesc
+{
+	ResourceHandle CS;
+};
+
+struct ComputePipeline : GraphicsApiResource
+{
+	ComputePipelineDesc desc;
 };
 
 struct BufferDesc
 {
-	uint32_t size = 0; /* size in bytes of the buffer to be created */
+	uint32_t size = 0; /* Size in bytes of the buffer to be created */
 
 	/* Based on https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkBufferUsageFlagBits.html */
 	enum Usage
@@ -200,7 +302,7 @@ struct BufferDesc
 		INDEX_BUFFER = 0x00000040,
 		VERTEX_BUFFER = 0x00000080,
 		INDIRECT_BUFFER = 0x00000100,
-	} usage = INVALID;
+	} usageFlags = INVALID;
 };
 
 struct Buffer : GraphicsApiResource

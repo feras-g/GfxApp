@@ -4,11 +4,12 @@
 
 #include <Core/Graphics/Vulkan/CommonIncludes.h>
 
-struct VulkanGraphicsPipeline
+struct VulkanGraphicsPipeline : IGraphicsApiResourceWrapper
 {
     VkPipeline pipeline;
     VkPipelineLayout layout;
-    uint32_t magicNumber : 16;
+    
+    void destroy() final override;
     
     std::vector<VkPipelineShaderStageCreateInfo> stages;
     VkPipelineVertexInputStateCreateInfo vertexInputState;
@@ -20,8 +21,14 @@ struct VulkanGraphicsPipeline
     VkPipelineDepthStencilStateCreateInfo depthStencilState;
     VkPipelineColorBlendStateCreateInfo colorBlendState;
     VkPipelineDynamicStateCreateInfo dynamicState;
-    static constexpr std::array<VkDynamicState, 2> enabledDynamicStates = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
+    static constexpr const std::array<VkDynamicState, 2> enabledDynamicStates = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
+};
 
+struct VulkanComputePipeline : IGraphicsApiResourceWrapper
+{
+    VkPipeline pipeline;
+    VkPipelineLayout layout;
+    void destroy() final override;
 };
 
 #endif // ENGINE_PLATFORM_VULKAN

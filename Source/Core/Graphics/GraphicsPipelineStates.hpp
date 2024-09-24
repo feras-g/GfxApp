@@ -1,6 +1,10 @@
 #pragma once
 
-/* This file contains cross-API (D3D12 - Vulkan) pipeline state descriptions */
+/* 
+	This file contains cross-API pipeline state descriptions with comparisons between D3D12 and Vulkan structs where possible 
+*/
+
+#include <vector>
 
 // ========================================================================================================
 
@@ -293,7 +297,7 @@ struct ColorBlendStateDesc
 {
 	bool enableLogicOp = false;
 	LogicOp logicOp = LogicOp::NO_OP;
-	ColorBlendAttachmentDesc attachments[MAX_COLOR_ATTACHMENTS_RENDER_PASS] = {};
+	std::array<ColorBlendAttachmentDesc, MAX_COLOR_ATTACHMENTS_RENDER_PASS> attachments = {};
 };
 
 // ========================================================================================================
@@ -348,18 +352,16 @@ struct VertexInputBindingDesc
 
 struct VertexInputAttributeDesc
 {
-	uint32_t bindingIndex;
-	uint32_t location;
-	uint32_t offset;
-	Format format;
+	uint32_t bindingIndex = 0;
+	uint32_t location = 0;
+	uint32_t offset = 0;
+	Format format = Format::NONE;
 };
 
 struct VertexInputStateDesc
 {
-	VertexInputBindingDesc* vertexBindings;
-	uint32_t numBindings;
-	VertexInputAttributeDesc* vertexAttributes;
-	uint32_t numAttributes;
+	std::vector<VertexInputBindingDesc> vertexBindings;
+	std::vector<VertexInputAttributeDesc> vertexAttributes;
 };
 
 // ===========================================================================================================

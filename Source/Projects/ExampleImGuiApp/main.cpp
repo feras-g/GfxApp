@@ -25,11 +25,11 @@ void ExampleImGuiApp::update(float dt)
 void ExampleImGuiApp::render()
 {
 	CommandBuffer cmdBuffer;
-	renderBackend->beginFrameCommandBuffer(cmdBuffer, QueueFamily::GRAPHICS);
+	renderBackend->beginFrameCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
 	renderBackend->beginRenderPassSwapchain();
 	EngineImGui::render(cmdBuffer);
 	renderBackend->endRenderPass();
-	renderBackend->submitFrameCommandBuffer(QueueFamily::GRAPHICS);
+	renderBackend->submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
 
 void ExampleImGuiApp::cleanup()

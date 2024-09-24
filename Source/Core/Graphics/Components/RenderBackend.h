@@ -39,6 +39,17 @@ public:
 	virtual void beginRenderPassSwapchain() = 0;
 	virtual void endRenderPass() = 0;
 	virtual void addImageMemoryBarrier(CommandBuffer& cmdBuffer, Texture& texture, ImageLayout newImageLayout) = 0;
+	virtual void bindPipeline(const CommandBuffer& cmdBuffer, const GraphicsPipeline& graphicsPipeline) = 0;
+	virtual void bindPipeline(const CommandBuffer& cmdBuffer, const ComputePipeline& computePipeline) = 0;
+	virtual bool recompileShader(Shader& shader) = 0;
+	Format getSwapchainFormat() { if (prevSwapchain) { return prevSwapchain->desc.format; } else { return Format::NONE; } }
+	constexpr uint32_t getSwapchainWidth() { if (prevSwapchain) { return prevSwapchain->desc.width; } return 0; }
+	constexpr uint32_t getSwapchainHeight() { if (prevSwapchain) { return prevSwapchain->desc.height; } return 0; }
+	virtual void bindVertexBuffer(const CommandBuffer& cmdBuffer, const Buffer& vertexBuffer) = 0;
+
+	/* Return the API specific object handles corresponding to the generic object */
+	virtual void const * getApiTextureHandle(const Texture& texture) = 0;
+	virtual void const * getApiSamplerHandle(const Sampler& sampler) = 0;
 
 	/* Waits for the GPU to complete work on all its the queues and become idle */
 	virtual void waitIdleGPU() = 0;
@@ -46,10 +57,11 @@ public:
 	/* Draw commands */
 	virtual void draw(uint32_t vertexCount, uint32_t firstVertex) = 0;
 	virtual void drawIndexed(uint32_t indexCount, uint32_t firstIndex) = 0;
+	virtual void dispatch(const CommandBuffer& cmdBuffer, uint32_t numWorkgroupsX, uint32_t numWorkgroupsY, uint32_t numWorkgroupsZ) = 0;
 
-	/* State setting commands */
-	virtual void setViewports(uint32_t viewportCount, ViewportDesc viewportDescs[MAX_VIEWPORTS]) = 0;
-	virtual void setScissors(uint32_t scissorCount, Rect scissorDescs[MAX_SCISSORS]) = 0;
+	/* Pipeline state setting commands */
+	virtual void setViewports(uint32_t viewportCount, const ViewportDesc viewportDescs[MAX_VIEWPORTS]) = 0;
+	virtual void setScissors(uint32_t scissorCount, const Rect scissorDescs[MAX_SCISSORS]) = 0;
 
 	/* Creates a swapchain
 	 *
@@ -60,25 +72,67 @@ public:
 	 */
 	virtual bool createSwapchain(Swapchain& swapchain, WindowHandle window) = 0;
 
-	/* Creates a texture
+	/* Creates an API texture stored inside the provided Texture object wrapper
 	*
-	* param[in, out] texture		 The texture description and object wrapper
+	* param[in, out] texture		 The texture description and API object wrapper
 	* param[in]		 initialData	 The texture's initial data
 	* param[in]		 initialDataSize The initial data size in bytes
 	*
+	*/
+	virtual void createTexture(Texture& texture, const void* initialData, size_t initialDataSize) = 0;
+
+	/* Creates an API buffer stored inside the provided Buffer object wrapper
+	*
+	* param[in, out] buffer			 The buffer description and API object wrapper
+	* param[in]		 initialData	 The buffer's initial data
+	* param[in]		 initialDataSize The initial data size in bytes
+	*
+	*/
+	virtual void createBuffer(Buffer& buffer, const void* initialData, size_t initialDataSize) = 0;
+
+	/* Copy a buffer to another
+	*
+	* param[in] src The copy source
+	* param[in] dst The copy destination
+	* param[in] srcOffset The offset in bytes in source buffer for the copy 
+	* param[in] dstOffset The offset in bytes in destination buffer for the copy
+	* param[in] copySize  The copy size in bytes
+	*
+	*/
+	virtual void copyBuffer(const Buffer& src, const Buffer& dst, uint32_t srcOffset, uint32_t dstOffset, uint32_t copySize) = 0;
+
+	/* Creates an API shader inside the provided Shader object
+	*
+	* param[in, out] shader			 The shader description and API object wrapper
+	*
 	* return True if resource was created, False if not
 	*/
-	virtual bool createTexture(Texture& texture, const void* initialData, size_t initialDataSize) = 0;
-	virtual bool createBuffer(Buffer& buffer, const void* initialData, size_t initialDataSize) = 0;
+	virtual bool createShader(Shader& shader) = 0;
 
 	/* Creates a graphics pipeline
 	 *
-	 * param[in, out] graphicsPipeline The wrapper containing the graphicsPipeline description and API handle
-	 * param[in, out] renderPass	   The wrapper containing the render pass description
+	 * param[in, out] graphicsPipeline The graphics pipeline description and API handle
+	 * param[in, out] renderPass	   The render pass description
 	 *
-	 * return True if resource was created, False if not
 	 */
-	virtual bool createGraphicsPipeline(GraphicsPipeline& graphicsPipeline, const RenderPassDesc& renderPass) = 0;
+	virtual void createGraphicsPipeline(GraphicsPipeline& graphicsPipeline, const RenderPassDesc& renderPass) = 0;
+
+	/* Creates a texture sampler
+	 *
+	 * param[in, out] sampler The sampler description and API handle
+	 *
+	 */
+	virtual void createSampler(Sampler& sampler) = 0;
+
+	/* Creates a compute pipeline
+	 *
+	 * param[in, out] computePipeline The compute pipeline description and API handle
+	 *
+	 */
+	virtual void createComputePipeline(ComputePipeline& computePipeline) = 0;
+
+	virtual void beginSingleUseCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily) = 0;
+	virtual void submitSingleUseCommandBuffer(CommandBuffer cmdBuffer, QueueFamily queueFamily) = 0;
 
 	virtual ~RenderBackend() = default;
 

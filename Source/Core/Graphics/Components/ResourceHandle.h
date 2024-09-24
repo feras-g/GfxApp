@@ -1,13 +1,14 @@
 #pragma once
 
 #include <stdint.h>
-
+#include <iomanip>
+#include <Core/Util/Logger.h>
 /*	
  *	https://giordi91.github.io/post/resourcesystem/
  *	https://floooh.github.io/2018/06/17/handles-vs-pointers.html 
  */
 
-static constexpr uint32_t invalidHandle = 0xFFFFFFFF;
+static constexpr uint32_t kInvalidHandle = 0xFFFFFFFF;
 
 struct ResourceHandle
 {
@@ -19,8 +20,27 @@ struct ResourceHandle
 	 * to pointed item's, if both match, the pointer is valid, otherwise the pointed item
 	 * might have been reused (magic number don't match) or destroyed (handle has invalid value) or .
 	 */
-	uint32_t index : 16 = 0xFFFF;
-	uint32_t magicNumber : 16 = 0xFFFF;
+	uint16_t index = 0xFFFF;
+	uint16_t magicNumber = 0xFFFF;
 
-	bool isValid() { return static_cast<uint32_t>(index | magicNumber) != invalidHandle; }
+	uint32_t getHandle() const { return (uint32_t)(index << 16) | (uint32_t)(magicNumber); }
+	bool isValid() const { return  getHandle() != kInvalidHandle; }
+	static constexpr ResourceHandle invalidHandle() 
+	{ 
+		constexpr ResourceHandle invalid{ .index = 0xFFFF, .magicNumber = 0xFFFF }; 
+		return invalid;
+	}
 };
+
+template<>
+struct std::hash<ResourceHandle>
+{
+	std::size_t operator()(const ResourceHandle& s) const noexcept
+	{
+		return s.getHandle();
+	}
+};
+
+constexpr bool operator==(const ResourceHandle& lhs, const ResourceHandle& rhs) { return lhs.index == rhs.index && lhs.magicNumber == rhs.magicNumber; }
+constexpr bool operator!=(const ResourceHandle& lhs, const ResourceHandle& rhs) { return lhs.index != rhs.index && lhs.magicNumber != rhs.magicNumber; }
+

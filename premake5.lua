@@ -34,7 +34,10 @@ workspace "Engine"
 					-- Vulkan
 					os.getenv("VULKAN_SDK") .. "/Include",
 					-- ImGui
-					thirdparty_source_root .. "/imgui/"
+					thirdparty_source_root .. "/imgui/",
+					-- Dxcompiler
+					thirdparty_source_root .. "/dxc_2024_07_31/inc",
+					thirdparty_source_root .. "/stb"
 				}
 				files { 
 					"%{prj.location}/**.h", "%{prj.location}/**.hpp", 
@@ -49,6 +52,7 @@ workspace "Engine"
 					optimize "On"
 
 				filter "configurations:Debug"
+					debugdir "./"
 					defines("ENGINE_DEBUG_BUILD")
 					symbols "On"
 					buildoptions {"/Od /EHsc /W4 /D_DEBUG /MDd" }
@@ -71,9 +75,10 @@ workspace "Engine"
 		include(script)
 	end
 
-	-- Generates a Visual Studio Project for each engine subsystem. Each subsystem is a static library.
+	-- Generates a Visual Studio Project for the engine's main library.
 	group("Core")
-	generate_project("StaticLib", corelib_name, subsystems_source_root, {})
+	dxcompiler_lib_path = thirdparty_source_root .. "dxc_2024_07_31/lib/x64/dxcompiler.lib"
+	generate_project("StaticLib", corelib_name, subsystems_source_root, { dxcompiler_lib_path })
 
 	-- Generates a Visual Studio Project for each engine project. Each project is a console app.
 

@@ -15,7 +15,42 @@ enum class Format : uint32_t
 	D32_SFLOAT_S8_UINT = 5,
 	S8_UINT = 6,
 	R8_UINT = 7,
+	R16G16_SFLOAT = 8,
+	R32G32_SFLOAT = 9,
+	R16G16B16_SFLOAT = 10,
+	R32G32B32_SFLOAT = 11,
 };
+
+static constexpr uint32_t GetFormatSizeInBytes(Format format)
+{
+	switch (format)
+	{
+	case Format::R8G8B8A8_UNORM:
+		return 4;
+	case Format::D16_UNORM:
+		return 2;
+	case Format::D16_UNORM_S8_UINT:
+		return 3;
+	case Format::D24_UNORM_S8_UINT:
+		return 4;
+	case Format::D32_SFLOAT_S8_UINT:
+		return 8;
+	case Format::S8_UINT:
+		return 1;
+	case Format::R8_UINT:
+		return 1;
+	case Format::R16G16_SFLOAT:
+		return 4;
+	case Format::R32G32_SFLOAT:
+		return 8;
+	case Format::R16G16B16_SFLOAT:
+		return 6;
+	case Format::R32G32B32_SFLOAT:
+		return 12;
+	}
+
+	return 0;
+}
 
 static constexpr std::array<Format, 16> formatsSupportingDepth
 {
@@ -62,10 +97,10 @@ enum class ColorSpace : uint8_t
 
 enum QueueFamily : uint8_t
 { 
-	GRAPHICS = 0,
-	COMPUTE  = 1,
-	TRANSFER = 2,
-	COUNT,
+	QF_GRAPHICS = 0,
+	QF_TRANSFER = 1,
+	QF_COMPUTE  = 2,
+	QF_COUNT,
 };
 
 enum ImageLayout : uint8_t
@@ -91,9 +126,20 @@ enum ImageAspect : uint8_t
 
 enum class ShaderStage : uint8_t
 {
-	VERTEX = 0,
-	FRAGMENT = 1,
-	COMPUTE = 2,
+	SHADER_STAGE_NONE = 0,
+	SHADER_STAGE_VERTEX = 1,
+	SHADER_STAGE_FRAGMENT = 2,
+	SHADER_STAGE_COMPUTE = 3,
+	SHADER_STAGE_ALL = 4
+};
+
+enum ShaderStageFlag : uint32_t
+{
+	SHADER_STAGE_NONE = 0,
+	SHADER_STAGE_VERTEX = 1 << 0,
+	SHADER_STAGE_FRAGMENT = 1 << 1,
+	SHADER_STAGE_COMPUTE = 1 << 2,
+	SHADER_STAGE_ALL = 1 << 3
 };
 
 enum class PrimitiveTopology : uint8_t

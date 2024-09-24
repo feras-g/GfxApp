@@ -1,5 +1,6 @@
 #include <Core/EngineImGui.h>
 #include <Core/Window/Window.h>
+#include <Core/Graphics/GraphicsResources.hpp>
 
 #ifdef _WIN32
 #include <ThirdParty/imgui/backends/imgui_impl_win32.h>
@@ -10,15 +11,19 @@
 #include <ThirdParty/imgui/backends/imgui_impl_vulkan.h>
 #endif // ENGINE_PLATFORM_VULKAN
 
-void EngineImGui::init(WindowHandle windowHandle, RenderBackend* graphicsBackend)
+constexpr uint32_t MAX_TEXTURE_COUNT = 64;
+
+void EngineImGui::init(WindowHandle windowHandle, RenderBackend* pGraphicsBackend)
 {
+    ENGINE_ASSERT(pGraphicsBackend);
+    m_pGraphicsBackend = pGraphicsBackend;
     ImGui::CreateContext();
 #ifdef _WIN32
     ImGui_ImplWin32_Init(windowHandle);
 #endif // _WIN32
 
 #ifdef ENGINE_PLATFORM_VULKAN
-    const VulkanRenderBackend* vkBackend = static_cast<VulkanRenderBackend*>(graphicsBackend);
+    const VulkanRenderBackend* vkBackend = static_cast<VulkanRenderBackend*>(pGraphicsBackend);
     const VulkanContext& vkContext = vkBackend->getVulkanContext();
 
     std::array<VkDescriptorPoolSize, 1> poolSizes =
@@ -31,16 +36,16 @@ void EngineImGui::init(WindowHandle windowHandle, RenderBackend* graphicsBackend
     VkDescriptorPoolCreateInfo descriptorPoolInfo = {};
     descriptorPoolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     descriptorPoolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
-    descriptorPoolInfo.maxSets = 1; // Minimum of 1 required for the font texture
+    descriptorPoolInfo.maxSets = MAX_TEXTURE_COUNT; // Minimum of 1 required for the font texture
     descriptorPoolInfo.poolSizeCount = (uint32_t)poolSizes.size();
     descriptorPoolInfo.pPoolSizes = poolSizes.data();
     vkCreateDescriptorPool(vkContext.device, &descriptorPoolInfo, nullptr, &descriptorPool);
-    graphicsBackend->pushToDeletionQueue([=]() { vkDestroyDescriptorPool(vkContext.device, descriptorPool, nullptr); });
+    pGraphicsBackend->pushToDeletionQueue([=]() { vkDestroyDescriptorPool(vkContext.device, descriptorPool, nullptr); });
     ImGui_ImplVulkan_InitInfo imguiVulkanInfo = {};
     imguiVulkanInfo.Instance = vkContext.instance;
     imguiVulkanInfo.PhysicalDevice = vkContext.physicalDevice;
     imguiVulkanInfo.Device = vkContext.device;
-    imguiVulkanInfo.QueueFamily = QueueFamily::GRAPHICS;
+    imguiVulkanInfo.QueueFamily = (uint32_t)QueueFamily::QF_GRAPHICS;
     imguiVulkanInfo.Queue = vkContext.queue[imguiVulkanInfo.QueueFamily];
     imguiVulkanInfo.DescriptorPool = descriptorPool;               // See requirements in note above
     imguiVulkanInfo.MinImageCount = vkBackend->prevSwapchain->desc.imageCount;                // >= 2
@@ -73,7 +78,7 @@ void EngineImGui::update(float dt)
 #endif // _WIN32
 
     ImGui::NewFrame();
-
+    
     ImGui::ShowDemoWindow();
 }
 
@@ -81,8 +86,8 @@ void EngineImGui::render(const CommandBuffer& cmdBuffer)
 {
     ImGui::Render();
 #ifdef ENGINE_PLATFORM_VULKAN
-    VkCommandBuffer* vkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.gfxApiObjectPtr);
-    ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), *vkCmdBuffer);
+    VkCommandBuffer vkCmdBuffer = *static_cast<VkCommandBuffer*>(cmdBuffer.gfxApiObjectPtr);
+    ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), vkCmdBuffer);
 #endif // ENGINE_PLATFORM_VULKAN
 }
 
@@ -96,4 +101,45 @@ void EngineImGui::cleanup()
     ImGui_ImplWin32_Shutdown();
 #endif // _WIN32
     ImGui::DestroyContext();
+}
+
+void EngineImGui::beginWindow(const char* name)
+{
+    ImGui::Begin(name);
+}
+
+void EngineImGui::endWindow()
+{
+    ImGui::End();
+}
+
+int EngineImGui::listBox(const char* name, const char* items[], size_t itemCount)
+{
+    static int currentSelectedItem = 0;
+    ImGui::ListBox(name, &currentSelectedItem, items, itemCount, 4);
+    return currentSelectedItem;
+}
+
+void EngineImGui::image(const Texture& texture, const char* name)
+{
+    if (not m_Textures.contains(texture.gfxApiResourceHandle))
+    {
+#ifdef ENGINE_PLATFORM_VULKAN
+        const VulkanTexture* pVulkanTexture = static_cast<VulkanTexture const *>(m_pGraphicsBackend->getApiTextureHandle(texture));
+        const VulkanRenderBackend* vkBackend = static_cast<VulkanRenderBackend*>(m_pGraphicsBackend);
+        m_Textures.insert({ texture.gfxApiResourceHandle, ImGui_ImplVulkan_AddTexture(vkBackend->tempSampler, pVulkanTexture->imageView, pVulkanTexture->imageLayout) });
+#endif
+    }
+    ImGui::Image(m_Textures[texture.gfxApiResourceHandle], { std::max(512.0f, static_cast<float>(texture.desc.width)),  std::max(512.0f, static_cast<float>(texture.desc.height)) });
+    ImGui::SameLine();
+}
+
+bool EngineImGui::button(const char* name)
+{
+    return ImGui::Button(name);
+}
+
+void EngineImGui::text(const char* text, float r, float g, float b, float a)
+{
+    ImGui::TextColored({ r, g, b, a }, text);
 }

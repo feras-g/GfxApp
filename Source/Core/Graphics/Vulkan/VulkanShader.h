@@ -4,14 +4,14 @@
 
 #include <Core/Graphics/Vulkan/CommonIncludes.h>
 
-struct VulkanShader
+struct VulkanShader : IGraphicsApiResourceWrapper
 {
-	VkDescriptorSet descriptorSet;
-	VkDescriptorSetLayout descriptorSetLayout;
-	VkPushConstantRange pushConstantRange;
-	VkShaderModule module;
-	VkPipelineShaderStageCreateInfo stageInfo;
-	uint32_t magicNumber : 16;
+	std::vector<VkDescriptorSet> descriptorSets = { };
+	std::vector<VkDescriptorSetLayout> descriptorSetLayouts = {};
+	std::vector<VkPushConstantRange> pushConstantRanges = {};
+	VkPipelineShaderStageCreateInfo stageInfo = { .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO };
+	VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
+	void destroy() final override;
 };
 
 #endif // ENGINE_PLATFORM_VULKAN

@@ -10,6 +10,7 @@ struct WindowInfo
 {
 	uint32_t width = 1280;
 	uint32_t height = 720;
+	float aspectRatio = 1.0f;
 	const char* title = "Engine Window";
 	App* user_data = nullptr;
 };
@@ -35,7 +36,12 @@ public:
 
 	float getAspectRatio() const
 	{
-		return (float)info.width / info.height;
+		return info.aspectRatio;
+	}
+
+	void setAspectRatio(float aspectRatio)
+	{
+		info.aspectRatio = aspectRatio;
 	}
 
 	WindowInfo info;

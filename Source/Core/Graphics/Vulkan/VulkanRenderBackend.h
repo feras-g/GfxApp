@@ -9,9 +9,7 @@ class VulkanRenderBackend : public RenderBackend
 public:
     virtual bool init() final override;
     virtual void cleanup() final override;
-    virtual bool createSwapchain(Swapchain& desc, WindowHandle window) final override;
-    virtual bool createTexture(Texture& texture, const void* initialData, size_t initialDataSize) final override;
-    virtual bool createBuffer(Buffer& buffer, const void* initialData, size_t initialDataSize) final override;
+
     virtual void beginFrameCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily) final override;
     virtual void submitFrameCommandBuffer(QueueFamily queueFamily) final override;
     virtual void beginRenderPass(std::span<RenderPassAttachment> attachments) final override;
@@ -19,17 +17,41 @@ public:
     virtual void endRenderPass() final override;
     virtual void addImageMemoryBarrier(CommandBuffer& cmdBuffer, Texture& texture, ImageLayout newImageLayout);
     virtual void waitIdleGPU() final override;
+    virtual void bindPipeline(const CommandBuffer& cmdBuffer, const GraphicsPipeline& graphicsPipeline) final override;
+    virtual void bindPipeline(const CommandBuffer& cmdBuffer, const ComputePipeline& computePipeline) final override;
+    virtual bool recompileShader(Shader& shader) final override;
+    virtual void bindVertexBuffer(const CommandBuffer& cmdBuffer, const Buffer& vertexBuffer);
+
+    virtual void copyBuffer(const Buffer& src, const Buffer& dst, uint32_t srcOffset, uint32_t dstOffset, uint32_t copySize)  final override;
+    virtual bool createSwapchain(Swapchain& desc, WindowHandle window) final override;
+    virtual void createTexture(Texture& texture, const void* initialData, size_t initialDataSize) final override;
+    virtual void createBuffer(Buffer& buffer, const void* initialData, size_t initialDataSize) final override;
+    virtual bool createShader(Shader& shader) final override;
+    virtual void createGraphicsPipeline(GraphicsPipeline& graphicsPipeline, const RenderPassDesc& renderPass) final override;
+    virtual void createComputePipeline(ComputePipeline& computePipeline) final override;
+
+    virtual void createSampler(Sampler& sampler) final override;
+
+    virtual void const * getApiTextureHandle(const Texture& texture) final override;
+    virtual void const * getApiSamplerHandle(const Sampler& sampler) final override;
 
     /* Draw commands */
     virtual void draw(uint32_t vertexCount, uint32_t firstVertex) final override;
     virtual void drawIndexed(uint32_t indexCount, uint32_t firstIndex) final override;
-    virtual bool createGraphicsPipeline(GraphicsPipeline& graphicsPipeline, const RenderPassDesc& renderPass) final override;
+    virtual void dispatch(const CommandBuffer& cmdBuffer, uint32_t numWorkgroupsX, uint32_t numWorkgroupsY, uint32_t numWorkgroupsZ) final override;
 
     /* State commands */
-    virtual void setViewports(uint32_t viewportCount, ViewportDesc viewportDescs[MAX_VIEWPORTS]) final override;
-    virtual void setScissors(uint32_t scissorCount, Rect scissorDescs[MAX_SCISSORS]) final override;
+    virtual void setViewports(uint32_t viewportCount, const ViewportDesc viewportDescs[MAX_VIEWPORTS]) final override;
+    virtual void setScissors(uint32_t scissorCount, const Rect scissorDescs[MAX_SCISSORS]) final override;
+
+    /* Instant submit commands */
+    void beginSingleUseCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily) final override;
+    void submitSingleUseCommandBuffer(CommandBuffer cmdBuffer, QueueFamily queueFamily) final override;
 
     static VulkanContext getVulkanContext();
+
+    // TODO : REMOVE
+    VkSampler tempSampler;
 
 	~VulkanRenderBackend() final override;
 protected:
@@ -38,11 +60,18 @@ protected:
     std::unique_ptr<VulkanSwapchain> m_swapchain;
 
     /*
-     *  Internal common functions to acquire and present swapchain images
+     *  Internal functions
      */
     virtual void acquireNextSwapchainImage() final override;
     virtual void presentSwapchainImage() final override;
     bool m_isRenderingToSwapchain = false;
+    ResourceHandle createVulkanBuffer(BufferDesc desc);
+    ResourceHandle createVulkanTexture(TextureDesc desc);
+    ResourceHandle createVulkanShaderModule(ShaderDesc desc);
+    ResourceHandle createVulkanGraphicsPipeline(const GraphicsPipelineDesc& desc, const RenderPassDesc& renderPassDesc);
+    ResourceHandle createVulkanSampler(const SamplerDesc& desc);
+    ResourceHandle createVulkanComputePipeline(const ComputePipelineDesc& desc);
+    VkDescriptorSetLayout createVulkanDescriptorSetLayout(const DescriptorSetLayout& layout);
 
     static inline bool createVulkanContext();
     static inline VulkanContext m_vulkanContext;
@@ -53,23 +82,22 @@ protected:
 	struct Frame
 	{
 		/* Stores the command buffers for each queue family */
-        std::array<VkCommandBuffer, QueueFamily::COUNT> cmdBuffer = { VK_NULL_HANDLE };
-        std::array<VkCommandPool, QueueFamily::COUNT> cmdPool = { VK_NULL_HANDLE };
+        std::array<VkCommandBuffer, QueueFamily::QF_COUNT> cmdBuffer = { VK_NULL_HANDLE };
+        std::array<VkCommandPool, QueueFamily::QF_COUNT> cmdPool = { VK_NULL_HANDLE };
 
 		/* Signaled by vkAcquireNextImageKHR when a presentable image is acquired/available */
         VkSemaphore imageAcquiredSemaphore = VK_NULL_HANDLE;
 
         /* Signaled by vkQueueSubmit when submitted command buffer has completed execution */
-        std::array<VkFence, QueueFamily::COUNT> cmdBufferCompletedExecutionFence = { VK_NULL_HANDLE };
+        std::array<VkFence, QueueFamily::QF_COUNT> cmdBufferCompletedExecutionFence = { VK_NULL_HANDLE };
         VkSemaphore queueSubmitSemaphore = VK_NULL_HANDLE;
 	};
 
     void createSingleUseCmdBuffers();
-    void beginSingleUseCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily);
-    void submitSingleUseCommandBuffer(CommandBuffer cmdBuffer, QueueFamily queueFamily);
 
-    std::array<VkCommandPool, QueueFamily::COUNT> singleUseCmdBufferPool = { VK_NULL_HANDLE };
-    std::array<VkCommandBuffer, QueueFamily::COUNT> singleUseCmdBuffer = { VK_NULL_HANDLE };
+    std::array<VkCommandPool, QueueFamily::QF_COUNT> singleUseCmdBufferPool = { VK_NULL_HANDLE };
+    std::array<VkCommandBuffer, QueueFamily::QF_COUNT> singleUseCmdBuffer = { VK_NULL_HANDLE };
+    VkFence singleUseCmdBufferFence = VK_NULL_HANDLE;
 
 	/* 
      * Internal function creating the Vulkan resources needed by a frame
@@ -83,6 +111,9 @@ protected:
     ResourceManager<VulkanGraphicsPipeline> m_graphicsPipelineManager;
     ResourceManager<VulkanBuffer> m_bufferManager;
     ResourceManager<VulkanShader> m_shaderManager;
+    ResourceManager<VulkanSampler> m_samplerManager;
+    ResourceManager<VulkanComputePipeline> m_computePipelineManager;
+
 };
 
 /* Helper functions converting generic graphics enum values to Vulkan
@@ -106,6 +137,14 @@ static constexpr VkFormat ConvertFormat(Format format)
         return VK_FORMAT_S8_UINT;
     case Format::R8_UINT:
         return VK_FORMAT_R8_UINT;
+    case Format::R16G16_SFLOAT:
+        return VK_FORMAT_R16G16_SFLOAT;
+    case Format::R32G32_SFLOAT:
+        return VK_FORMAT_R32G32_SFLOAT;
+    case Format::R16G16B16_SFLOAT:
+        return VK_FORMAT_R16G16B16_SFLOAT;
+    case Format::R32G32B32_SFLOAT:
+        return VK_FORMAT_R32G32B32_SFLOAT;
     }
 
     return VK_FORMAT_UNDEFINED;
@@ -196,15 +235,37 @@ static constexpr VkShaderStageFlagBits ConvertShaderStage(ShaderStage shaderStag
 {
     switch (shaderStage)
     {
-    case ShaderStage::VERTEX:
+    case ShaderStage::SHADER_STAGE_VERTEX:
         return VK_SHADER_STAGE_VERTEX_BIT;
-    case ShaderStage::FRAGMENT:
+    case ShaderStage::SHADER_STAGE_FRAGMENT:
         return VK_SHADER_STAGE_FRAGMENT_BIT;
-    case ShaderStage::COMPUTE:
+    case ShaderStage::SHADER_STAGE_COMPUTE:
         return VK_SHADER_STAGE_COMPUTE_BIT;
+    case ShaderStage::SHADER_STAGE_ALL:
+        return VK_SHADER_STAGE_ALL;
     }
 
-    return VK_SHADER_STAGE_VERTEX_BIT;
+    return VK_SHADER_STAGE_ALL;
+}
+
+static constexpr VkShaderStageFlags ConvertShaderStageFlags(ShaderStageFlag shaderStage)
+{
+    uint32_t shaderStages = 0;
+
+    if ((shaderStage & ShaderStageFlag::SHADER_STAGE_VERTEX) == ShaderStageFlag::SHADER_STAGE_VERTEX)
+    {
+        shaderStages |= VK_SHADER_STAGE_VERTEX_BIT;
+    }
+    if ((shaderStage & ShaderStageFlag::SHADER_STAGE_FRAGMENT) == ShaderStageFlag::SHADER_STAGE_FRAGMENT)
+    {
+        shaderStages |= VK_SHADER_STAGE_FRAGMENT_BIT;
+    }
+    if ((shaderStage & ShaderStageFlag::SHADER_STAGE_COMPUTE) == ShaderStageFlag::SHADER_STAGE_COMPUTE)
+    {
+        shaderStages |= VK_SHADER_STAGE_COMPUTE_BIT;
+    }
+
+    return static_cast<VkShaderStageFlagBits>(shaderStages);
 }
 
 static constexpr VkCullModeFlags ConvertCullMode(CullMode cullMode)
@@ -470,7 +531,7 @@ static constexpr VkPipelineColorBlendAttachmentState ConvertColorBlendAttachment
 }
 
 /*
-    Find a memory in `memoryTypeBitsRequirement` that includes all of `requiredProperties`
+    Finds a type of memory that satisfies the memory requirements in 'memoryTypeBitsRequirement'
 
     param[in] pMemoryProperties         Array of memory types supported by the physical device
     param[in] memoryTypeBitsRequirement Bitmask returned by vkGet*MemoryRequirements where each set bit corresponds to a supported memory type for the resource
@@ -485,13 +546,15 @@ static int32_t findMemoryTypeIndex(const VkPhysicalDeviceMemoryProperties* pMemo
     const uint32_t memoryCount = pMemoryProperties->memoryTypeCount;
     for (uint32_t memoryIndex = 0; memoryIndex < memoryCount; ++memoryIndex) 
     {
+        // Is the current memory type required ?
         const uint32_t memoryTypeBits = (1 << memoryIndex);
         const bool isRequiredMemoryType = memoryTypeBitsRequirement & memoryTypeBits;
 
-        const VkMemoryPropertyFlags properties =
+        // Does the current memory type have the required properties ?
+        const VkMemoryPropertyFlags memoryTypeProperties =
             pMemoryProperties->memoryTypes[memoryIndex].propertyFlags;
         const bool hasRequiredProperties =
-            (properties & requiredProperties) == requiredProperties;
+            (memoryTypeProperties & requiredProperties) == requiredProperties;
 
         if (isRequiredMemoryType && hasRequiredProperties)
             return static_cast<int32_t>(memoryIndex);
@@ -649,34 +712,159 @@ static constexpr VkPipelineStageFlags GetPipelineStageFromLayout(VkImageLayout i
     //VK_PIPELINE_STAGE_NONE_KHR = VK_PIPELINE_STAGE_NONE,
     //VK_PIPELINE_STAGE_FLAG_BITS_MAX_ENUM = 0x7FFFFFFF
 
-    if (imageLayout == VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL)
-    {
-        return VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    }
+if (imageLayout == VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL)
+{
+    return VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+}
 
-    if (imageLayout == VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL ||
-        imageLayout == VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL  ||
-        imageLayout == VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL ||
-        imageLayout == VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL ||
-        imageLayout == VK_IMAGE_LAYOUT_STENCIL_ATTACHMENT_OPTIMAL ||
-        imageLayout == VK_IMAGE_LAYOUT_STENCIL_READ_ONLY_OPTIMAL)
-    {
-        return VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-    }
+if (imageLayout == VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL ||
+    imageLayout == VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL ||
+    imageLayout == VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL ||
+    imageLayout == VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL ||
+    imageLayout == VK_IMAGE_LAYOUT_STENCIL_ATTACHMENT_OPTIMAL ||
+    imageLayout == VK_IMAGE_LAYOUT_STENCIL_READ_ONLY_OPTIMAL)
+{
+    return VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+}
 
-    if (imageLayout == VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL ||
-        imageLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
-    {
-        return VK_PIPELINE_STAGE_TRANSFER_BIT;
-    }
+if (imageLayout == VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL ||
+    imageLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
+{
+    return VK_PIPELINE_STAGE_TRANSFER_BIT;
+}
 
-    if (imageLayout == VK_IMAGE_LAYOUT_UNDEFINED)
-    {
-        return VK_PIPELINE_STAGE_NONE;
-    }
-
-    ENGINE_ASSERT(false);
-
+if (imageLayout == VK_IMAGE_LAYOUT_UNDEFINED)
+{
     return VK_PIPELINE_STAGE_NONE;
 }
+
+
+if (imageLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+{
+    return VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+}
+
+if (imageLayout == VK_IMAGE_LAYOUT_GENERAL)
+{
+    return VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
+}
+
+ENGINE_ASSERT(false);
+
+return VK_PIPELINE_STAGE_NONE;
+}
+
+static constexpr VkDescriptorType ConvertDescriptorType(DescriptorType descriptorType)
+{
+    switch (descriptorType)
+    {
+    case DescriptorType::SAMPLER:
+        return VK_DESCRIPTOR_TYPE_SAMPLER;
+    case DescriptorType::COMBINED_IMAGE_SAMPLER:
+        return VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+    case DescriptorType::SAMPLED_IMAGE:
+        return VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+    case DescriptorType::STORAGE_IMAGE:
+        return VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+    case DescriptorType::UNIFORM_TEXEL_BUFFER:
+        return VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER;
+    case DescriptorType::STORAGE_TEXEL_BUFFER:
+        return VK_DESCRIPTOR_TYPE_STORAGE_TEXEL_BUFFER;
+    case DescriptorType::UNIFORM_BUFFER:
+        return VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+    case DescriptorType::STORAGE_BUFFER:
+        return VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    case DescriptorType::UNIFORM_BUFFER_DYNAMIC:
+        return VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
+    case DescriptorType::STORAGE_BUFFER_DYNAMIC:
+        return VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC;
+    case DescriptorType::INPUT_ATTACHMENT:
+        return VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT;
+    }
+}
+
+static constexpr VkDescriptorSetLayoutBinding ConvertDescriptorSetLayoutBinding(const DescriptorBinding& descriptorBinding)
+{
+    return
+    {
+        .binding = descriptorBinding.bindingNumber,
+        .descriptorType = ConvertDescriptorType(descriptorBinding.descriptorType),
+        .descriptorCount = descriptorBinding.descriptorCount,
+        .stageFlags = ConvertShaderStageFlags(descriptorBinding.shaderStages),
+    };
+}
+
+
+static constexpr VkBufferUsageFlags ConvertBufferUsageFlags(BufferDesc::Usage bufferUsage)
+{
+    uint32_t usageFlags = 0;
+
+    if ((bufferUsage & BufferDesc::Usage::TRANSFER_SRC) == BufferDesc::Usage::TRANSFER_SRC)
+    {
+        usageFlags |= VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+    }
+    if ((bufferUsage & BufferDesc::Usage::TRANSFER_DST) == BufferDesc::Usage::TRANSFER_DST)
+    {
+        usageFlags |= VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+    }
+    if ((bufferUsage & BufferDesc::Usage::UNIFORM_TEXEL_BUFFER) == BufferDesc::Usage::UNIFORM_TEXEL_BUFFER)
+    {
+        usageFlags |= VK_BUFFER_USAGE_UNIFORM_TEXEL_BUFFER_BIT;
+    }
+    if ((bufferUsage & BufferDesc::Usage::STORAGE_TEXEL_BUFFER) == BufferDesc::Usage::STORAGE_TEXEL_BUFFER)
+    {
+        usageFlags |= VK_BUFFER_USAGE_STORAGE_TEXEL_BUFFER_BIT;
+    }
+    if ((bufferUsage & BufferDesc::Usage::UNIFORM_BUFFER) == BufferDesc::Usage::UNIFORM_BUFFER)
+    {
+        usageFlags |= VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
+    }
+    if ((bufferUsage & BufferDesc::Usage::STORAGE_BUFFER) == BufferDesc::Usage::STORAGE_BUFFER)
+    {
+        usageFlags |= VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
+    }
+    if ((bufferUsage & BufferDesc::Usage::INDEX_BUFFER) == BufferDesc::Usage::INDEX_BUFFER)
+    {
+        usageFlags |= VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
+    }
+    if ((bufferUsage & BufferDesc::Usage::VERTEX_BUFFER) == BufferDesc::Usage::VERTEX_BUFFER)
+    {
+        usageFlags |= VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
+    }
+    if ((bufferUsage & BufferDesc::Usage::INDIRECT_BUFFER) == BufferDesc::Usage::INDIRECT_BUFFER)
+    {
+        usageFlags |= VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT;
+    }
+
+    return static_cast<VkBufferUsageFlags>(usageFlags);
+}
+
+static constexpr VkImageUsageFlags ConvertImageUsageFlags(ImageUsage imageUsage)
+{
+    VkImageUsageFlags imageUsageFlags = 0;
+
+    if ((imageUsage & ImageUsage::USAGE_COLOR_ATTACHMENT) == ImageUsage::USAGE_COLOR_ATTACHMENT)
+    {
+        imageUsageFlags |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    }
+    if ((imageUsage & ImageUsage::USAGE_DEPTH_STENCIL_ATTACHMENT) == ImageUsage::USAGE_DEPTH_STENCIL_ATTACHMENT)
+    {
+        imageUsageFlags |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+    }
+    if ((imageUsage & ImageUsage::USAGE_SAMPLED) == ImageUsage::USAGE_SAMPLED)
+    {
+        imageUsageFlags |= VK_IMAGE_USAGE_SAMPLED_BIT;
+    }
+    if ((imageUsage & ImageUsage::USAGE_STORAGE) == ImageUsage::USAGE_STORAGE)
+    {
+        imageUsageFlags |= VK_IMAGE_USAGE_STORAGE_BIT;
+    }
+    if ((imageUsage & ImageUsage::USAGE_TRANSFER_DST) == ImageUsage::USAGE_TRANSFER_DST)
+    {
+        imageUsageFlags |= VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    }
+
+    return imageUsageFlags;
+}
+
 #endif // ENGINE_PLATFORM_VULKAN

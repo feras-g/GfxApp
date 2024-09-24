@@ -129,6 +129,7 @@ void VulkanContext::setPhysicalDeviceExtensions(const std::unordered_set<std::st
 		VK_KHR_SWAPCHAIN_EXTENSION_NAME,
 		VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME,
 		VK_EXT_DEPTH_CLAMP_ZERO_ONE_EXTENSION_NAME,
+		VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME
 	};
 
 	for (const char* ext : requestedDeviceExtensions)
@@ -139,18 +140,13 @@ void VulkanContext::setPhysicalDeviceExtensions(const std::unordered_set<std::st
 		}
 	}
 }
-VkQueue VulkanContext::getQueue(QueueFamily queueFamily) const
-{
-	ENGINE_ASSERT(queueFamily < QueueFamily::COUNT);
-	return queue[queueFamilyIndices[queueFamily]];
-}
 
 int VulkanContext::getQueueFamilyIndex(VkQueueFlagBits queueFamily, std::span<VkQueueFamilyProperties> queueFamilyProperties) const
 {
 	for (int queue_index = 0; queue_index < queueFamilyProperties.size(); queue_index++)
 	{
 		VkQueueFlags queue_flags = queueFamilyProperties[queue_index].queueFlags;
-
+		
 		if ((queueFamily & VK_QUEUE_COMPUTE_BIT) == VK_QUEUE_COMPUTE_BIT)
 		{
 			if (((queue_flags & VK_QUEUE_COMPUTE_BIT) == VK_QUEUE_COMPUTE_BIT) && ((queue_flags & VK_QUEUE_GRAPHICS_BIT) == 0))
@@ -165,12 +161,9 @@ int VulkanContext::getQueueFamilyIndex(VkQueueFlagBits queueFamily, std::span<Vk
 				return queue_index;
 			}
 		}
-		else
+		else if ((queue_flags & queueFamily) == queueFamily)
 		{
-			if ((queue_flags & queueFamily) == queueFamily)
-			{
-				return queue_index;
-			}
+			return queue_index;
 		}
 	}
 

@@ -23,10 +23,10 @@ struct VulkanContext
 
 	/* Queue */
 	float defaultQueuePriority = 1.0;
-	std::array<uint32_t, QueueFamily::COUNT> queueFamilyIndices;
+	std::array<uint32_t, QueueFamily::QF_COUNT> queueFamilyIndices;
 
 	/* Queues indexed by queue family */
-	std::array<VkQueue, QueueFamily::COUNT> queue;
+	std::array<VkQueue, QueueFamily::QF_COUNT> queue;
 
 	/* Utils */
 	uint32_t findMemoryType(uint32_t memory_type_bits, VkMemoryPropertyFlags memory_properties) const;
@@ -34,7 +34,6 @@ struct VulkanContext
 	void loadFunctionPointers();
 	bool setInstanceExtensionsAndLayers(std::vector<const char*>& enabledInstanceLayers, std::vector<const char*>& enabledInstanceExtensions);
 	void setPhysicalDeviceExtensions(const std::unordered_set<std::string>& supportedPhysicalDeviceExtensions, std::vector<const char*>& enabledPhysicalDeviceExtensions);
-	VkQueue getQueue(QueueFamily queueFamily) const;
 
 	/* Function pointers */
 	PFN_vkCmdBeginDebugUtilsLabelEXT	 fpCmdBeginDebugUtilsLabelEXT = VK_NULL_HANDLE;

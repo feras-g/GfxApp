@@ -2,13 +2,22 @@
 
 #include <Core/PlatformDefinitions.h>
 
-static const void ASSERT_INTERNAL(const char* function_name)
+static const void ASSERT_INTERNAL(const char* functionName, const char* errorMessage = nullptr)
 {
-#ifdef _WIN32
-		constexpr size_t length = 512;
+		constexpr size_t length = 2048;
 		char msg[length];
-		snprintf(msg, length, "%s", function_name);
+		if (errorMessage)
+		{
+			snprintf(msg, length, "%s : %s", functionName, errorMessage);
+		}
+		else
+		{
+			snprintf(msg, length, "%s", functionName);
+		}
+#ifdef _WIN32
 		MessageBoxA(nullptr, msg, "Assertion failed", MB_OK | MB_ICONERROR);
+#else
+		LOG_ERROR("Assertion failed in {}", msg);
 #endif // _WIN32
 }
 
@@ -16,11 +25,22 @@ static const void ASSERT_INTERNAL(const char* function_name)
 #define ENGINE_ASSERT(p)					\
 	do										\
 	{										\
-		if (!(p))								\
+		if (!(p))							\
 		{									\
-			ASSERT_INTERNAL(__FUNCTION__);	\
+			ASSERT_INTERNAL(__FUNCTION__, nullptr);	\
 			ENGINE_DEBUG_BREAK();			\
 		}									\
+	} while (0)
+
+
+#define ENGINE_ASSERT_MSG(p, msg)				\
+	do											\
+	{											\
+		if (!(p))								\
+		{										\
+			ASSERT_INTERNAL(__FUNCTION__, msg);	\
+			ENGINE_DEBUG_BREAK();				\
+		}										\
 	} while (0)
 
 #define ENGINE_ASSERT_NOT_IMPLEMENTED() \

@@ -26,8 +26,12 @@ void App::onResume()
 void App::onWindowSizeChanged(uint32_t width, uint32_t height)
 {
     LOG_INFO("Window Resized (w: {}, h: {})", width, height);
-    renderBackend->prevSwapchain->desc.width  = std::max(1u, width);
-    renderBackend->prevSwapchain->desc.height = std::max(1u, height);
+    const uint32_t clamped_width = std::max(1u, width);
+    const uint32_t clamped_height = std::max(1u, height);
+
+    renderBackend->prevSwapchain->desc.width  = clamped_width;
+    renderBackend->prevSwapchain->desc.height = clamped_height;
+    window->setAspectRatio((float)clamped_width/height);
 }
 
 void App::runMainLoop()
@@ -53,6 +57,9 @@ bool App::init(const char* appTitle)
 
     /* Logger */
     Logger::init("Engine");
+
+    /* Timer */
+    Timer::init();
 
     /* Graphics API */
     bool success = initGraphicsBackend();
