@@ -149,6 +149,24 @@ bool EngineImGui::inputVec4(const char* label, float xyzw[4])
     return ImGui::InputFloat4(label, xyzw);
 }
 
+bool EngineImGui::inputDragVec4(const char* label, float& x, float& y, float& z, float& w, float increment)
+{
+    ImGui::Text(label);
+    float arr[4]{ x, y, z, w };
+    ImGui::PushID(&arr);
+    bool isUpdated = ImGui::DragFloat4("", arr, increment);
+    ImGui::PopID();
+
+    if (isUpdated)
+    {
+        x = arr[0];
+        y = arr[1];
+        z = arr[2];
+        w = arr[3];
+    }
+    return isUpdated;
+}
+
 bool EngineImGui::inputDragVec3(const char* label, float xyz[3], float increment)
 {
     return ImGui::DragFloat3(label, xyz, increment);

@@ -1,4 +1,5 @@
 #include <Core/App/BaseSampleApp.h>
+#include <Core/Camera.h>
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -21,34 +22,7 @@ protected:
 	Texture m_checkerboardTexture;
 	GraphicsPipeline m_TexturedMeshGraphicsPipeline;
 
-	struct Camera
-	{
-		Buffer ubo;
-
-		glm::vec3 pos{ 0.0f, 0.0f, 0.0f };
-		glm::vec3 target{ 0.0f, 0.0f, -1.0f };
-		glm::vec3 up{ 0.0f, 1.0f, 1.0f };
-
-		float aspectRatio = 1.0f;
-
-		/* Camera shader info needs to be updated */
-		bool dirty = false;
-
-		struct ShaderInfo
-		{
-			glm::mat4 view;
-			glm::mat4 projection;
-		} shaderInfo;
-
-		void showUI()
-		{
-			dirty |= EngineImGui::inputDragVec3("Pos", glm::value_ptr(pos), 0.01f);
-			dirty |= EngineImGui::inputDragVec3("Target", glm::value_ptr(target), 0.01f);
-			dirty |= EngineImGui::inputDragMat4x4("View", glm::value_ptr(shaderInfo.view), 0.01f);
-			dirty |= EngineImGui::inputDragMat4x4("Projection", glm::value_ptr(shaderInfo.projection), 0.01f);
-		}
-
-	} m_Camera;
+	Camera m_Camera;
 
 	struct SimpleMaterial
 	{
@@ -74,6 +48,9 @@ protected:
 void TexturedTriangleSample::sampleInit()
 {
 	EngineImGui::init(App::window->getHandle(), App::renderBackend.get());
+
+	m_Camera.init(60.0f, window->getAspectRatio(), 0.0f, 100.0f);
+	m_Camera.createGPUBuffer(App::renderBackend.get());
 
 	printf("Initializing TexturedTriangleSample\n");
 
@@ -101,17 +78,6 @@ void TexturedTriangleSample::sampleInit()
 	m_checkerboardTexture.desc.imageUsage = ImageUsage::USAGE_SAMPLED;
 	m_checkerboardTexture.desc.imageAspect = ImageAspect::ASPECT_COLOR;
 	renderBackend->createTexture(m_checkerboardTexture, pixelData.data(), pixelData.size());
-
-	// Camera UBO
-	m_Camera.shaderInfo.view = glm::lookAt(m_Camera.pos, m_Camera.target, m_Camera.up);
-	m_Camera.shaderInfo.projection = glm::perspective(glm::radians(60.0f), window->getAspectRatio(), 0.1f, 100.0f);
-
-	m_Camera.ubo.debugName = "CameraInfo UBO";
-	m_Camera.ubo.desc.usageFlags = BufferDesc::Usage::UNIFORM_BUFFER;
-	m_Camera.ubo.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
-	m_Camera.ubo.desc.size = sizeof(m_Camera.shaderInfo);
-	
-	renderBackend->createBuffer(m_Camera.ubo, &m_Camera.shaderInfo, sizeof(m_Camera.shaderInfo));
 
 	DescriptorSetLayout perFrameDescriptorSet;
 	perFrameDescriptorSet.bindings.push_back(
@@ -244,16 +210,7 @@ void TexturedTriangleSample::update(float dt)
 {
 	BaseSampleApp::update(dt);
 	EngineImGui::update(dt);
-
-	m_Camera.showUI();
-
-	if (m_Camera.dirty)
-	{
-		m_Camera.shaderInfo.view = glm::lookAt(m_Camera.pos, m_Camera.target, m_Camera.up);
-		m_Camera.shaderInfo.projection = glm::perspective(glm::radians(60.0f), window->getAspectRatio(), 0.1f, 100.0f);
-		memcpy(m_Camera.ubo.mapPtr, &m_Camera.shaderInfo, sizeof(Camera::ShaderInfo));
-		m_Camera.dirty = false;
-	}
+	m_Camera.update();
 }
 
 void TexturedTriangleSample::render()
@@ -282,7 +239,7 @@ void TexturedTriangleSample::render()
 void TexturedTriangleSample::onWindowSizeChanged(uint32_t width, uint32_t height)
 {
 	App::onWindowSizeChanged(width, height);
-	m_Camera.dirty = true;
+	m_Camera.setAspectRatio(window->getAspectRatio());
 }
 
 void TexturedTriangleSample::cleanup()
