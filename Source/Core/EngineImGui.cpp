@@ -143,3 +143,40 @@ void EngineImGui::text(const char* text, float r, float g, float b, float a)
 {
     ImGui::TextColored({ r, g, b, a }, text);
 }
+
+bool EngineImGui::inputVec4(const char* label, float xyzw[4])
+{
+    return ImGui::InputFloat4(label, xyzw);
+}
+
+bool EngineImGui::inputDragVec3(const char* label, float xyz[3], float increment)
+{
+    return ImGui::DragFloat3(label, xyz, increment);
+}
+
+bool EngineImGui::inputDragMat4x4(const char* label, float mat4x4[16], float increment)
+{
+    std::string strLabel = label;
+
+    bool isUpdated = false;
+
+    ImGui::Text(label);
+
+    ImGui::PushID(&mat4x4[0]);
+    isUpdated |= ImGui::DragFloat4("R0", &mat4x4[0], increment);
+    ImGui::PopID();
+
+    ImGui::PushID(&mat4x4[4]);
+    isUpdated |= ImGui::DragFloat4("R1", &mat4x4[4], increment);
+    ImGui::PopID();
+
+    ImGui::PushID(&mat4x4[8]);
+    isUpdated |= ImGui::DragFloat4("R2", &mat4x4[8], increment);
+    ImGui::PopID();
+
+    ImGui::PushID(&mat4x4[12]);
+    isUpdated |= ImGui::DragFloat4("R3", &mat4x4[12], increment);
+    ImGui::PopID();
+
+    return isUpdated;
+}

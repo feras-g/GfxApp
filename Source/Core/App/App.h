@@ -18,9 +18,9 @@ public:
 	/* Events */
 	bool bQuit = false;
 	bool bInSuspend = false;
-	void onSuspend();
-	void onResume();
-	void onWindowSizeChanged(uint32_t width, uint32_t height);
+	virtual void onSuspend();
+	virtual void onResume();
+	virtual void onWindowSizeChanged(uint32_t width, uint32_t height);
 
 	/* Main application loop */
 	void runMainLoop();

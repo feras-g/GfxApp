@@ -13,5 +13,5 @@ struct PSInput
 float4 main(PSInput input) : SV_TARGET
 {
 	// return texture.Sample(tex_sampler, input.UV);
-	return float4(input.UV.rg,0,1);
+	return float4(input.UV.rg, 0, 1);
 }

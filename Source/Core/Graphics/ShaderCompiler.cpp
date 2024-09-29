@@ -45,7 +45,7 @@ std::vector<uint32_t> ShaderCompiler::compileHLSLtoSPIRV(std::string filename, S
 
 	// Other options
 	arguments.push_back(DXC_ARG_WARNINGS_ARE_ERRORS); //-WX
-#ifdef ENGINE_DEBUG
+#ifdef ENGINE_DEBUG_BUILD
 	arguments.push_back(DXC_ARG_DEBUG);               //-Zi
 #endif
 

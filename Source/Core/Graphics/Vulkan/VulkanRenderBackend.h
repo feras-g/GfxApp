@@ -145,6 +145,8 @@ static constexpr VkFormat ConvertFormat(Format format)
         return VK_FORMAT_R16G16B16_SFLOAT;
     case Format::R32G32B32_SFLOAT:
         return VK_FORMAT_R32G32B32_SFLOAT;
+    case Format::R32G32B32A32_SFLOAT:
+        return VK_FORMAT_R32G32B32A32_SFLOAT;
     }
 
     return VK_FORMAT_UNDEFINED;
@@ -865,6 +867,38 @@ static constexpr VkImageUsageFlags ConvertImageUsageFlags(ImageUsage imageUsage)
     }
 
     return imageUsageFlags;
+}
+
+static constexpr VkMemoryPropertyFlags ConvertMemoryPropertyFlags(MemoryType memoryType)
+{
+    VkMemoryPropertyFlags memoryPropertyFlags = 0;
+
+    if ((memoryType & MemoryType::MEMORY_TYPE_DEVICE_LOCAL) == MemoryType::MEMORY_TYPE_DEVICE_LOCAL)
+    {
+        memoryPropertyFlags |= VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+    }
+
+    if ((memoryType & MemoryType::MEMORY_TYPE_HOST_VISIBLE) == MemoryType::MEMORY_TYPE_HOST_VISIBLE)
+    {
+        memoryPropertyFlags |= VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
+    }
+
+    if ((memoryType & MemoryType::MEMORY_TYPE_HOST_COHERENT) == MemoryType::MEMORY_TYPE_HOST_COHERENT)
+    {
+        memoryPropertyFlags |= VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+    }
+
+    if ((memoryType & MemoryType::MEMORY_TYPE_HOST_CACHED) == MemoryType::MEMORY_TYPE_HOST_CACHED)
+    {
+        memoryPropertyFlags |= VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
+    }
+
+    if ((memoryType & MemoryType::MEMORY_TYPE_LAZILY_ALLOCATED) == MemoryType::MEMORY_TYPE_LAZILY_ALLOCATED)
+    {
+        memoryPropertyFlags |= VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT;
+    }
+
+    return memoryPropertyFlags;
 }
 
 #endif // ENGINE_PLATFORM_VULKAN

@@ -2,6 +2,8 @@
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include <Core/EngineImGui.h>
 
 class TexturedTriangleSample : public BaseSampleApp
 {
@@ -9,6 +11,9 @@ public:
 	void sampleInit() final override;
 	void update(float dt) override;
 	void render() override;
+	void onWindowSizeChanged(uint32_t width, uint32_t height) override;
+	void cleanup() override;
+
 protected:
 	Shader m_VS_Mesh;
 	Shader m_FS_Textured;
@@ -21,16 +26,27 @@ protected:
 		Buffer ubo;
 
 		glm::vec3 pos{ 0.0f, 0.0f, 0.0f };
-		glm::vec3 target{ 0.0f, 0.0f, 1.0f };
+		glm::vec3 target{ 0.0f, 0.0f, -1.0f };
 		glm::vec3 up{ 0.0f, 1.0f, 1.0f };
 
 		float aspectRatio = 1.0f;
+
+		/* Camera shader info needs to be updated */
+		bool dirty = false;
 
 		struct ShaderInfo
 		{
 			glm::mat4 view;
 			glm::mat4 projection;
 		} shaderInfo;
+
+		void showUI()
+		{
+			dirty |= EngineImGui::inputDragVec3("Pos", glm::value_ptr(pos), 0.01f);
+			dirty |= EngineImGui::inputDragVec3("Target", glm::value_ptr(target), 0.01f);
+			dirty |= EngineImGui::inputDragMat4x4("View", glm::value_ptr(shaderInfo.view), 0.01f);
+			dirty |= EngineImGui::inputDragMat4x4("Projection", glm::value_ptr(shaderInfo.projection), 0.01f);
+		}
 
 	} m_Camera;
 
@@ -57,6 +73,8 @@ protected:
 
 void TexturedTriangleSample::sampleInit()
 {
+	EngineImGui::init(App::window->getHandle(), App::renderBackend.get());
+
 	printf("Initializing TexturedTriangleSample\n");
 
 	std::array<uint8_t, 256 * 256> pixelData;
@@ -86,11 +104,13 @@ void TexturedTriangleSample::sampleInit()
 
 	// Camera UBO
 	m_Camera.shaderInfo.view = glm::lookAt(m_Camera.pos, m_Camera.target, m_Camera.up);
-	m_Camera.shaderInfo.projection = glm::perspective(glm::radians(60.0f), 1.0f, 0.1f, 100.0f);;
+	m_Camera.shaderInfo.projection = glm::perspective(glm::radians(60.0f), window->getAspectRatio(), 0.1f, 100.0f);
 
 	m_Camera.ubo.debugName = "CameraInfo UBO";
 	m_Camera.ubo.desc.usageFlags = BufferDesc::Usage::UNIFORM_BUFFER;
+	m_Camera.ubo.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
 	m_Camera.ubo.desc.size = sizeof(m_Camera.shaderInfo);
+	
 	renderBackend->createBuffer(m_Camera.ubo, &m_Camera.shaderInfo, sizeof(m_Camera.shaderInfo));
 
 	DescriptorSetLayout perFrameDescriptorSet;
@@ -167,16 +187,16 @@ void TexturedTriangleSample::sampleInit()
 
 	struct Vertex
 	{
-		glm::vec3 pos;
+		glm::vec4 pos;
 		glm::vec2 uv;
 	};
 
 
 	std::array<Vertex, 3> triangleVertices
 	{
-		Vertex{.pos = { -0.5f,  0.0f, 1.0f }, .uv = { 0.0,   0.0f }},// left
-		Vertex{.pos = {  0.0f,  -0.5f,  1.0f }, .uv = { 0.5f,  1.0f }},// up
-		Vertex{.pos = {  0.5f,  0.0f, 1.0f }, .uv = { 1.0f,  0.0f }},// right
+		Vertex{.pos = {  1.0f,  1.0f, 0.0f, 1.0f }, .uv = { 0.0f,  0.0f }},	// bottom right
+		Vertex{.pos = {  0.0f, -1.0f, 0.0f, 1.0f }, .uv = { 0.5f,  1.0f }}, // up
+		Vertex{.pos = {  -1.0f,  1.0f, 0.0f, 1.0f }, .uv = { 1.0f,  0.0f }}, // bottom left
 	};
 
 	m_TriangleMesh.vertexBuffer.desc.usageFlags = BufferDesc::Usage::VERTEX_BUFFER;
@@ -200,14 +220,14 @@ void TexturedTriangleSample::sampleInit()
 			.bindingIndex = 0,
 			.location = 0,
 			.offset = 0,
-			.format = Format::R32G32B32_SFLOAT,
+			.format = Format::R32G32B32A32_SFLOAT,
 		},
 		// uv
 		VertexInputAttributeDesc
 		{
 			.bindingIndex = 0,
 			.location = 1,
-			.offset = GetFormatSizeInBytes(Format::R32G32B32_SFLOAT),
+			.offset = GetFormatSizeInBytes(Format::R32G32B32A32_SFLOAT),
 			.format = Format::R32G32_SFLOAT,
 		}
 	};
@@ -223,6 +243,17 @@ void TexturedTriangleSample::sampleInit()
 void TexturedTriangleSample::update(float dt)
 {
 	BaseSampleApp::update(dt);
+	EngineImGui::update(dt);
+
+	m_Camera.showUI();
+
+	if (m_Camera.dirty)
+	{
+		m_Camera.shaderInfo.view = glm::lookAt(m_Camera.pos, m_Camera.target, m_Camera.up);
+		m_Camera.shaderInfo.projection = glm::perspective(glm::radians(60.0f), window->getAspectRatio(), 0.1f, 100.0f);
+		memcpy(m_Camera.ubo.mapPtr, &m_Camera.shaderInfo, sizeof(Camera::ShaderInfo));
+		m_Camera.dirty = false;
+	}
 }
 
 void TexturedTriangleSample::render()
@@ -242,8 +273,21 @@ void TexturedTriangleSample::render()
 	// Draw mesh
 	renderBackend->draw(3, 0);
 
+	EngineImGui::render(cmdBuffer);
+
 	renderBackend->endRenderPass();
 	renderBackend->submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
+}
+
+void TexturedTriangleSample::onWindowSizeChanged(uint32_t width, uint32_t height)
+{
+	App::onWindowSizeChanged(width, height);
+	m_Camera.dirty = true;
+}
+
+void TexturedTriangleSample::cleanup()
+{
+	EngineImGui::cleanup();
 }
 
 int main()

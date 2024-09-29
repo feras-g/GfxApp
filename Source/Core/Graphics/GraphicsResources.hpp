@@ -285,9 +285,25 @@ struct ComputePipeline : GraphicsApiResource
 	ComputePipelineDesc desc;
 };
 
+enum MemoryType
+{
+	MEMORY_TYPE_DEVICE_LOCAL = 0x00000001,
+	MEMORY_TYPE_HOST_VISIBLE = 0x00000002,
+	MEMORY_TYPE_HOST_COHERENT = 0x00000004,
+	MEMORY_TYPE_HOST_CACHED = 0x00000008,
+	MEMORY_TYPE_LAZILY_ALLOCATED = 0x00000010,
+	MEMORY_TYPE_PROTECTED = 0x00000020,
+	MEMORY_TYPE_DEVICE_COHERENT = 0x00000040,
+	MEMORY_TYPE_DEVICE_UNCACHED = 0x00000080,
+};
+
+
 struct BufferDesc
 {
-	uint32_t size = 0; /* Size in bytes of the buffer to be created */
+	/* Size in bytes of the buffer to be created */
+	uint32_t size = 0; 
+
+	MemoryType memoryTypeFlags = MemoryType::MEMORY_TYPE_DEVICE_LOCAL;
 
 	/* Based on https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkBufferUsageFlagBits.html */
 	enum Usage
@@ -308,4 +324,6 @@ struct BufferDesc
 struct Buffer : GraphicsApiResource
 {
 	BufferDesc desc;
+	/* Host accessible pointer to GPU memory. Buffers are persistently mapped */
+	void* mapPtr = nullptr;
 };

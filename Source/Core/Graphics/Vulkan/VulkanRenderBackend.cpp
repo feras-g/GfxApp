@@ -245,6 +245,7 @@ void VulkanRenderBackend::createTexture(Texture& texture, const void* initialDat
 		/* Copy initial data to staging buffer */
 		Buffer imageStagingBuffer;
 		imageStagingBuffer.desc.usageFlags = BufferDesc::Usage::TRANSFER_SRC;
+		imageStagingBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
 		imageStagingBuffer.desc.size = initialDataSize;
 		imageStagingBuffer.gfxApiResourceHandle = createVulkanBuffer(imageStagingBuffer.desc);
 
@@ -327,34 +328,17 @@ ResourceHandle VulkanRenderBackend::createVulkanBuffer(BufferDesc desc)
 	VkMemoryRequirements bufferMemoryRequirements = {};
 	vkGetBufferMemoryRequirements(m_vulkanContext.device, vkBuffer.buffer, &bufferMemoryRequirements);
 
-	VkMemoryPropertyFlags memoryType = 0;
-
-	if (!!(bufferInfo.usage & VK_BUFFER_USAGE_INDEX_BUFFER_BIT)	||
-		!!(bufferInfo.usage & VK_BUFFER_USAGE_VERTEX_BUFFER_BIT)	||
-		!!(bufferInfo.usage & VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)	||
-		!!(bufferInfo.usage & VK_BUFFER_USAGE_STORAGE_TEXEL_BUFFER_BIT)	||
-		!!(bufferInfo.usage & VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT)			||
-		!!(bufferInfo.usage & VK_BUFFER_USAGE_UNIFORM_TEXEL_BUFFER_BIT		|| 
-		!!(bufferInfo.usage & VK_BUFFER_USAGE_TRANSFER_DST_BIT)))
-	{
-		memoryType |= VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
-	}
-
-	if (!!(bufferInfo.usage & VK_BUFFER_USAGE_TRANSFER_SRC_BIT))
-	{
-		memoryType |= VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
-	}
-
-	VkMemoryAllocateInfo bufferMemoryAllocateInfo = {};
-	bufferMemoryAllocateInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-
+	VkMemoryPropertyFlags memoryType = ConvertMemoryPropertyFlags(desc.memoryTypeFlags);
 	int32_t memoryTypeIndex = findMemoryTypeIndex(&m_vulkanContext.physicalDeviceMemoryProperties, bufferMemoryRequirements.memoryTypeBits, memoryType);
 
 	if (memoryTypeIndex == -1)
 	{
 		LOG_INFO("{}", memoryTypeIndex);
+		ENGINE_ASSERT(false);
 	}
 
+	VkMemoryAllocateInfo bufferMemoryAllocateInfo = {};
+	bufferMemoryAllocateInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
 	bufferMemoryAllocateInfo.memoryTypeIndex = memoryTypeIndex;
 	bufferMemoryAllocateInfo.allocationSize = bufferMemoryRequirements.size;
 	ENGINE_ASSERT(VK_SUCCESS == vkAllocateMemory(m_vulkanContext.device, &bufferMemoryAllocateInfo, nullptr, &vkBuffer.memory));
@@ -742,6 +726,13 @@ void VulkanRenderBackend::createBuffer(Buffer& buffer, const void* initialData, 
 	}
 
 	buffer.gfxApiResourceHandle = createVulkanBuffer(buffer.desc);
+	VulkanBuffer* pVulkanBuffer = m_bufferManager.getPtrToResource(buffer.gfxApiResourceHandle);
+	ENGINE_ASSERT(pVulkanBuffer);
+
+	if ((buffer.desc.memoryTypeFlags & MemoryType::MEMORY_TYPE_HOST_VISIBLE) == MemoryType::MEMORY_TYPE_HOST_VISIBLE)
+	{
+		ENGINE_ASSERT(VK_SUCCESS == vkMapMemory(m_vulkanContext.device, pVulkanBuffer->memory, 0, VK_WHOLE_SIZE, 0, &buffer.mapPtr));
+	}
 
 	if (initialData != nullptr)
 	{
@@ -749,13 +740,15 @@ void VulkanRenderBackend::createBuffer(Buffer& buffer, const void* initialData, 
 		Buffer stagingBuffer;
 		stagingBuffer.desc.size = initialDataSize;
 		stagingBuffer.desc.usageFlags = BufferDesc::Usage::TRANSFER_SRC;
+		stagingBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
+
 		stagingBuffer.gfxApiResourceHandle = createVulkanBuffer(stagingBuffer.desc);
 		VulkanBuffer * pVulkanStagingBuffer = m_bufferManager.getPtrToResource(stagingBuffer.gfxApiResourceHandle);
 		ENGINE_ASSERT(pVulkanStagingBuffer);
 
-		void* mappedData = nullptr;
-		vkMapMemory(m_vulkanContext.device, pVulkanStagingBuffer->memory, 0, initialDataSize, 0, &mappedData);
-		memcpy(mappedData, initialData, initialDataSize);
+		void* stagingBufferPtr = nullptr;
+		vkMapMemory(m_vulkanContext.device, pVulkanStagingBuffer->memory, 0, initialDataSize, 0, &stagingBufferPtr);
+		memcpy(stagingBufferPtr, initialData, initialDataSize);
 		vkUnmapMemory(m_vulkanContext.device, pVulkanStagingBuffer->memory);
 
 		// Copy to device local buffer
@@ -1328,8 +1321,8 @@ void VulkanRenderBackend::setViewports(uint32_t viewportCount, const ViewportDes
 	VkViewport viewports[MAX_VIEWPORTS];
 	for (uint32_t i = 0; i < viewportCount; i++)
 	{
-		viewports[i].x = viewportDescs[i].topLeft;
-		viewports[i].y = viewportDescs[i].topRight;
+		viewports[i].x = viewportDescs[i].upperLeftX;
+		viewports[i].y = viewportDescs[i].upperLeftY;
 		viewports[i].width = viewportDescs[i].width;
 		viewports[i].height = viewportDescs[i].height;
 		viewports[i].minDepth = viewportDescs[i].minDepth;

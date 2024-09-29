@@ -39,6 +39,12 @@ public:
 	static void textRed(const char* content) { text(content, 1.0f, 0.0f, 0.0f, 1.0f); }
 	static void textGreen(const char* content) { text(content, 0.0f, 1.0f, 0.0f, 1.0f); }
 
+	static bool inputDragVec3(const char* label, float xyz[3], float increment = 1.0f);
+	static bool inputVec4(const char* label, float xyzw[4]);
+
+	/* minValue/maxValue : min/max value allowed for each element of the matrix */
+	static bool inputDragMat4x4(const char* label, float mat4x4[16], float increment = 1.0f);
+
 protected:
 	// Associates a Texture object with an ImTextureID
 	static inline std::unordered_map<ResourceHandle, ImTextureID> m_Textures;
