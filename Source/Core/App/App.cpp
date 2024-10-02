@@ -42,7 +42,11 @@ void App::runMainLoop()
         
         if (!bInSuspend)
         {
-            update(1.0f);
+            const double cpuFrameDeltaTime = Timer::getTime() - lastCpuFrameTime;
+            const double start = Timer::getTime();
+            update(cpuFrameDeltaTime);
+            const double end = Timer::getTime();
+            lastCpuFrameTime = end - start;
             render();
         }
     }

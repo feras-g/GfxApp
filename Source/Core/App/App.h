@@ -11,6 +11,7 @@ protected:
 	std::unique_ptr<RenderBackend> renderBackend;
 	std::unique_ptr<Window> window;
 	const char* m_appTitle; 
+	double lastCpuFrameTime = 1.0f;
 public:
 	App() = default;
 	virtual ~App() = default;

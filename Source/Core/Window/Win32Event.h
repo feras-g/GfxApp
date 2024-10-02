@@ -12,6 +12,8 @@ public:
 	void onClose();
 	void onMouseMove(LPARAM lParam);
 	void onWindowSizeChanged(LPARAM lParam);
+	void onKeyDown(WPARAM wParam);
+	void onKeyUp(WPARAM wParam);
 private:
 	HWND m_hwnd = nullptr;
 };

@@ -10,9 +10,9 @@ public:
 	static void init();
 
 	/* 
-		Get current time in milliseconds
+		Get time in seconds since application start
 	*/
-	static double getTimeMs();
+	static double getTime();
 
 protected:
 	static inline double qpcStartTime = 0.0f;

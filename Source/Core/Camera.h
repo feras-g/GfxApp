@@ -2,6 +2,7 @@
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <Core/CameraController.h>
 #include <Core/Graphics/GraphicsResources.hpp>
 
 class RenderBackend;
@@ -13,18 +14,14 @@ public:
 	Camera(glm::vec3 pos, glm::vec3 target, glm::vec3 up, float fovDegrees, float aspectRatio, float zNear, float zFar);
 
 	void init(float fovDegrees, float aspectRatio, float zNear, float zFar);
-	void update();
+	void update(float deltaTime);
 	void showUI();
 	void setAspectRatio(float aspectRatio);
 	void createGPUBuffer(RenderBackend* renderBackend);
 
-	enum class CameraControllerType
-	{
-		FPS, 
-		ORBIT
-	};
+	friend class ICameraController;
 
-	CameraControllerType cameraControllerType = CameraControllerType::FPS;
+	FlyCameraController controller;
 
 	Buffer ubo;
 

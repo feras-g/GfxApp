@@ -210,7 +210,8 @@ void TexturedTriangleSample::update(float dt)
 {
 	BaseSampleApp::update(dt);
 	EngineImGui::update(dt);
-	m_Camera.update();
+
+	m_Camera.update(dt);
 }
 
 void TexturedTriangleSample::render()

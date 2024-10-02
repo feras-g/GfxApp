@@ -204,7 +204,7 @@ void PostFXSample::createShaders()
 
 void PostFXSample::dispatchComputeShader(Techniques technique)
 {
-	double start = Timer::getTimeMs();
+	double start = Timer::getTime();
 	const uint32_t workgroupCountX = m_InputImageData.width / POSTFX_WORKGROUP_DIMENSION;
 	const uint32_t workgroupCountY = m_InputImageData.height / POSTFX_WORKGROUP_DIMENSION;
 
@@ -213,7 +213,7 @@ void PostFXSample::dispatchComputeShader(Techniques technique)
 	renderBackend->bindPipeline(cmdBuffer, m_Pipelines[(size_t)technique]);
 	renderBackend->dispatch(cmdBuffer, workgroupCountX, workgroupCountY, 1);
 	renderBackend->submitSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
-	double end = Timer::getTimeMs();
+	double end = Timer::getTime();
 	LOG_INFO("Elapsed CPU time (ms) : {}", end-start);
 }
 

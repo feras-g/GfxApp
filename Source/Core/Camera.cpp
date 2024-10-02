@@ -5,6 +5,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <Core/EngineImGui.h>
 #include <Core/Graphics/Components/RenderBackend.h>
+#include <Core/Window/Input.h>
 
 Camera::Camera(glm::vec3 pos, glm::vec3 target, glm::vec3 up, float fovDegrees, float aspectRatio, float zNear, float zFar)
 	: m_Pos(pos), m_Target(target), m_Up(up), m_fovDegrees(fovDegrees), m_AspectRatio(aspectRatio), m_zNear(zNear), m_zFar(zFar), needsUpdate(true)
@@ -24,13 +25,51 @@ void Camera::init(float fovDegrees, float aspectRatio, float zNear, float zFar)
 	needsUpdate = true;
 }
 
-void Camera::update()
+void Camera::update(float deltaTime)
 {
 	showUI();
 
+	if (Input::getInstance().isKeyDown(EngineKey_Z))
+	{
+
+		controller.translate(shaderInfo.view, m_Pos, m_Target, m_Up, glm::vec3(0, 0, -1) * deltaTime * 0.001f);
+		LOG_INFO("Z");
+		needsUpdate = true;
+	}
+
+	if (Input::getInstance().isKeyDown(EngineKey_S))
+	{
+		controller.translate(shaderInfo.view, m_Pos, m_Target, m_Up, glm::vec3(0, 0, 1) * deltaTime * 0.001f);
+		LOG_INFO("S");
+		needsUpdate = true;
+
+	}
+
+	if (Input::getInstance().isKeyDown(EngineKey_Q))
+	{
+		controller.translate(shaderInfo.view, m_Pos, m_Target, m_Up, glm::vec3(-1, 0, 0) * deltaTime * 0.001f);
+		LOG_INFO("Q");
+		needsUpdate = true;
+
+	}
+
+	if (Input::getInstance().isKeyDown(EngineKey_D))
+	{
+		controller.translate(shaderInfo.view, m_Pos, m_Target, m_Up, glm::vec3(1, 0, 0) * deltaTime * 0.001f);
+		LOG_INFO("D");
+		needsUpdate = true;
+	}
+
+	if (Input::getInstance().isKeyDown(EngineKey_Space))
+	{
+		controller.translate(shaderInfo.view, m_Pos, m_Target, m_Up, glm::vec3(0, 1, 0) * deltaTime * 0.001f);
+		LOG_INFO("Space");
+		needsUpdate = true;
+	}
+
+
 	if (needsUpdate)
 	{
-		shaderInfo.view = glm::lookAt(m_Pos, m_Target, m_Up);
 		shaderInfo.projection = glm::perspective(glm::radians(m_fovDegrees), m_AspectRatio, m_zNear, m_zFar);
 		memcpy(ubo.mapPtr, &shaderInfo, sizeof(Camera::ShaderInfo));
 		needsUpdate = false;

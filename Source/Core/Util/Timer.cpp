@@ -6,7 +6,7 @@ void Timer::init()
 	QueryPerformanceCounter(&qpcStart);
 }
 
-double Timer::getTimeMs()
+double Timer::getTime()
 {
 	LARGE_INTEGER qpcEnd;
 	QueryPerformanceCounter(&qpcEnd);
