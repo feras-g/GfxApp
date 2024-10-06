@@ -70,6 +70,7 @@ void Camera::update(float deltaTime)
 
 	if (needsUpdate)
 	{
+		controller.updateView(shaderInfo.view, m_Pos, m_Target, m_Up);
 		shaderInfo.projection = glm::perspective(glm::radians(m_fovDegrees), m_AspectRatio, m_zNear, m_zFar);
 		memcpy(ubo.mapPtr, &shaderInfo, sizeof(Camera::ShaderInfo));
 		needsUpdate = false;
@@ -98,7 +99,7 @@ void Camera::createGPUBuffer(RenderBackend* renderBackend)
 	ubo.debugName = "CameraInfo UBO";
 	ubo.desc.usageFlags = BufferDesc::Usage::UNIFORM_BUFFER;
 	ubo.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
-	ubo.desc.size = sizeof(shaderInfo);
+	ubo.desc.sizeBytes = sizeof(shaderInfo);
 
 	renderBackend->createBuffer(ubo, &shaderInfo, sizeof(shaderInfo));
 }

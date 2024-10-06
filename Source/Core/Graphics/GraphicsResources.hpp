@@ -80,12 +80,12 @@ struct TextureDesc
 	ImageLayout imageLayout = ImageLayout::UNDEFINED;
 	ImageAspect imageAspect = ImageAspect::ASPECT_NONE;
 
-	enum class Type
+	enum class ImageType
 	{
 		TEXTURE_1D,
 		TEXTURE_2D,
 		TEXTURE_3D,
-	} imageType = Type::TEXTURE_2D;
+	} imageType = ImageType::TEXTURE_2D;
 
 	ImageUsage imageUsage = USAGE_NONE;
 };
@@ -301,7 +301,7 @@ enum MemoryType
 struct BufferDesc
 {
 	/* Size in bytes of the buffer to be created */
-	uint32_t size = 0; 
+	uint32_t sizeBytes = 0; 
 
 	MemoryType memoryTypeFlags = MemoryType::MEMORY_TYPE_DEVICE_LOCAL;
 

@@ -1,10 +1,13 @@
 #include <Core/App/BaseSampleApp.h>
 #include <Core/Camera.h>
+#include <Core/Util/Utils.h>
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <Core/EngineImGui.h>
+
+#include <Core/Graphics/Mesh.h>
 
 class TexturedTriangleSample : public BaseSampleApp
 {
@@ -16,33 +19,18 @@ public:
 	void cleanup() override;
 
 protected:
-	Shader m_VS_Mesh;
-	Shader m_FS_Textured;
+	Shader m_VertexShader_Mesh;
+	Shader m_FragmentShader_Textured;
 
-	Texture m_checkerboardTexture;
 	GraphicsPipeline m_TexturedMeshGraphicsPipeline;
 
 	Camera m_Camera;
 
-	struct SimpleMaterial
-	{
-		Texture albedo;
-	};
-	
-	struct SimpleMesh
-	{
-		struct ShaderInfo
-		{
-			glm::mat4 model = glm::identity<glm::mat4>();
-		} shaderInfo;
+	Image m_Image;
+	Texture m_Texture;
+	Material m_Material;
 
-		Buffer ubo;
-
-		Buffer vertexBuffer;
-		SimpleMaterial material;
-	};
-
-	SimpleMesh m_TriangleMesh;
+	Mesh m_TriangleMesh;
 };
 
 void TexturedTriangleSample::sampleInit()
@@ -54,30 +42,25 @@ void TexturedTriangleSample::sampleInit()
 
 	printf("Initializing TexturedTriangleSample\n");
 
-	std::array<uint8_t, 256 * 256> pixelData;
-	for (int x = 0; x < 256; x++)
-	{
-		for (int y = 0; y < 256; y++)
-		{
-			if (x % 10 == 0)
-			{
-				pixelData[x * 256 + y] = 127;
-			}
-			else
-			{
-				pixelData[x * 256 + y] = 255;
-			}
-		}
-	}
+	FileUtils::loadImage(m_Image, GenericUtils::getWorkingDirectoryPath() + "/Assets/Images/32x32.png");
+	m_Texture.debugName = "Texture";
+	m_Texture.desc.format = Format::R8G8B8A8_UNORM;
+	m_Texture.desc.width = m_Image.width;
+	m_Texture.desc.height = m_Image.height;
+	m_Texture.desc.imageAspect = ImageAspect::ASPECT_COLOR;
+	m_Texture.desc.imageUsage = ImageUsage::USAGE_SAMPLED;
+	renderBackend->createTexture(m_Texture, m_Image.getDataPtr(), m_Image.getSizeBytes());
 
-	m_checkerboardTexture.debugName = "Checkerboard Texture";
-	m_checkerboardTexture.desc.width = 256;
-	m_checkerboardTexture.desc.height = 256;
-	m_checkerboardTexture.desc.format = Format::R8_UINT;
-	m_checkerboardTexture.desc.arrayLayers = 1;
-	m_checkerboardTexture.desc.imageUsage = ImageUsage::USAGE_SAMPLED;
-	m_checkerboardTexture.desc.imageAspect = ImageAspect::ASPECT_COLOR;
-	renderBackend->createTexture(m_checkerboardTexture, pixelData.data(), pixelData.size());
+	std::array<VertexDesc::Element, 3> triangleVertices
+	{
+		// UV space is (0,0) in top-left corner
+		// NDC space origing is (-1, -1) in top-left corner. Y axis points down.
+		VertexDesc::Element{.pos = { -1.0f,  1.0f, 0.0f, 1.0f }, .uv = { 0.0f,  1.0f }}, // bottom left
+		VertexDesc::Element{.pos = {  1.0f,  1.0f, 0.0f, 1.0f }, .uv = { 1.0f,  1.0f }}, // bottom right
+		VertexDesc::Element{.pos = {  0.0f, -1.0f, 0.0f, 1.0f }, .uv = { 0.5f,  0.0f }}, // up
+	};
+
+	m_TriangleMesh.createFromData(*renderBackend, triangleVertices);
 
 	DescriptorSetLayout perFrameDescriptorSet;
 	perFrameDescriptorSet.bindings.push_back(
@@ -89,121 +72,58 @@ void TexturedTriangleSample::sampleInit()
 			.shaderStages = ShaderStageFlag::SHADER_STAGE_VERTEX,
 			.bufferDescriptorData
 			{
-				{ m_Camera.ubo.gfxApiResourceHandle, 0, m_Camera.ubo.desc.size }
+				{ m_Camera.ubo.gfxApiResourceHandle, 0, m_Camera.ubo.desc.sizeBytes }
 			}
 		});
 
-	// Mesh Info UBO
-	m_TriangleMesh.ubo.debugName = "MeshInfo UBO";
-	m_TriangleMesh.ubo.desc.usageFlags = BufferDesc::Usage::UNIFORM_BUFFER;
-	m_TriangleMesh.ubo.desc.size = sizeof(m_TriangleMesh.shaderInfo);
-	renderBackend->createBuffer(m_TriangleMesh.ubo, &m_TriangleMesh.shaderInfo, sizeof(m_TriangleMesh.shaderInfo));
+	DescriptorBinding& meshDescriptorBinding = m_TriangleMesh.getDescriptorBinding();
+	meshDescriptorBinding.bindingNumber = 1;
+	perFrameDescriptorSet.bindings.push_back({ meshDescriptorBinding });
 
 	perFrameDescriptorSet.bindings.push_back(
 		{
-			.debugName = "Descriptor Binding : Mesh Info UBO",
-			.bindingNumber = 1,
+			.debugName = "Texture",
+			.bindingNumber = 2,
 			.descriptorCount = 1,
-			.descriptorType = DescriptorType::UNIFORM_BUFFER,
-			.shaderStages = ShaderStageFlag::SHADER_STAGE_VERTEX,
-			.bufferDescriptorData
+			.descriptorType = DescriptorType::COMBINED_IMAGE_SAMPLER,
+			.shaderStages = ShaderStageFlag::SHADER_STAGE_FRAGMENT,
+			.imageDescriptorData
 			{
-				{ m_TriangleMesh.ubo.gfxApiResourceHandle, 0, m_TriangleMesh.ubo.desc.size }
+				{ m_Texture.gfxApiResourceHandle, ImageLayout::SHADER_READ_ONLY }
 			}
 		});
-
-	//perFrameDescriptorSet.bindings.push_back(
-	//	{
-	//		.debugName = "Model Texture",
-	//		.bindingNumber = 1,
-	//		.descriptorCount = 1,
-	//		.descriptorType = DescriptorType::COMBINED_IMAGE_SAMPLER,
-	//		.shaderStages = ShaderStageFlag::SHADER_STAGE_FRAGMENT,
-	//		.imageDescriptorData
-	//		{
-	//			{ m_checkerboardTexture.gfxApiResourceHandle, ImageLayout::SHADER_READ_ONLY }
-	//		}
-	//	});
 	
-	m_VS_Mesh.desc =
+	m_VertexShader_Mesh.desc =
 	{
 		.stage = ShaderStage::SHADER_STAGE_VERTEX,
 		.shaderFilename = "Default.vert.hlsl",
-		.descriptorSetLayouts =
-		{
-			perFrameDescriptorSet,
-		}
+		.descriptorSetLayouts = { perFrameDescriptorSet }
 	};
 
-	renderBackend->createShader(m_VS_Mesh);
+	renderBackend->createShader(m_VertexShader_Mesh);
 
-	m_FS_Textured.desc =
+	m_FragmentShader_Textured.desc =
 	{
 		.stage = ShaderStage::SHADER_STAGE_FRAGMENT,
 		.shaderFilename = "TexturedMesh.frag.hlsl",
-		.descriptorSetLayouts
-		{
-			perFrameDescriptorSet
-		}
+		.descriptorSetLayouts { perFrameDescriptorSet }
 	};
 
-	renderBackend->createShader(m_FS_Textured);
+	renderBackend->createShader(m_FragmentShader_Textured);
 
 	m_TexturedMeshGraphicsPipeline.debugName = "Textured Mesh Graphics Pipeline";
+	m_TexturedMeshGraphicsPipeline.desc.vertexInputState.vertexBindings = { VertexDesc::binding };
+	m_TexturedMeshGraphicsPipeline.desc.vertexInputState.vertexAttributes = { VertexDesc::attributePOS, VertexDesc::attributeUV };
 
-	struct Vertex
-	{
-		glm::vec4 pos;
-		glm::vec2 uv;
-	};
-
-
-	std::array<Vertex, 3> triangleVertices
-	{
-		Vertex{.pos = {  1.0f,  1.0f, 0.0f, 1.0f }, .uv = { 0.0f,  0.0f }},	// bottom right
-		Vertex{.pos = {  0.0f, -1.0f, 0.0f, 1.0f }, .uv = { 0.5f,  1.0f }}, // up
-		Vertex{.pos = {  -1.0f,  1.0f, 0.0f, 1.0f }, .uv = { 1.0f,  0.0f }}, // bottom left
-	};
-
-	m_TriangleMesh.vertexBuffer.desc.usageFlags = BufferDesc::Usage::VERTEX_BUFFER;
-	m_TriangleMesh.vertexBuffer.desc.size  = triangleVertices.size() * sizeof(Vertex);
-	renderBackend->createBuffer(m_TriangleMesh.vertexBuffer, triangleVertices.data(), triangleVertices.size() * sizeof(Vertex));
-
-	m_TexturedMeshGraphicsPipeline.desc.vertexInputState.vertexBindings =
-	{
-		{
-			.index = 0,
-			.stride = sizeof(Vertex),
-			.inputRate = VertexInputRate::PER_VERTEX,
-		}
-	};
-
-	m_TexturedMeshGraphicsPipeline.desc.vertexInputState.vertexAttributes =
-	{
-		// pos
-		VertexInputAttributeDesc
-		{
-			.bindingIndex = 0,
-			.location = 0,
-			.offset = 0,
-			.format = Format::R32G32B32A32_SFLOAT,
-		},
-		// uv
-		VertexInputAttributeDesc
-		{
-			.bindingIndex = 0,
-			.location = 1,
-			.offset = GetFormatSizeInBytes(Format::R32G32B32A32_SFLOAT),
-			.format = Format::R32G32_SFLOAT,
-		}
-	};
-
-	m_TexturedMeshGraphicsPipeline.desc.VS = m_VS_Mesh.gfxApiResourceHandle;
-	m_TexturedMeshGraphicsPipeline.desc.FS = m_FS_Textured.gfxApiResourceHandle;
+	m_TexturedMeshGraphicsPipeline.desc.VS = m_VertexShader_Mesh.gfxApiResourceHandle;
+	m_TexturedMeshGraphicsPipeline.desc.FS = m_FragmentShader_Textured.gfxApiResourceHandle;
 
 	RenderPassDesc renderPass;
 	renderPass.colorFormats = { renderBackend->getSwapchainFormat() };
 	renderBackend->createGraphicsPipeline(m_TexturedMeshGraphicsPipeline, renderPass);
+
+
+
 }
 
 void TexturedTriangleSample::update(float dt)
@@ -227,9 +147,9 @@ void TexturedTriangleSample::render()
 	// Bind pipeline
 	renderBackend->bindPipeline(cmdBuffer, m_TexturedMeshGraphicsPipeline);
 	// Bind Vertex buffer
-	renderBackend->bindVertexBuffer(cmdBuffer, m_TriangleMesh.vertexBuffer);
+	renderBackend->bindVertexBuffer(cmdBuffer, m_TriangleMesh.getVertexBuffer());
 	// Draw mesh
-	renderBackend->draw(3, 0);
+	renderBackend->draw(3, 0, m_TriangleMesh.getInstanceCount(), 0);
 
 	EngineImGui::render(cmdBuffer);
 

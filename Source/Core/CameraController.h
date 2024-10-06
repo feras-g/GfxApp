@@ -17,12 +17,14 @@ public:
 		return void
 	*/
 	virtual void translate(glm::mat4& view, glm::vec3& pos, glm::vec3& target, glm::vec3& up, const glm::vec3& offset) = 0;
+	virtual void updateView(glm::mat4& view, glm::vec3& pos, glm::vec3& target, glm::vec3& up) = 0;
 	virtual void rotate() = 0;
 };
 
 class FlyCameraController : public ICameraController
 {
 public:
-	virtual void translate(glm::mat4& view, glm::vec3& pos, glm::vec3& target, glm::vec3& up, const glm::vec3& translation) override;
+	virtual void translate(glm::mat4& view, glm::vec3& pos, glm::vec3& target, glm::vec3& up, const glm::vec3& translation) final override;
+	virtual void updateView(glm::mat4& view, glm::vec3& pos, glm::vec3& target, glm::vec3& up) final override;
 	virtual void rotate() override;
 };

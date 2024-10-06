@@ -145,7 +145,7 @@ void PostFXSample::cleanup()
 void PostFXSample::createTextures()
 {
 	// Input
-	FileUtils::loadImage(m_InputImageData, GenericUtils::getCurrentPath() + "/Assets/Images/32x32.png");
+	FileUtils::loadImage(m_InputImageData, GenericUtils::getWorkingDirectoryPath() + "/Assets/Images/32x32.png");
 	m_Input.debugName = "PostFX Input";
 	m_Input.desc.format = Format::R8G8B8A8_UNORM;
 	m_Input.desc.width = m_InputImageData.width;

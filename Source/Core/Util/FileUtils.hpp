@@ -3,12 +3,16 @@
 #include <iostream>
 #include <vector>
 
-struct Image
+class Image
 {
-	const int channels = 4;
-	int width, height; // channels = # 8-bit components per pixel
-	size_t getSizeBytes() { return width * height  * 4 * sizeof(unsigned char); }
+public:
 	unsigned char* getDataPtr() { return data.data(); }
+	size_t getSizeBytes() { return width * height  * 4 * sizeof(unsigned char); }
+	int width, height; // channels = # 8-bit components per pixel
+	const int channels = 4;
+
+	friend class FileUtils;
+protected:
 	std::vector<unsigned char> data;
 };
 

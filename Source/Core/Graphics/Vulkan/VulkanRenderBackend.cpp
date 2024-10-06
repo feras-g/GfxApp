@@ -246,7 +246,7 @@ void VulkanRenderBackend::createTexture(Texture& texture, const void* initialDat
 		Buffer imageStagingBuffer;
 		imageStagingBuffer.desc.usageFlags = BufferDesc::Usage::TRANSFER_SRC;
 		imageStagingBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
-		imageStagingBuffer.desc.size = initialDataSize;
+		imageStagingBuffer.desc.sizeBytes = initialDataSize;
 		imageStagingBuffer.gfxApiResourceHandle = createVulkanBuffer(imageStagingBuffer.desc);
 
 		VulkanBuffer* pVulkanBuffer = m_bufferManager.getPtrToResource(imageStagingBuffer.gfxApiResourceHandle);
@@ -318,7 +318,7 @@ ResourceHandle VulkanRenderBackend::createVulkanBuffer(BufferDesc desc)
 	VkBufferCreateInfo bufferInfo =
 	{
 		.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-		.size = desc.size,
+		.size = desc.sizeBytes,
 		.usage = ConvertBufferUsageFlags(desc.usageFlags),
 		.sharingMode = VK_SHARING_MODE_EXCLUSIVE,
 	};
@@ -738,7 +738,7 @@ void VulkanRenderBackend::createBuffer(Buffer& buffer, const void* initialData, 
 	{
 		// Create and initiliaze staging buffer
 		Buffer stagingBuffer;
-		stagingBuffer.desc.size = initialDataSize;
+		stagingBuffer.desc.sizeBytes = initialDataSize;
 		stagingBuffer.desc.usageFlags = BufferDesc::Usage::TRANSFER_SRC;
 		stagingBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
 
@@ -1269,11 +1269,11 @@ void VulkanRenderBackend::bindVertexBuffer(const CommandBuffer& cmdBuffer, const
 	vkCmdBindVertexBuffers(*pVkCmdBuffer, 0, 1, &pVulkanBuffer->buffer, &offset);
 }
 
-void VulkanRenderBackend::draw(uint32_t vertexCount, uint32_t firstVertex)
+void VulkanRenderBackend::draw(uint32_t vertexCount, uint32_t firstVertex, uint32_t instanceCount, uint32_t firstInstance)
 {
 	const uint32_t familyIndex = m_vulkanContext.queueFamilyIndices[QueueFamily::QF_GRAPHICS];
 
-	vkCmdDraw(getCurrentFrame().cmdBuffer[familyIndex], vertexCount, 1, firstVertex, 0);
+	vkCmdDraw(getCurrentFrame().cmdBuffer[familyIndex], vertexCount, instanceCount, firstVertex, firstInstance);
 }
 
 void VulkanRenderBackend::drawIndexed(uint32_t indexCount, uint32_t firstIndex)
@@ -1318,6 +1318,7 @@ void const* VulkanRenderBackend::getApiSamplerHandle(const Sampler& sampler)
 void VulkanRenderBackend::setViewports(uint32_t viewportCount, const ViewportDesc viewportDescs[MAX_VIEWPORTS])
 {
 	ENGINE_ASSERT(viewportCount <= MAX_VIEWPORTS);
+	static const bool flipY = false;
 	VkViewport viewports[MAX_VIEWPORTS];
 	for (uint32_t i = 0; i < viewportCount; i++)
 	{

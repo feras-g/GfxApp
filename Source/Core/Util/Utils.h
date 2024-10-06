@@ -6,5 +6,5 @@
 namespace GenericUtils
 {
 	/* Returns the absolute path of the working directory */
-	std::string getCurrentPath();
+	std::string getWorkingDirectoryPath();
 }

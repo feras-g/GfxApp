@@ -36,7 +36,7 @@ public:
     virtual void const * getApiSamplerHandle(const Sampler& sampler) final override;
 
     /* Draw commands */
-    virtual void draw(uint32_t vertexCount, uint32_t firstVertex) final override;
+    virtual void draw(uint32_t vertexCount, uint32_t firstVertex, uint32_t instanceCount, uint32_t firstInstance) final override;
     virtual void drawIndexed(uint32_t indexCount, uint32_t firstIndex) final override;
     virtual void dispatch(const CommandBuffer& cmdBuffer, uint32_t numWorkgroupsX, uint32_t numWorkgroupsY, uint32_t numWorkgroupsZ) final override;
 
@@ -165,15 +165,15 @@ static constexpr VkColorSpaceKHR ConvertColorSpace(ColorSpace colorSpace)
     return VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
 }
 
-static constexpr VkImageType ConvertImageType(TextureDesc::Type imageType)
+static constexpr VkImageType ConvertImageType(TextureDesc::ImageType imageType)
 {
     switch (imageType)
     {
-    case TextureDesc::Type::TEXTURE_1D:
+    case TextureDesc::ImageType::TEXTURE_1D:
         return VK_IMAGE_TYPE_1D;
-    case TextureDesc::Type::TEXTURE_2D:
+    case TextureDesc::ImageType::TEXTURE_2D:
         return VK_IMAGE_TYPE_2D;
-    case TextureDesc::Type::TEXTURE_3D:
+    case TextureDesc::ImageType::TEXTURE_3D:
         return VK_IMAGE_TYPE_3D;
     }
 

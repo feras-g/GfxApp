@@ -10,7 +10,7 @@
 
 ComPtr<IDxcCompiler3> ShaderCompiler::m_dxcCompiler;
 
-const std::string shaderBaseFolder = GenericUtils::getCurrentPath() + "/Assets/Shaders/";
+const std::string shaderBaseFolder = GenericUtils::getWorkingDirectoryPath() + "/Assets/Shaders/";
 
 /*
 	https://github.com/microsoft/hlsl-specs/blob/main/proposals/0016-c-interface-compiler-library.md 
