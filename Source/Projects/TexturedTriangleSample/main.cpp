@@ -37,7 +37,7 @@ void TexturedTriangleSample::sampleInit()
 {
 	EngineImGui::init(App::window->getHandle(), App::renderBackend.get());
 
-	m_Camera.init(60.0f, window->getAspectRatio(), 0.0f, 100.0f);
+	m_Camera.init(60.0f, window->getAspectRatio(), 0.0f, 1.0f);
 	m_Camera.createGPUBuffer(App::renderBackend.get());
 
 	printf("Initializing TexturedTriangleSample\n");
@@ -121,9 +121,6 @@ void TexturedTriangleSample::sampleInit()
 	RenderPassDesc renderPass;
 	renderPass.colorFormats = { renderBackend->getSwapchainFormat() };
 	renderBackend->createGraphicsPipeline(m_TexturedMeshGraphicsPipeline, renderPass);
-
-
-
 }
 
 void TexturedTriangleSample::update(float dt)
@@ -149,7 +146,7 @@ void TexturedTriangleSample::render()
 	// Bind Vertex buffer
 	renderBackend->bindVertexBuffer(cmdBuffer, m_TriangleMesh.getVertexBuffer());
 	// Draw mesh
-	renderBackend->draw(3, 0, m_TriangleMesh.getInstanceCount(), 0);
+	renderBackend->draw(m_TriangleMesh.getVertexCount(), 0, m_TriangleMesh.getInstanceCount(), 0);
 
 	EngineImGui::render(cmdBuffer);
 

@@ -196,6 +196,7 @@ static void setKeyState(WPARAM wParam, bool isKeyDown)
 	case VK_ADD: input.keyboard.keyState[EngineKey_KeypadAdd] = isKeyDown; break;
 		//case IM_VK_KEYPAD_ENTER: input.keyboard.keyState[EngineKey_KeypadEnter] = isKeyDown; break;
 	case VK_LSHIFT: input.keyboard.keyState[EngineKey_LeftShift] = isKeyDown; break;
+	case VK_SHIFT: input.keyboard.keyState[EngineKey_ModShift] = isKeyDown; break;
 	case VK_LCONTROL: input.keyboard.keyState[EngineKey_LeftCtrl] = isKeyDown; break;
 	case VK_LMENU: input.keyboard.keyState[EngineKey_LeftAlt] = isKeyDown; break;
 	case VK_LWIN: input.keyboard.keyState[EngineKey_LeftSuper] = isKeyDown; break;

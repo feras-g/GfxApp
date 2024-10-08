@@ -123,6 +123,7 @@ enum EngineKey : int
 	EngineKey_AppBack,
 	EngineKey_AppForward,
 	EngineKey_None,
+	EngineKey_ModShift,
 	EngineKey_Count,
 };
 

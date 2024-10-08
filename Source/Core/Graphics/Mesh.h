@@ -57,7 +57,8 @@ public:
 
 	void addInstance(glm::mat4 modelInstance);
 
-	uint32_t getInstanceCount() { return m_InstanceCount; }
+	constexpr uint32_t getInstanceCount() const { return m_InstanceCount; }
+	constexpr uint32_t getVertexCount() const { return m_VertexCount; }
 
 protected:
 	
@@ -66,6 +67,7 @@ protected:
 		std::array<glm::mat4, kMaxInstancesPerMesh> model { glm::identity<glm::mat4>() };
 	} shaderInfo;
 
+	uint32_t m_VertexCount = 0;
 	uint32_t m_InstanceCount = 1;
 	Buffer m_ShaderInfoGPUBuffer;
 	Buffer m_VertexBuffer;

@@ -8,14 +8,12 @@ void Mesh::createFromData(RenderBackend& renderBackend, std::span<VertexDesc::El
 	m_VertexBuffer.desc.sizeBytes = vertices.size() * sizeof(VertexDesc::Element);
 	renderBackend.createBuffer(m_VertexBuffer, vertices.data(), vertices.size() * sizeof(VertexDesc::Element));
 
-
-	addInstance(glm::translate(glm::identity<glm::mat4>(), glm::vec3(1, 0, 0)));
-	addInstance(glm::translate(glm::identity<glm::mat4>(), glm::vec3(2, 0, 0)));
-	addInstance(glm::translate(glm::identity<glm::mat4>(), glm::vec3(3, 0, 0)));
+	m_VertexCount = static_cast<uint32_t>(vertices.size());
 
 	m_ShaderInfoGPUBuffer.debugName = "Mesh Info";
-	m_ShaderInfoGPUBuffer.desc.usageFlags = BufferDesc::Usage::UNIFORM_BUFFER;
+	m_ShaderInfoGPUBuffer.desc.usageFlags = BufferDesc::Usage::UNIFORM_BUFFER ;
 	m_ShaderInfoGPUBuffer.desc.sizeBytes = sizeof(shaderInfo);
+	m_ShaderInfoGPUBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
 	renderBackend.createBuffer(m_ShaderInfoGPUBuffer, &shaderInfo, sizeof(shaderInfo));
 
 	m_DescriptorBinding.debugName = "Descriptor Binding : Mesh Info UBO";
@@ -41,5 +39,6 @@ void Mesh::addInstance(glm::mat4 modelInstance)
 	{
 		m_InstanceCount += 1;
 		shaderInfo.model[m_InstanceCount - 1] = modelInstance;
+		memcpy(m_ShaderInfoGPUBuffer.mapPtr, shaderInfo.model.data(), sizeof(shaderInfo));
 	}
 }
