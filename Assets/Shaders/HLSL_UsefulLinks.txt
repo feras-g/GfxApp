@@ -1,0 +1,2 @@
+https://learn.microsoft.com/en-us/windows/win32/direct3d12/resource-binding-in-hlsl
+https://www.lei.chat/posts/hlsl-for-vulkan-resources/

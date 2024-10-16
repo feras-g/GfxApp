@@ -22,6 +22,8 @@ public:
 	virtual void onSuspend();
 	virtual void onResume();
 	virtual void onWindowSizeChanged(uint32_t width, uint32_t height);
+	virtual void onMouseMove(uint32_t x, uint32_t y);
+	virtual void onLeftMouseButtonDown(uint32_t x, uint32_t y);
 
 	/* Main application loop */
 	void runMainLoop();

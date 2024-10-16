@@ -1,5 +1,4 @@
 #include <Core/App/BaseSampleApp.h>
-#include <Core/Camera.h>
 #include <Core/Util/Utils.h>
 
 #include <glm/glm.hpp>
@@ -16,6 +15,9 @@ public:
 	void update(float dt) override;
 	void render() override;
 	void onWindowSizeChanged(uint32_t width, uint32_t height) override;
+	void onMouseMove(uint32_t x, uint32_t y) override;
+	void onLeftMouseButtonDown(uint32_t x, uint32_t y) override;
+
 	void cleanup() override;
 
 protected:
@@ -23,8 +25,6 @@ protected:
 	Shader m_FragmentShader_Textured;
 
 	GraphicsPipeline m_TexturedMeshGraphicsPipeline;
-
-	Camera m_Camera;
 
 	Image m_Image;
 	Texture m_Texture;
@@ -36,9 +36,6 @@ protected:
 void TexturedTriangleSample::sampleInit()
 {
 	EngineImGui::init(App::window->getHandle(), App::renderBackend.get());
-
-	m_Camera.init(60.0f, window->getAspectRatio(), 0.0f, 1.0f);
-	m_Camera.createGPUBuffer(App::renderBackend.get());
 
 	printf("Initializing TexturedTriangleSample\n");
 
@@ -125,10 +122,9 @@ void TexturedTriangleSample::sampleInit()
 
 void TexturedTriangleSample::update(float dt)
 {
-	BaseSampleApp::update(dt);
 	EngineImGui::update(dt);
-
-	m_Camera.update(dt);
+	BaseSampleApp::update(dt);
+	InputManager& input = InputManager::getInstance();
 }
 
 void TexturedTriangleSample::render()
@@ -156,8 +152,17 @@ void TexturedTriangleSample::render()
 
 void TexturedTriangleSample::onWindowSizeChanged(uint32_t width, uint32_t height)
 {
-	App::onWindowSizeChanged(width, height);
-	m_Camera.setAspectRatio(window->getAspectRatio());
+	BaseSampleApp::onWindowSizeChanged(width, height);
+}
+
+void TexturedTriangleSample::onMouseMove(uint32_t x, uint32_t y)
+{
+	BaseSampleApp::onMouseMove(x, y);
+}
+
+void TexturedTriangleSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
+{
+	BaseSampleApp::onLeftMouseButtonDown(x, y);
 }
 
 void TexturedTriangleSample::cleanup()

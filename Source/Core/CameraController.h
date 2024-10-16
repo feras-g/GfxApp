@@ -2,6 +2,10 @@
 
 #include <glm/glm.hpp>
 
+static constexpr float M_PI = 3.14159265;
+static constexpr float M_PI_TIMES_2 = 6.2831853;
+static constexpr float M_PI_OVER_2 = 1.57079632;
+
 class ICameraController
 {
 public:
@@ -17,14 +21,48 @@ public:
 		return void
 	*/
 	virtual void translate(glm::mat4& view, glm::vec3& pos, glm::vec3& target, glm::vec3& up, const glm::vec3& offset) = 0;
-	virtual void updateView(glm::mat4& view, glm::vec3& pos, glm::vec3& target, glm::vec3& up) = 0;
 	virtual void rotate() = 0;
+	virtual glm::vec3& getPosition() { return m_Position; }
+
+protected:
+	glm::vec3 m_Up{ 0.0f, 1.0f, 0.0f };
+	glm::vec3 m_Position{ 0.0f, 0.0f, 10.0f }; // Camera position in cartesian coordinates
 };
 
 class FlyCameraController : public ICameraController
 {
 public:
 	virtual void translate(glm::mat4& view, glm::vec3& pos, glm::vec3& target, glm::vec3& up, const glm::vec3& translation) final override;
-	virtual void updateView(glm::mat4& view, glm::vec3& pos, glm::vec3& target, glm::vec3& up) final override;
 	virtual void rotate() override;
+};
+
+class OrbitCameraController
+{
+public:
+	void rotate(float yawAngleRadians, float pitchAngleRadians);
+	void moveForward(float distance);
+
+	constexpr bool isUpdated() { return m_bIsUpdated; }
+
+	/* Returns cartesian coordinate position from spherical coordinates */
+	glm::vec3& getPosition();
+	glm::vec3& getCenter();
+
+	bool showUI();
+
+protected:
+	void rotateAzimuth(float radians);
+	void rotatePolar(float radians);
+
+	const char* m_DebugName = "OrbitCameraController";
+	glm::vec3 m_Position{ 0.0f, 0.0f, 0.0f }; // Camera position in cartesian coordinates
+	glm::vec3 m_Center{ 0.0f, 0.0f, 0.0f };	  // Arcball sphere center - camera is rotated around this point
+
+	float m_Rho = 3.0f; // Radius of the sphere
+	float m_Phi = 0.0f; // Polar angle - Inclination - [0; PI]
+	float m_Theta = 0.0f; // Azimuth -  [0; 2*PI]
+
+	glm::vec3 debugPositionOffset{ 0.0f };
+
+	bool m_bIsUpdated = false;
 };

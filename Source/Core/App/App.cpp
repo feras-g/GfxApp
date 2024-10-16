@@ -31,8 +31,21 @@ void App::onWindowSizeChanged(uint32_t width, uint32_t height)
 
     renderBackend->prevSwapchain->desc.width  = clamped_width;
     renderBackend->prevSwapchain->desc.height = clamped_height;
+    window->info.width = clamped_width;
+    window->info.height = clamped_height;
     window->setAspectRatio((float)clamped_width/height);
 }
+
+void App::onMouseMove(uint32_t x, uint32_t y)
+{
+
+}
+
+void App::onLeftMouseButtonDown(uint32_t x, uint32_t y)
+{
+
+}
+
 
 void App::runMainLoop()
 {

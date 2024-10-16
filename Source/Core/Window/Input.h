@@ -130,6 +130,12 @@ enum EngineKey : int
 struct MouseInput
 {
 	glm::ivec2 posCursorClient;
+	glm::ivec2 posLeftButtonClick;
+
+	bool isLeftButtonDown() { return  leftMouseButtonDown; };
+
+	int wheelDelta = 0;
+	bool leftMouseButtonDown = false;
 };
 
 struct KeyboardInput
@@ -137,9 +143,10 @@ struct KeyboardInput
 	bool keyState[EngineKey_Count];
 };
 
-struct Input : public Singleton<Input>
+struct InputManager : public Singleton<InputManager>
 {
 	bool isKeyDown(EngineKey key) { return keyboard.keyState[key]; }
+
 	MouseInput mouse;
 	KeyboardInput keyboard;
 };

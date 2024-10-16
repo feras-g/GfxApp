@@ -8,7 +8,7 @@
 #include <Core/Window/Input.h>
 
 Camera::Camera(glm::vec3 pos, glm::vec3 target, glm::vec3 up, float fovDegrees, float aspectRatio, float zNear, float zFar)
-	: m_Pos(pos), m_Target(target), m_Up(up), m_fovDegrees(fovDegrees), m_AspectRatio(aspectRatio), m_zNear(zNear), m_zFar(zFar), needsUpdate(true)
+	: m_Pos(pos), m_Target(target), m_Up(up), m_fovDegrees(fovDegrees), m_AspectRatio(aspectRatio), m_zNear(zNear), m_zFar(zFar), m_ProjectionNeedsUpdate(true)
 {
 	shaderInfo.view = glm::lookAt(m_Pos, m_Target, m_Up);
 	shaderInfo.projection = glm::perspective(glm::radians(fovDegrees), m_AspectRatio, 0.1f, 100.0f);
@@ -20,82 +20,81 @@ void Camera::init(float fovDegrees, float aspectRatio, float zNear, float zFar)
 	shaderInfo.projection = glm::perspective(glm::radians(fovDegrees), m_AspectRatio, zNear, zFar);
 	m_fovDegrees = fovDegrees;
 	m_AspectRatio = aspectRatio;
-	m_zNear = zNear; 
+	m_zNear = glm::min(0.001f, zNear); 
 	m_zFar = zFar; 
-	needsUpdate = true;
+	m_ProjectionNeedsUpdate = true;
 }
 
 void Camera::update(float deltaTime)
 {
 	showUI();
 
-	if (Input::getInstance().isKeyDown(EngineKey_Z))
-	{
+	InputManager& input = InputManager::getInstance();
 
-		controller.translate(shaderInfo.view, m_Pos, m_Target, m_Up, glm::vec3(0, 0, -1) * deltaTime * 0.001f);
-		LOG_INFO("Z");
-		needsUpdate = true;
+	if (input.isKeyDown(EngineKey_Z))
+	{
+		controller.moveForward(-deltaTime * 0.001f);
 	}
 
-	if (Input::getInstance().isKeyDown(EngineKey_S))
+	if (input.isKeyDown(EngineKey_S))
 	{
-		controller.translate(shaderInfo.view, m_Pos, m_Target, m_Up, glm::vec3(0, 0, 1) * deltaTime * 0.001f);
-		LOG_INFO("S");
-		needsUpdate = true;
-
+		controller.moveForward(deltaTime * 0.001f);
 	}
 
-	if (Input::getInstance().isKeyDown(EngineKey_Q))
+	if (input.isKeyDown(EngineKey_UpArrow))
 	{
-		controller.translate(shaderInfo.view, m_Pos, m_Target, m_Up, glm::vec3(-1, 0, 0) * deltaTime * 0.001f);
-		LOG_INFO("Q");
-		needsUpdate = true;
-
+		controller.rotate(0.0f, glm::radians(-0.1f));
+		
 	}
 
-	if (Input::getInstance().isKeyDown(EngineKey_D))
+	if (input.isKeyDown(EngineKey_DownArrow))
 	{
-		controller.translate(shaderInfo.view, m_Pos, m_Target, m_Up, glm::vec3(1, 0, 0) * deltaTime * 0.001f);
-		LOG_INFO("D");
-		needsUpdate = true;
+		controller.rotate(0.0f, glm::radians(0.1f));
+		
 	}
 
-	if (Input::getInstance().isKeyDown(EngineKey_Space))
+	if (input.isKeyDown(EngineKey_RightArrow))
 	{
-		controller.translate(shaderInfo.view, m_Pos, m_Target, m_Up, glm::vec3(0, -1, 0) * deltaTime * 0.001f);
-		LOG_INFO("Space");
-		needsUpdate = true;
+		controller.rotate(glm::radians(0.1f), 0.0f);
+		
 	}
 
-	if (Input::getInstance().isKeyDown(EngineKey_ModShift))
+	if (input.isKeyDown(EngineKey_LeftArrow))
 	{
-		controller.translate(shaderInfo.view, m_Pos, m_Target, m_Up, glm::vec3(0, 1, 0) * deltaTime * 0.001f);
-		LOG_INFO("Space + Left Shift");
-		needsUpdate = true;
+		controller.rotate(glm::radians(-0.1f), 0.0f);
 	}
 
-	if (needsUpdate)
+	bool updateUbo = false;
+	if (controller.isUpdated())
 	{
-		controller.updateView(shaderInfo.view, m_Pos, m_Target, m_Up);
-		shaderInfo.projection = glm::perspective(glm::radians(m_fovDegrees), m_AspectRatio, m_zNear, m_zFar);
+		shaderInfo.view = glm::lookAt(controller.getPosition(), controller.getCenter(), { 0.0f, 1.0f, 0.0f });
 		memcpy(ubo.mapPtr, &shaderInfo, sizeof(Camera::ShaderInfo));
-		needsUpdate = false;
+		updateUbo = true;
 	}
+
+	if (m_ProjectionNeedsUpdate)
+	{
+		shaderInfo.projection = glm::perspective(glm::radians(m_fovDegrees), m_AspectRatio, m_zNear, m_zFar);
+		m_ProjectionNeedsUpdate = false;
+		updateUbo = true;
+	}
+
+	if (updateUbo)
+	{
+		memcpy(ubo.mapPtr, &shaderInfo, sizeof(Camera::ShaderInfo));
+	}
+
 }
 
 void Camera::showUI()
 {
-	needsUpdate |= EngineImGui::inputDragVec4("FOV | Aspect Ratio | zNear | zFar", m_fovDegrees, m_AspectRatio, m_zNear, m_zFar, 0.01f);
-	needsUpdate |= EngineImGui::inputDragVec3("Pos", glm::value_ptr(m_Pos), 0.01f);
-	needsUpdate |= EngineImGui::inputDragVec3("Target", glm::value_ptr(m_Target), 0.01f);
-	needsUpdate |= EngineImGui::inputDragMat4x4("View", glm::value_ptr(shaderInfo.view), 0.01f);
-	needsUpdate |= EngineImGui::inputDragMat4x4("Projection", glm::value_ptr(shaderInfo.projection), 0.01f);
+	m_ProjectionNeedsUpdate = controller.showUI();
 }
 
 void Camera::setAspectRatio(float aspectRatio)
 {
 	this->m_AspectRatio = aspectRatio;
-	needsUpdate = true;
+	m_ProjectionNeedsUpdate = true;
 }
 
 void Camera::createGPUBuffer(RenderBackend* renderBackend)
@@ -108,4 +107,19 @@ void Camera::createGPUBuffer(RenderBackend* renderBackend)
 	ubo.desc.sizeBytes = sizeof(shaderInfo);
 
 	renderBackend->createBuffer(ubo, &shaderInfo, sizeof(shaderInfo));
+}
+
+void Camera::rotate(glm::vec2 mouseClickPos)
+{
+	if (m_FirstMouseClick)
+	{
+		m_FirstMouseClick = false;
+		m_LastMousePos = mouseClickPos;
+		LOG_INFO("First click pos {} {}", m_LastMousePos.x, m_LastMousePos.y);
+	}
+
+	glm::vec2 mouseDelta = mouseClickPos - m_LastMousePos;
+	m_LastMousePos = mouseClickPos;
+	controller.rotate(glm::radians(mouseDelta.x), glm::radians(mouseDelta.y));
+	LOG_INFO("Curr mouse pos {} {}", m_LastMousePos.x, m_LastMousePos.y);
 }

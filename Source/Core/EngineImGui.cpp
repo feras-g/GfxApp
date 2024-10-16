@@ -139,7 +139,15 @@ bool EngineImGui::button(const char* name)
     return ImGui::Button(name);
 }
 
-void EngineImGui::text(const char* text, float r, float g, float b, float a)
+void EngineImGui::text(const char* fmt, ...)
+{
+    va_list args;
+    va_start(args, fmt);
+    ImGui::Text(fmt, args);
+    va_end(args);
+}
+
+void EngineImGui::textColored(const char* text, float r, float g, float b, float a)
 {
     ImGui::TextColored({ r, g, b, a }, text);
 }
@@ -170,6 +178,11 @@ bool EngineImGui::inputDragVec4(const char* label, float& x, float& y, float& z,
 bool EngineImGui::inputDragVec3(const char* label, float xyz[3], float increment)
 {
     return ImGui::DragFloat3(label, xyz, increment);
+}
+
+bool EngineImGui::inputDragFloat(const char* label, float& x, float increment)
+{
+    return ImGui::DragFloat(label, &x, increment);
 }
 
 bool EngineImGui::inputDragMat4x4(const char* label, float mat4x4[16], float increment)

@@ -1,20 +1,74 @@
 #include "CameraController.h"
+#include <Core/EngineImGui.h>
 
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+
 
 void FlyCameraController::translate(glm::mat4& view, glm::vec3& pos, glm::vec3& target, glm::vec3& up, const glm::vec3& translation)
 {
 	pos += translation;
-	updateView(view, pos, target, up);
 }
-
-void FlyCameraController::updateView(glm::mat4& view, glm::vec3& pos, glm::vec3& target, glm::vec3& up)
-{
-	view = glm::lookAt(pos, pos + target, up);
-}
-
 
 void FlyCameraController::rotate()
 {
 
+}
+
+void OrbitCameraController::rotateAzimuth(float radians)
+{
+	m_Theta = fmodf(m_Theta + radians, M_PI_TIMES_2);
+	printf("%f\n", m_Theta);
+	m_bIsUpdated = true;
+}
+
+void OrbitCameraController::rotatePolar(float radians)
+{
+	m_Phi = glm::clamp(m_Phi + radians, -M_PI_OVER_2, M_PI_OVER_2);
+	m_bIsUpdated = true;
+}
+
+void OrbitCameraController::rotate(float yawAngleRadians, float pitchAngleRadians)
+{
+	rotateAzimuth(yawAngleRadians);
+	rotatePolar(pitchAngleRadians);
+	m_bIsUpdated = true;
+}
+
+void OrbitCameraController::moveForward(float distance)
+{
+	m_Rho = std::max(1.0f, m_Rho + distance);
+	m_bIsUpdated = true;
+}
+
+glm::vec3& OrbitCameraController::getPosition()
+{
+	m_Position.x = -m_Rho * cosf(m_Phi) * cosf(m_Theta);
+	m_Position.y = -m_Rho * sinf(m_Phi);
+	m_Position.z = -m_Rho * cosf(m_Phi) * sinf(m_Theta);
+	m_bIsUpdated = true;
+	return m_Position;
+}
+
+glm::vec3& OrbitCameraController::getCenter()
+{
+	return m_Center;
+}
+
+bool OrbitCameraController::showUI()
+{
+	bool needsUpdate = false;
+
+	EngineImGui::beginWindow(m_DebugName);
+	needsUpdate |= EngineImGui::inputDragVec3("[DEBUG] Position offset", glm::value_ptr(debugPositionOffset));
+	needsUpdate |= EngineImGui::inputDragVec3("Arcball Center", glm::value_ptr(m_Center));
+	needsUpdate |= EngineImGui::inputDragFloat("Arcball Radius", m_Rho, 0.1f);
+	needsUpdate |= EngineImGui::inputDragFloat("Azimuth Angle (Radians)", m_Theta, 0.1f);
+	needsUpdate |= EngineImGui::inputDragFloat("Polar Angle (Radians)", m_Phi, 0.1f);
+
+	EngineImGui::text("Position : %f %f %f", m_Position.x, m_Position.y, m_Position.z);
+
+	EngineImGui::endWindow();
+
+	return needsUpdate;
 }

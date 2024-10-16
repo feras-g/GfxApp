@@ -35,11 +35,14 @@ public:
 	/* Returns true if button was clicked */
 	static bool button(const char* name);
 
-	static void text(const char* content, float r, float g, float b, float a);
-	static void textRed(const char* content) { text(content, 1.0f, 0.0f, 0.0f, 1.0f); }
-	static void textGreen(const char* content) { text(content, 0.0f, 1.0f, 0.0f, 1.0f); }
+	static void text(const char* fmt, ...);
+
+	static void textColored(const char* text, float r, float g, float b, float a);
+	static void textRed(const char* text) { textColored(text, 1.0f, 0.0f, 0.0f, 1.0f); }
+	static void textGreen(const char* text) { textColored(text, 0.0f, 1.0f, 0.0f, 1.0f); }
 
 	static bool inputDragVec3(const char* label, float xyz[3], float increment = 1.0f);
+	static bool inputDragFloat(const char* label, float& x, float increment = 1.0f);
 
 	static bool inputVec4(const char* label, float xyzw[4]);
 	static bool inputDragVec4(const char* label, float& x, float& y, float& z, float& w, float increment = 1.0f);

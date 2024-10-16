@@ -53,7 +53,8 @@ bool Win32Window::initWin32(const WindowInfo& info)
 	*/
 	RECT rc = { 0, 0, static_cast<LONG>(info.width), static_cast<LONG>(info.height) };
 	AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);
-
+	this->info = info;
+	this->info.aspectRatio = this->info.width / this->info.height;
 	m_hwnd = CreateWindowA(wc.lpszClassName, info.title, WS_OVERLAPPEDWINDOW, 0, 0, rc.right - rc.left, rc.bottom - rc.top, nullptr, nullptr, m_hinstance, info.user_data);
 
 	if (!m_hwnd)

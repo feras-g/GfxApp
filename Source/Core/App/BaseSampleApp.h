@@ -4,6 +4,7 @@
 #include <Core/Graphics/Components/RenderBackend.h>
 #include <Core/Window/Window.h>
 #include <Core/Util/Logger.h>
+#include <Core/Camera.h>
 
 /* 
 	Base class handling the boilerplate init/update of functionalities usually common to sample apps 
@@ -16,4 +17,11 @@ public:
 	void init(const char* appName);
 	void update(float dt) override;
 	virtual void sampleInit() = 0;
+
+	void onWindowSizeChanged(uint32_t width, uint32_t height) override;
+	void onMouseMove(uint32_t x, uint32_t y) override;
+	void onLeftMouseButtonDown(uint32_t x, uint32_t y) override;
+
+protected:
+	Camera m_Camera;
 };

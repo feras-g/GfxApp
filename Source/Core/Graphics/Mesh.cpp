@@ -11,14 +11,14 @@ void Mesh::createFromData(RenderBackend& renderBackend, std::span<VertexDesc::El
 	m_VertexCount = static_cast<uint32_t>(vertices.size());
 
 	m_ShaderInfoGPUBuffer.debugName = "Mesh Info";
-	m_ShaderInfoGPUBuffer.desc.usageFlags = BufferDesc::Usage::UNIFORM_BUFFER ;
+	m_ShaderInfoGPUBuffer.desc.usageFlags = BufferDesc::Usage::STORAGE_BUFFER ;
 	m_ShaderInfoGPUBuffer.desc.sizeBytes = sizeof(shaderInfo);
 	m_ShaderInfoGPUBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
 	renderBackend.createBuffer(m_ShaderInfoGPUBuffer, &shaderInfo, sizeof(shaderInfo));
 
 	m_DescriptorBinding.debugName = "Descriptor Binding : Mesh Info UBO";
 	m_DescriptorBinding.descriptorCount = 1;
-	m_DescriptorBinding.descriptorType = DescriptorType::UNIFORM_BUFFER;
+	m_DescriptorBinding.descriptorType = DescriptorType::STORAGE_BUFFER;
 	m_DescriptorBinding.shaderStages = ShaderStageFlag::SHADER_STAGE_VERTEX;
 	m_DescriptorBinding.bufferDescriptorData = { { m_ShaderInfoGPUBuffer.gfxApiResourceHandle, 0, m_ShaderInfoGPUBuffer.desc.sizeBytes }};
 }

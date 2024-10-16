@@ -15,11 +15,11 @@ struct CameraInfo
 
 struct MeshInfo
 {
-	float4x4 model[kMaxInstancesPerMesh];
+	float4x4 model;
 };
 
 cbuffer uboCameraInfo : register(b0, space0) { CameraInfo uboCameraInfo; }
-cbuffer uboMeshInfo : register(b1, space0) { MeshInfo uboMeshInfo; }
+StructuredBuffer<MeshInfo> uboMeshInfo : register(t1, space0);
 
 struct VSOutput
 {
@@ -30,7 +30,7 @@ struct VSOutput
 VSOutput main(VSInput input)
 {
 	VSOutput output = (VSOutput)0;
-	output.Pos = mul(uboCameraInfo.projection, mul(uboCameraInfo.view, mul(uboMeshInfo.model[input.instanceId], float4(input.Pos.xyz, 1.0))));
+	output.Pos = mul(uboCameraInfo.projection, mul(uboCameraInfo.view, mul(uboMeshInfo[input.instanceId].model, float4(input.Pos.xyz, 1.0))));
 	output.UV = input.UV;
 	return output;
 }
