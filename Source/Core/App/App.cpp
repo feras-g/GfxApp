@@ -46,6 +46,14 @@ void App::onLeftMouseButtonDown(uint32_t x, uint32_t y)
 
 }
 
+void App::onMiddleMouseButtonDown(uint32_t x, uint32_t y)
+{
+}
+
+void App::onMouseWheel(int zDelta)
+{
+}
+
 
 void App::runMainLoop()
 {

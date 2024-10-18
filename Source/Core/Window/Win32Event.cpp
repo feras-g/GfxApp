@@ -63,7 +63,7 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 		break;
 		case WM_LBUTTONDOWN:
 		{
-			input.mouse.leftMouseButtonDown = true;
+			input.mouse.isLeftMouseButtonDown = true;
 			input.mouse.posLeftButtonClick.x = GET_X_LPARAM(lParam);
 			input.mouse.posLeftButtonClick.y = GET_Y_LPARAM(lParam);
 
@@ -72,7 +72,18 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 		break;
 		case WM_LBUTTONUP:
 		{
-			onLeftMouseButtonUp(lParam);
+			input.mouse.isLeftMouseButtonDown = false;
+		}
+		break;
+		case WM_MBUTTONDOWN:
+		{
+			input.mouse.isMiddleMouseButtonDown = true;
+			app->onMiddleMouseButtonDown(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+		}
+		break;
+		case WM_MBUTTONUP:
+		{
+			input.mouse.isMiddleMouseButtonDown = false;
 		}
 		break;
 		case WM_MOUSEMOVE:
@@ -150,6 +161,7 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 		case WM_MOUSEWHEEL:
 		{
 			onMouseWheel(wParam);
+			app->onMouseWheel(GET_WHEEL_DELTA_WPARAM(wParam) / WHEEL_DELTA);
 		};
 		break;
 	}
@@ -318,21 +330,19 @@ void Win32Event::onKeyUp(WPARAM wParam)
 void Win32Event::onMouseWheel(WPARAM wParam)
 {
 	InputManager& input = InputManager::getInstance();
-	input.mouse.wheelDelta = GET_WHEEL_DELTA_WPARAM(wParam);
+	input.mouse.wheelDelta = GET_WHEEL_DELTA_WPARAM(wParam) / WHEEL_DELTA;
 }
 
 void Win32Event::onLeftMouseButtonDown(LPARAM lParam)
 {
 	InputManager& input = InputManager::getInstance();
-	input.mouse.leftMouseButtonDown = true;
+	input.mouse.isLeftMouseButtonDown = true;
 	input.mouse.posLeftButtonClick.x = GET_X_LPARAM(lParam);
 	input.mouse.posLeftButtonClick.y = GET_Y_LPARAM(lParam);
 }
 
-void Win32Event::onLeftMouseButtonUp(LPARAM lParam)
+void Win32Event::onMiddleMouseButtonDown(LPARAM lParam)
 {
-	InputManager& input = InputManager::getInstance();
-	input.mouse.leftMouseButtonDown = false;
 }
 
 void Event::getEvents(bool& quit)

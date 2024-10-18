@@ -24,6 +24,8 @@ public:
 	virtual void onWindowSizeChanged(uint32_t width, uint32_t height);
 	virtual void onMouseMove(uint32_t x, uint32_t y);
 	virtual void onLeftMouseButtonDown(uint32_t x, uint32_t y);
+	virtual void onMiddleMouseButtonDown(uint32_t x, uint32_t y);
+	virtual void onMouseWheel(int zDelta);
 
 	/* Main application loop */
 	void runMainLoop();

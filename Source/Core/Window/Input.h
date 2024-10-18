@@ -132,10 +132,12 @@ struct MouseInput
 	glm::ivec2 posCursorClient;
 	glm::ivec2 posLeftButtonClick;
 
-	bool isLeftButtonDown() { return  leftMouseButtonDown; };
+	bool isLeftButtonDown() { return  isLeftMouseButtonDown; };
+	bool isMiddleButtonDown() { return  isMiddleMouseButtonDown; };
 
 	int wheelDelta = 0;
-	bool leftMouseButtonDown = false;
+	bool isLeftMouseButtonDown = false;
+	bool isMiddleMouseButtonDown = false;
 };
 
 struct KeyboardInput

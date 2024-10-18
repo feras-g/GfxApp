@@ -40,7 +40,8 @@ class OrbitCameraController
 {
 public:
 	void rotate(float yawAngleRadians, float pitchAngleRadians);
-	void moveForward(float distance);
+	void pan(glm::vec2 offset);
+	void zoom(float amount);
 
 	constexpr bool isUpdated() { return m_bIsUpdated; }
 
@@ -58,11 +59,17 @@ protected:
 	glm::vec3 m_Position{ 0.0f, 0.0f, 0.0f }; // Camera position in cartesian coordinates
 	glm::vec3 m_Center{ 0.0f, 0.0f, 0.0f };	  // Arcball sphere center - camera is rotated around this point
 
-	float m_Rho = 3.0f; // Radius of the sphere
+	float m_kMinimumRadius = 2.0f;
+	float m_Rho = m_kMinimumRadius; // Radius of the sphere
+
 	float m_Phi = 0.0f; // Polar angle - Inclination - [0; PI]
 	float m_Theta = 0.0f; // Azimuth -  [0; 2*PI]
 
-	glm::vec3 debugPositionOffset{ 0.0f };
+
+	glm::vec3 m_ForwardVec;
+	glm::vec3 m_RightVec;
+
+	float m_PanSensitivity = 0.01f;
 
 	bool m_bIsUpdated = false;
 };

@@ -16,7 +16,8 @@ public:
 	void onKeyUp(WPARAM wParam);
 	void onMouseWheel(WPARAM wParam);
 	void onLeftMouseButtonDown(LPARAM lParam);
-	void onLeftMouseButtonUp(LPARAM lParam);
+	void onMiddleMouseButtonDown(LPARAM lParam);
+
 private:
 	HWND m_hwnd = nullptr;
 };

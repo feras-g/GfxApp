@@ -20,8 +20,11 @@ public:
 	void createGPUBuffer(RenderBackend* renderBackend);
 
 	void rotate(glm::vec2 mouseClickPos);
+	void pan(glm::vec2 offset);
+	void zoom(float amount);
 
-	void setIsFirstMouseClick(bool value) { m_FirstMouseClick = value; };
+	void setIsFirstMouseLeftClick(bool value) { m_isFirstLeftClickMouse = value; };
+	void setIsFirstMouseMiddleClick(bool value) { m_isFirstMiddleClickMouse = value; };
 
 	const glm::mat4& getView() { return shaderInfo.view; }
 	const glm::mat4& getProjection() { return shaderInfo.projection; }
@@ -33,7 +36,6 @@ public:
 	Buffer ubo;
 
 protected:
-	bool m_FirstMouseClick = true;
 	bool m_ProjectionNeedsUpdate = true;
 	float m_AspectRatio = 1.0f;
 	float m_fovDegrees = 60.0f;
@@ -50,6 +52,12 @@ protected:
 		glm::mat4 projection = glm::identity<glm::mat4>();
 	} shaderInfo;
 
-	glm::vec2 m_LastMousePos;
+
+	bool m_isFirstLeftClickMouse = true;
+	glm::vec2 m_LastLeftClickMousePos;
+
+	bool m_isFirstMiddleClickMouse = true;
+	glm::vec2 m_LastMiddleClickMousePos;
+
 	glm::vec2 m_MouseDelta;
 };

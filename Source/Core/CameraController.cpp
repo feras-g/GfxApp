@@ -35,17 +35,26 @@ void OrbitCameraController::rotate(float yawAngleRadians, float pitchAngleRadian
 	m_bIsUpdated = true;
 }
 
-void OrbitCameraController::moveForward(float distance)
+void OrbitCameraController::pan(glm::vec2 offset)
 {
-	m_Rho = std::max(1.0f, m_Rho + distance);
-	m_bIsUpdated = true;
+	m_Center += m_RightVec * offset.x * -m_Rho;
+	m_Center.y += offset.y * -m_Rho;
+}
+
+void OrbitCameraController::zoom(float amount)
+{
+	m_Rho = glm::max(m_kMinimumRadius, m_Rho - amount);
 }
 
 glm::vec3& OrbitCameraController::getPosition()
 {
-	m_Position.x = -m_Rho * cosf(m_Phi) * cosf(m_Theta);
-	m_Position.y = -m_Rho * sinf(m_Phi);
-	m_Position.z = -m_Rho * cosf(m_Phi) * sinf(m_Theta);
+	m_Position.x = m_Center.x + m_Rho * cosf(m_Phi) * cosf(m_Theta);
+	m_Position.y = m_Center.y - m_Rho * sinf(m_Phi);
+	m_Position.z = m_Center.z + m_Rho * cosf(m_Phi) * sinf(m_Theta);
+
+	m_ForwardVec = glm::normalize(m_Center - m_Position);
+	m_RightVec = glm::cross(glm::vec3(0, -1, 0), m_ForwardVec);
+
 	m_bIsUpdated = true;
 	return m_Position;
 }
@@ -60,11 +69,11 @@ bool OrbitCameraController::showUI()
 	bool needsUpdate = false;
 
 	EngineImGui::beginWindow(m_DebugName);
-	needsUpdate |= EngineImGui::inputDragVec3("[DEBUG] Position offset", glm::value_ptr(debugPositionOffset));
 	needsUpdate |= EngineImGui::inputDragVec3("Arcball Center", glm::value_ptr(m_Center));
 	needsUpdate |= EngineImGui::inputDragFloat("Arcball Radius", m_Rho, 0.1f);
 	needsUpdate |= EngineImGui::inputDragFloat("Azimuth Angle (Radians)", m_Theta, 0.1f);
 	needsUpdate |= EngineImGui::inputDragFloat("Polar Angle (Radians)", m_Phi, 0.1f);
+	EngineImGui::inputDragFloat("Pan Sensitivity", m_PanSensitivity, 0.001f);
 
 	EngineImGui::text("Position : %f %f %f", m_Position.x, m_Position.y, m_Position.z);
 

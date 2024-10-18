@@ -21,6 +21,8 @@ public:
 	void onWindowSizeChanged(uint32_t width, uint32_t height) override;
 	void onMouseMove(uint32_t x, uint32_t y) override;
 	void onLeftMouseButtonDown(uint32_t x, uint32_t y) override;
+	void onMiddleMouseButtonDown(uint32_t x, uint32_t y) override;
+	void onMouseWheel(int zDelta) override;
 
 protected:
 	Camera m_Camera;

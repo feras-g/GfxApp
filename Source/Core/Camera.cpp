@@ -31,16 +31,6 @@ void Camera::update(float deltaTime)
 
 	InputManager& input = InputManager::getInstance();
 
-	if (input.isKeyDown(EngineKey_Z))
-	{
-		controller.moveForward(-deltaTime * 0.001f);
-	}
-
-	if (input.isKeyDown(EngineKey_S))
-	{
-		controller.moveForward(deltaTime * 0.001f);
-	}
-
 	if (input.isKeyDown(EngineKey_UpArrow))
 	{
 		controller.rotate(0.0f, glm::radians(-0.1f));
@@ -111,15 +101,33 @@ void Camera::createGPUBuffer(RenderBackend* renderBackend)
 
 void Camera::rotate(glm::vec2 mouseClickPos)
 {
-	if (m_FirstMouseClick)
+	if (m_isFirstLeftClickMouse)
 	{
-		m_FirstMouseClick = false;
-		m_LastMousePos = mouseClickPos;
-		LOG_INFO("First click pos {} {}", m_LastMousePos.x, m_LastMousePos.y);
+		m_isFirstLeftClickMouse = false;
+		m_LastLeftClickMousePos = mouseClickPos;
+		LOG_INFO("First click pos {} {}", m_LastLeftClickMousePos.x, m_LastLeftClickMousePos.y);
 	}
 
-	glm::vec2 mouseDelta = mouseClickPos - m_LastMousePos;
-	m_LastMousePos = mouseClickPos;
+	glm::vec2 mouseDelta = mouseClickPos - m_LastLeftClickMousePos;
+	m_LastLeftClickMousePos = mouseClickPos;
 	controller.rotate(glm::radians(mouseDelta.x), glm::radians(mouseDelta.y));
-	LOG_INFO("Curr mouse pos {} {}", m_LastMousePos.x, m_LastMousePos.y);
+	LOG_INFO("Curr mouse pos {} {}", m_LastLeftClickMousePos.x, m_LastLeftClickMousePos.y);
+}
+
+void Camera::pan(glm::vec2 middleMouseClickPos)
+{
+	if (m_isFirstMiddleClickMouse)
+	{
+		m_isFirstMiddleClickMouse = false;
+		m_LastMiddleClickMousePos = middleMouseClickPos;
+	}
+
+	glm::vec2 mouseDelta = middleMouseClickPos - m_LastMiddleClickMousePos;
+	m_LastMiddleClickMousePos = middleMouseClickPos;
+	controller.pan(mouseDelta * 0.001f);
+}
+
+void Camera::zoom(float amount)
+{
+	controller.zoom(amount);
 }
