@@ -1,0 +1,38 @@
+#pragma once
+
+#include <Core/Graphics/GraphicsResources.hpp>
+#include <Core/Graphics/Components/RenderBackend.h>
+#include <Core/EngineImGui.h>
+
+class BaseRenderer
+{
+public:
+	/*
+		@param descriptorSetLayouts[in] Information about how many descriptor sets, and their layout needed when creating the shaders
+	*/
+	virtual void init(RenderBackend& renderBackend, const DescriptorSet& descriptorSet) = 0;
+	virtual void beginRenderPass(RenderBackend& renderBackend) = 0;
+	virtual void endRenderPass(RenderBackend& renderBackend) = 0;
+	virtual void displayUI() = 0;
+	virtual void destroy() = 0;
+	virtual void bindPipeline(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const;
+protected:
+	const char* m_debugName;
+
+	virtual void createAttachments(RenderBackend& renderBackend) = 0;
+	virtual void createRenderPass(RenderBackend& renderBackend) = 0;
+	virtual void createShaders(RenderBackend& renderBackend, const DescriptorSet& descriptorSet) = 0;
+	virtual void createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc) = 0;
+
+	bool m_bAttachmentsCreated = false;
+	bool m_bRenderPassCreated = false;
+	bool m_bInitSuccess = false;
+	bool m_bRenderPassStarted = false;
+	bool m_bShadersCreated = false;
+	bool m_bGraphicsPipelineCreated = false;
+
+	RenderPassDesc m_RenderPassDesc;
+	GraphicsPipeline m_GraphicsPipeline;
+	Shader m_VertexShader;
+	Shader m_FragmentShader;
+};

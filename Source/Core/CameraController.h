@@ -54,12 +54,13 @@ public:
 protected:
 	void rotateAzimuth(float radians);
 	void rotatePolar(float radians);
+	void updatePosition();
 
 	const char* m_DebugName = "OrbitCameraController";
 	glm::vec3 m_Position{ 0.0f, 0.0f, 0.0f }; // Camera position in cartesian coordinates
 	glm::vec3 m_Center{ 0.0f, 0.0f, 0.0f };	  // Arcball sphere center - camera is rotated around this point
 
-	float m_kMinimumRadius = 2.0f;
+	float m_kMinimumRadius = 0.25f;
 	float m_Rho = m_kMinimumRadius; // Radius of the sphere
 
 	float m_Phi = 0.0f; // Polar angle - Inclination - [0; PI]
@@ -68,6 +69,7 @@ protected:
 
 	glm::vec3 m_ForwardVec;
 	glm::vec3 m_RightVec;
+	glm::vec3 m_UpVec;
 
 	float m_PanSensitivity = 0.01f;
 

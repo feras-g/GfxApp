@@ -35,7 +35,7 @@ protected:
 
 void TexturedTriangleSample::sampleInit()
 {
-	EngineImGui::init(App::window->getHandle(), App::renderBackend.get());
+	EngineImGui::init(App::pWindow->getHandle(), App::pRenderBackend.get());
 
 	printf("Initializing TexturedTriangleSample\n");
 
@@ -46,20 +46,20 @@ void TexturedTriangleSample::sampleInit()
 	m_Texture.desc.height = m_Image.height;
 	m_Texture.desc.imageAspect = ImageAspect::ASPECT_COLOR;
 	m_Texture.desc.imageUsage = ImageUsage::USAGE_SAMPLED;
-	renderBackend->createTexture(m_Texture, m_Image.getDataPtr(), m_Image.getSizeBytes());
+	pRenderBackend->createTexture(m_Texture, m_Image.getDataPtr(), m_Image.getSizeBytes());
 
-	std::array<VertexDesc::Element, 3> triangleVertices
+	std::array<Vertex::PosNormalTexCoord, 3> triangleVertices
 	{
 		// UV space is (0,0) in top-left corner
 		// NDC space origing is (-1, -1) in top-left corner. Y axis points down.
-		VertexDesc::Element{.pos = { -1.0f,  1.0f, 0.0f, 1.0f }, .uv = { 0.0f,  1.0f }}, // bottom left
-		VertexDesc::Element{.pos = {  1.0f,  1.0f, 0.0f, 1.0f }, .uv = { 1.0f,  1.0f }}, // bottom right
-		VertexDesc::Element{.pos = {  0.0f, -1.0f, 0.0f, 1.0f }, .uv = { 0.5f,  0.0f }}, // up
+		Vertex::PosNormalTexCoord{.position = { -1.0f,  1.0f, 0.0f, 1.0f }, .texcoord = { 0.0f,  1.0f }}, // bottom left
+		Vertex::PosNormalTexCoord{.position = {  1.0f,  1.0f, 0.0f, 1.0f }, .texcoord = { 1.0f,  1.0f }}, // bottom right
+		Vertex::PosNormalTexCoord{.position = {  0.0f, -1.0f, 0.0f, 1.0f }, .texcoord = { 0.5f,  0.0f }}, // up
 	};
 
-	m_TriangleMesh.createFromData(*renderBackend, triangleVertices);
+	m_TriangleMesh.createFromData(*pRenderBackend, triangleVertices);
 
-	DescriptorSetLayout perFrameDescriptorSet;
+	DescriptorSet perFrameDescriptorSet;
 	perFrameDescriptorSet.bindings.push_back(
 		{
 			.debugName = "Descriptor Binding : Camera UBO",
@@ -94,30 +94,30 @@ void TexturedTriangleSample::sampleInit()
 	{
 		.stage = ShaderStage::SHADER_STAGE_VERTEX,
 		.shaderFilename = "Default.vert.hlsl",
-		.descriptorSetLayouts = { perFrameDescriptorSet }
+		.descriptorSets = { perFrameDescriptorSet }
 	};
 
-	renderBackend->createShader(m_VertexShader_Mesh);
+	pRenderBackend->createShader(m_VertexShader_Mesh);
 
 	m_FragmentShader_Textured.desc =
 	{
 		.stage = ShaderStage::SHADER_STAGE_FRAGMENT,
 		.shaderFilename = "TexturedMesh.frag.hlsl",
-		.descriptorSetLayouts { perFrameDescriptorSet }
+		.descriptorSets { perFrameDescriptorSet }
 	};
 
-	renderBackend->createShader(m_FragmentShader_Textured);
+	pRenderBackend->createShader(m_FragmentShader_Textured);
 
 	m_TexturedMeshGraphicsPipeline.debugName = "Textured Mesh Graphics Pipeline";
 	m_TexturedMeshGraphicsPipeline.desc.vertexInputState.vertexBindings = { VertexDesc::binding };
-	m_TexturedMeshGraphicsPipeline.desc.vertexInputState.vertexAttributes = { VertexDesc::attributePOS, VertexDesc::attributeUV };
+	m_TexturedMeshGraphicsPipeline.desc.vertexInputState.vertexAttributes = { VertexDesc::attributePosition, VertexDesc::attributeTexCoord };
 
 	m_TexturedMeshGraphicsPipeline.desc.VS = m_VertexShader_Mesh.gfxApiResourceHandle;
 	m_TexturedMeshGraphicsPipeline.desc.FS = m_FragmentShader_Textured.gfxApiResourceHandle;
 
 	RenderPassDesc renderPass;
-	renderPass.colorFormats = { renderBackend->getSwapchainFormat() };
-	renderBackend->createGraphicsPipeline(m_TexturedMeshGraphicsPipeline, renderPass);
+	renderPass.colorFormats = { pRenderBackend->getSwapchainFormat() };
+	pRenderBackend->createGraphicsPipeline(m_TexturedMeshGraphicsPipeline, renderPass);
 }
 
 void TexturedTriangleSample::update(float dt)
@@ -129,25 +129,25 @@ void TexturedTriangleSample::update(float dt)
 
 void TexturedTriangleSample::render()
 {
-	const ViewportDesc viewportDesc{ .width = static_cast<float>(renderBackend->getSwapchainWidth()), .height = static_cast<float>(renderBackend->getSwapchainHeight()) };
-	const Rect scissorDesc{ .width = renderBackend->getSwapchainWidth(), .height = renderBackend->getSwapchainHeight() };
+	const ViewportDesc viewportDesc{ .width = static_cast<float>(pRenderBackend->getSwapchainWidth()), .height = static_cast<float>(pRenderBackend->getSwapchainHeight()) };
+	const Rect scissorDesc{ .width = pRenderBackend->getSwapchainWidth(), .height = pRenderBackend->getSwapchainHeight() };
 
 	CommandBuffer cmdBuffer;
-	renderBackend->beginFrameCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
-	renderBackend->beginRenderPassSwapchain();
-	renderBackend->setViewports(1, &viewportDesc);
-	renderBackend->setScissors(1, &scissorDesc);
+	pRenderBackend->beginFrameCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
+	pRenderBackend->beginRenderPassSwapchain();
+	pRenderBackend->setViewports(1, &viewportDesc);
+	pRenderBackend->setScissors(1, &scissorDesc);
 	// Bind pipeline
-	renderBackend->bindPipeline(cmdBuffer, m_TexturedMeshGraphicsPipeline);
+	pRenderBackend->bindPipeline(cmdBuffer, m_TexturedMeshGraphicsPipeline);
 	// Bind Vertex buffer
-	renderBackend->bindVertexBuffer(cmdBuffer, m_TriangleMesh.getVertexBuffer());
+	pRenderBackend->bindVertexBuffer(cmdBuffer, m_TriangleMesh.getVertexBuffer());
 	// Draw mesh
-	renderBackend->draw(m_TriangleMesh.getVertexCount(), 0, m_TriangleMesh.getInstanceCount(), 0);
+	pRenderBackend->draw(m_TriangleMesh.getVertexCount(), 0, m_TriangleMesh.getInstanceCount(), 0);
 
 	EngineImGui::render(cmdBuffer);
 
-	renderBackend->endRenderPass();
-	renderBackend->submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
+	pRenderBackend->endRenderPass();
+	pRenderBackend->submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
 
 void TexturedTriangleSample::onWindowSizeChanged(uint32_t width, uint32_t height)

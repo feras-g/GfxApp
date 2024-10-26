@@ -361,8 +361,8 @@ struct VertexInputAttributeDesc
 
 struct VertexInputStateDesc
 {
-	std::vector<VertexInputBindingDesc> vertexBindings;
-	std::vector<VertexInputAttributeDesc> vertexAttributes;
+	std::span<VertexInputBindingDesc> vertexBindings;
+	std::span<VertexInputAttributeDesc> vertexAttributes;
 };
 
 // ===========================================================================================================

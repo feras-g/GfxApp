@@ -20,6 +20,7 @@ enum class Format : uint32_t
 	R16G16B16_SFLOAT = 10,
 	R32G32B32_SFLOAT = 11,
 	R32G32B32A32_SFLOAT = 12,
+	D32_SFLOAT = 13,
 };
 
 static constexpr uint32_t GetFormatSizeInBytes(Format format)
@@ -50,6 +51,8 @@ static constexpr uint32_t GetFormatSizeInBytes(Format format)
 		return 12;
 	case Format::R32G32B32A32_SFLOAT:
 		return 16;
+	case Format::D32_SFLOAT:
+		return 4;
 	}
 
 	return 0;
@@ -60,7 +63,8 @@ static constexpr std::array<Format, 16> formatsSupportingDepth
 	Format::D16_UNORM,
 	Format::D16_UNORM_S8_UINT,
 	Format::D24_UNORM_S8_UINT,
-	Format::D32_SFLOAT_S8_UINT
+	Format::D32_SFLOAT_S8_UINT,
+	Format::D32_SFLOAT,
 };
 
 static constexpr std::array<Format, 16> formatsSupportingStencil
@@ -117,6 +121,7 @@ enum ImageLayout : uint8_t
 	SHADER_READ_ONLY = 5,
 	TRANSFER_SRC = 6,
 	TRANSFER_DST = 7,
+	DEPTH_ATTACHMENT = 8,
 };
 
 enum ImageAspect : uint8_t

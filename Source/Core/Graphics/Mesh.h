@@ -10,50 +10,19 @@
 #include <span>
 
 #include <Core/Graphics/ShaderArraySizesDefinitions.h>
+#include <Core/Graphics/Components/RenderBackend.h>
+
 
 class RenderBackend;
-
-
-struct VertexDesc
-{
-	struct Element
-	{
-		glm::vec4 pos;
-		glm::vec2 uv;
-	};
-
-	static constexpr VertexInputBindingDesc binding
-	{
-		.index = 0,
-		.stride = sizeof(Element),
-		.inputRate = VertexInputRate::PER_VERTEX,
-	};
-
-	static constexpr VertexInputAttributeDesc attributePOS
-	{
-		.bindingIndex = 0,
-		.location = 0,
-		.offset = 0,
-		.format = Format::R32G32B32A32_SFLOAT,
-	};
-
-	static constexpr VertexInputAttributeDesc attributeUV
-	{
-		.bindingIndex = 0,
-		.location = 1,
-		.offset = GetFormatSizeInBytes(attributePOS.format),
-		.format = Format::R32G32_SFLOAT,
-	};
-};
-
-
 
 class Mesh
 {
 public:
-	void createFromData(RenderBackend& renderBackend, std::span<VertexDesc::Element> vertices);
+	template<typename T>
+	void createFromData(RenderBackend& renderBackend, std::span<T> vertices, std::span<uint32_t> indices);
 	DescriptorBinding& getDescriptorBinding();
 	Buffer& getVertexBuffer();
+	Buffer& getIndexBuffer();
 
 	void addInstance(glm::mat4 modelInstance);
 
@@ -67,12 +36,45 @@ protected:
 		std::array<glm::mat4, kMaxInstancesPerMesh> model { glm::identity<glm::mat4>() };
 	} shaderInfo;
 
+	Buffer m_VertexBuffer;
 	uint32_t m_VertexCount = 0;
+
+	bool hasIndices = false;
+	Buffer m_IndexBuffer;
+	uint32_t m_IndexCount = 0;
+
 	uint32_t m_InstanceCount = 1;
 	Buffer m_ShaderInfoGPUBuffer;
-	Buffer m_VertexBuffer;
 	Material m_Material;
 	DescriptorBinding m_DescriptorBinding;
 };
 
+template<typename T>
+void Mesh::createFromData(RenderBackend& renderBackend, std::span<T> vertices, std::span<uint32_t> indices)
+{
+	m_VertexBuffer.desc.usageFlags = BufferDesc::Usage::VERTEX_BUFFER;
+	m_VertexBuffer.desc.sizeBytes = vertices.size() * sizeof(T);
+	renderBackend.createBuffer(m_VertexBuffer, vertices.data(), vertices.size() * sizeof(T));
+	m_VertexCount = static_cast<uint32_t>(vertices.size());
 
+	if (indices.size() != 0)
+	{
+		hasIndices = true;
+		m_IndexBuffer.desc.usageFlags = BufferDesc::Usage::INDEX_BUFFER;
+		m_IndexBuffer.desc.sizeBytes = indices.size() * sizeof(uint32_t);
+		renderBackend.createBuffer(m_IndexBuffer, indices.data(), indices.size() * sizeof(uint32_t));
+		m_IndexCount = static_cast<uint32_t>(indices.size());
+	}
+
+	m_ShaderInfoGPUBuffer.debugName = "Mesh Info";
+	m_ShaderInfoGPUBuffer.desc.usageFlags = BufferDesc::Usage::STORAGE_BUFFER;
+	m_ShaderInfoGPUBuffer.desc.sizeBytes = sizeof(shaderInfo);
+	m_ShaderInfoGPUBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
+	renderBackend.createBuffer(m_ShaderInfoGPUBuffer, &shaderInfo, sizeof(shaderInfo));
+
+	m_DescriptorBinding.debugName = "Descriptor Binding : Mesh Info UBO";
+	m_DescriptorBinding.descriptorCount = 1;
+	m_DescriptorBinding.descriptorType = DescriptorType::STORAGE_BUFFER;
+	m_DescriptorBinding.shaderStages = ShaderStageFlag::SHADER_STAGE_VERTEX;
+	m_DescriptorBinding.bufferDescriptorData = { { m_ShaderInfoGPUBuffer.gfxApiResourceHandle, 0, m_ShaderInfoGPUBuffer.desc.sizeBytes } };
+}

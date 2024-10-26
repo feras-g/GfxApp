@@ -76,7 +76,7 @@ protected:
 
 void PostFXSample::sampleInit()
 {
-	EngineImGui::init(App::window->getHandle(), App::renderBackend.get());
+	EngineImGui::init(App::pWindow->getHandle(), App::pRenderBackend.get());
 	createTextures();
 	createShaders();
 	LOG_INFO("Initialized PostFXSample");
@@ -116,8 +116,8 @@ void PostFXSample::update(float dt)
 	{
 		LOG_INFO("Recompiling {}", m_TechniquesNames[currentTechnique]);
 
-		lastCompileSuccessful = renderBackend->recompileShader(m_Shaders[currentTechnique]);
-		renderBackend->createComputePipeline(m_Pipelines[currentTechnique]);
+		lastCompileSuccessful = pRenderBackend->recompileShader(m_Shaders[currentTechnique]);
+		pRenderBackend->createComputePipeline(m_Pipelines[currentTechnique]);
 	}
 
 	EngineImGui::endWindow();
@@ -128,16 +128,16 @@ void PostFXSample::update(float dt)
 void PostFXSample::render()
 {
 	CommandBuffer cmdBuffer;
-	renderBackend->beginFrameCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
-	renderBackend->beginRenderPassSwapchain();
+	pRenderBackend->beginFrameCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
+	pRenderBackend->beginRenderPassSwapchain();
 	EngineImGui::render(cmdBuffer);
-	renderBackend->endRenderPass();
-	renderBackend->submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
+	pRenderBackend->endRenderPass();
+	pRenderBackend->submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
 
 void PostFXSample::cleanup()
 {
-	renderBackend->waitIdleGPU();
+	pRenderBackend->waitIdleGPU();
 	EngineImGui::cleanup();
 	App::cleanup();
 }
@@ -152,7 +152,7 @@ void PostFXSample::createTextures()
 	m_Input.desc.height = m_InputImageData.height;
 	m_Input.desc.imageAspect = ImageAspect::ASPECT_COLOR;
 	m_Input.desc.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_STORAGE | ImageUsage::USAGE_SAMPLED);
-	renderBackend->createTexture(m_Input, m_InputImageData.getDataPtr(), m_InputImageData.getSizeBytes());
+	pRenderBackend->createTexture(m_Input, m_InputImageData.getDataPtr(), m_InputImageData.getSizeBytes());
 
 	// Ouput
 	m_Output.debugName = "PostFX Output";
@@ -160,12 +160,12 @@ void PostFXSample::createTextures()
 	m_Output.desc.width = m_InputImageData.width / (POSTFX_WORKGROUP_DIMENSION * 2);
 	m_Output.desc.height = m_InputImageData.height / (POSTFX_WORKGROUP_DIMENSION * 2);
 	m_Output.desc.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_STORAGE | ImageUsage::USAGE_SAMPLED);
-	renderBackend->createTexture(m_Output, nullptr, 0);
+	pRenderBackend->createTexture(m_Output, nullptr, 0);
 }
 
 void PostFXSample::createShaders()
 {
-	DescriptorSetLayout descSet;
+	DescriptorSet descSet;
 	descSet.bindings.push_back(
 		{
 			.debugName = "Descriptor Binding : Input Combined Image Sample",
@@ -193,13 +193,13 @@ void PostFXSample::createShaders()
 
 	m_Shaders[(size_t)Techniques::PARALLEL_REDUCTION].desc.stage = ShaderStage::SHADER_STAGE_COMPUTE;
 	m_Shaders[(size_t)Techniques::PARALLEL_REDUCTION].desc.shaderFilename = "ParallelReduction.comp.hlsl";
-	m_Shaders[(size_t)Techniques::PARALLEL_REDUCTION].desc.descriptorSetLayouts.push_back(descSet);
-	renderBackend->createShader(m_Shaders[(size_t)Techniques::PARALLEL_REDUCTION]);
+	m_Shaders[(size_t)Techniques::PARALLEL_REDUCTION].desc.descriptorSets.push_back(descSet);
+	pRenderBackend->createShader(m_Shaders[(size_t)Techniques::PARALLEL_REDUCTION]);
 
 	ComputePipeline& pipeline = m_Pipelines[(size_t)Techniques::PARALLEL_REDUCTION];
 	pipeline.debugName = "Parallel Reduction";
 	pipeline.desc.CS = m_Shaders[(size_t)Techniques::PARALLEL_REDUCTION].gfxApiResourceHandle;
-	renderBackend->createComputePipeline(pipeline);
+	pRenderBackend->createComputePipeline(pipeline);
 }
 
 void PostFXSample::dispatchComputeShader(Techniques technique)
@@ -209,10 +209,10 @@ void PostFXSample::dispatchComputeShader(Techniques technique)
 	const uint32_t workgroupCountY = m_InputImageData.height / POSTFX_WORKGROUP_DIMENSION;
 
 	CommandBuffer cmdBuffer;
-	renderBackend->beginSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
-	renderBackend->bindPipeline(cmdBuffer, m_Pipelines[(size_t)technique]);
-	renderBackend->dispatch(cmdBuffer, workgroupCountX, workgroupCountY, 1);
-	renderBackend->submitSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
+	pRenderBackend->beginSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
+	pRenderBackend->bindPipeline(cmdBuffer, m_Pipelines[(size_t)technique]);
+	pRenderBackend->dispatch(cmdBuffer, workgroupCountX, workgroupCountY, 1);
+	pRenderBackend->submitSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
 	double end = Timer::getTime();
 	LOG_INFO("Elapsed CPU time (ms) : {}", end-start);
 }

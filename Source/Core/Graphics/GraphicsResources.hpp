@@ -68,6 +68,13 @@ enum ImageUsage
 	USAGE_DEPTH_STENCIL_ATTACHMENT = 0x00000020,
 };
 
+enum class ImageType
+{
+	TEXTURE_1D,
+	TEXTURE_2D,
+	TEXTURE_3D,
+};
+
 struct TextureDesc
 {
 	uint32_t width = 1;
@@ -80,12 +87,7 @@ struct TextureDesc
 	ImageLayout imageLayout = ImageLayout::UNDEFINED;
 	ImageAspect imageAspect = ImageAspect::ASPECT_NONE;
 
-	enum class ImageType
-	{
-		TEXTURE_1D,
-		TEXTURE_2D,
-		TEXTURE_3D,
-	} imageType = ImageType::TEXTURE_2D;
+	ImageType imageType = ImageType::TEXTURE_2D;
 
 	ImageUsage imageUsage = USAGE_NONE;
 };
@@ -140,6 +142,7 @@ struct RenderPassAttachment
 	enum class Type
 	{
 		COLOR_ATTACHMENT,
+		DEPTH_ATTACHMENT,
 		DEPTH_STENCIL_ATTACHMENT,
 	};
 
@@ -163,27 +166,55 @@ struct RenderPassAttachment
 	StoreOp storeOp;
 	ImageLayout layoutBeforeRenderPass;
 	ImageLayout layoutAfterRenderPass;
+
+	float clearValue[4]{ 1.0f, 1.0f, 1.0f, 1.0f };
+	float depthClearValue = 1.0f;
+	uint32_t stencilClearValue = 1;
 };
 
 struct RenderPassColorAttachment : RenderPassAttachment
 {
-	Type type = Type::COLOR_ATTACHMENT;
-	LoadOp loadOp = LoadOp::CLEAR;
-	StoreOp storeOp = StoreOp::STORE;
-	ImageLayout layoutBeforeRenderPass = ImageLayout::COLOR_ATTACHMENT;
-	ImageLayout layoutAfterRenderPass = ImageLayout::SHADER_READ_ONLY;
-	float clearValue[4] { 1.0f, 1.0f, 1.0f, 1.0f };
+	RenderPassColorAttachment()
+	{
+		type = Type::COLOR_ATTACHMENT;
+		loadOp = LoadOp::CLEAR;
+		storeOp = StoreOp::STORE;
+		layoutBeforeRenderPass = ImageLayout::COLOR_ATTACHMENT;
+		layoutAfterRenderPass = ImageLayout::SHADER_READ_ONLY;
+		clearValue[0] = 1.0f;
+		clearValue[1] = 1.0f;
+		clearValue[2] = 1.0f;
+		clearValue[3] = 1.0f;
+	}
+
+
 };
 
 struct RenderPassDepthStencilAttachment : RenderPassAttachment
 {
-	Type type = Type::DEPTH_STENCIL_ATTACHMENT;
-	LoadOp loadOp = LoadOp::CLEAR;
-	StoreOp storeOp = StoreOp::STORE;
-	ImageLayout layoutBeforeRenderPass = ImageLayout::DEPTH_STENCIL_ATTACHMENT;
-	ImageLayout layoutAfterRenderPass = ImageLayout::SHADER_READ_ONLY;
-	float depthClearValue = 1.0f;
-	uint32_t stencilClearValue = 1;
+	RenderPassDepthStencilAttachment()
+	{
+		type = Type::DEPTH_STENCIL_ATTACHMENT;
+		loadOp = LoadOp::CLEAR;
+		storeOp = StoreOp::STORE;
+		layoutBeforeRenderPass = ImageLayout::DEPTH_STENCIL_ATTACHMENT;
+		layoutAfterRenderPass = ImageLayout::SHADER_READ_ONLY;
+		depthClearValue = 1.0f;
+		stencilClearValue = 1;
+	}
+};
+
+struct RenderPassDepthAttachment : RenderPassAttachment
+{
+	RenderPassDepthAttachment()
+	{
+		type = Type::DEPTH_ATTACHMENT;
+		loadOp = LoadOp::CLEAR;
+		storeOp = StoreOp::STORE;
+		layoutBeforeRenderPass = ImageLayout::DEPTH_ATTACHMENT;
+		layoutAfterRenderPass = ImageLayout::SHADER_READ_ONLY;
+		depthClearValue = 1.0f;
+	}
 };
 
 struct RenderPassDesc
@@ -239,8 +270,7 @@ struct DescriptorBinding
 
 static constexpr const char* defaultShaderEntryPointName = "main";
 
-// Descriptor of the descriptor set contents
-struct DescriptorSetLayout
+struct DescriptorSet
 {
 	std::vector<DescriptorBinding> bindings;
 };
@@ -249,7 +279,7 @@ struct ShaderDesc
 {
 	ShaderStage stage;
 	const char* shaderFilename;
-	std::vector<DescriptorSetLayout> descriptorSetLayouts; 
+	std::vector<DescriptorSet> descriptorSets; 
 };
 
 struct Shader : GraphicsApiResource

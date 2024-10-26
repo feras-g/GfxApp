@@ -1,0 +1,45 @@
+#pragma once
+
+#include <Core/Graphics/Renderers/BaseRenderer.hpp>
+
+class ForwardRenderer : public BaseRenderer
+{
+public:
+	ForwardRenderer() = default;
+	virtual void init(RenderBackend& renderBackend, const DescriptorSet& descriptorSet) final override;
+	virtual void beginRenderPass(RenderBackend& renderBackend) final override;
+	virtual void endRenderPass(RenderBackend& renderBackend) final override;
+	virtual void displayUI() final override;
+	virtual void destroy() final override;
+
+	Texture const& getColorAttachmentTexture();
+	Texture const& getDepthAttachmentTexture();
+
+protected:
+	/* 
+		Creates the textures and attachments (render targets) for the render passes
+	*/
+	virtual void createAttachments(RenderBackend& renderBackend) final override;
+	virtual void createRenderPass(RenderBackend& renderBackend) final override;
+
+	/* Creates the shaders and associated descriptor sets */
+	virtual void createShaders(RenderBackend& renderBackend, const DescriptorSet& descriptorSet) final override;
+	virtual void createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc) final override;
+
+	const uint32_t m_ColorAttachmentIndex = 0;
+	const uint32_t m_DepthAttachmentIndex = 1;
+
+	/*
+		0 : Color
+		1 : Depth
+	*/
+	std::array<RenderPassAttachment, 2> m_Attachments;
+
+	Texture m_OffscreenColorBuffer;
+	Texture m_OffscreenDepthBuffer;
+
+	const uint32_t m_OffscreenBufferWidth = 1920;
+	const uint32_t m_OffscreenBufferHeight = 1080;
+	const Format m_ColorFormat = Format::R8G8B8A8_UNORM;
+	const Format m_DepthFormat = Format::D16_UNORM;
+};

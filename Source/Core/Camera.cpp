@@ -20,15 +20,13 @@ void Camera::init(float fovDegrees, float aspectRatio, float zNear, float zFar)
 	shaderInfo.projection = glm::perspective(glm::radians(fovDegrees), m_AspectRatio, zNear, zFar);
 	m_fovDegrees = fovDegrees;
 	m_AspectRatio = aspectRatio;
-	m_zNear = glm::min(0.001f, zNear); 
+	m_zNear = glm::min(0.1f, zNear); 
 	m_zFar = zFar; 
 	m_ProjectionNeedsUpdate = true;
 }
 
 void Camera::update(float deltaTime)
 {
-	showUI();
-
 	InputManager& input = InputManager::getInstance();
 
 	if (input.isKeyDown(EngineKey_UpArrow))
@@ -76,8 +74,10 @@ void Camera::update(float deltaTime)
 
 }
 
-void Camera::showUI()
+void Camera::displayUI()
 {
+	EngineImGui::inputDragFloat("Aspect Ratio : %f", m_AspectRatio);
+	EngineImGui::inputDragVec3("Position", glm::value_ptr(controller.getPosition()));
 	m_ProjectionNeedsUpdate = controller.showUI();
 }
 
@@ -87,16 +87,16 @@ void Camera::setAspectRatio(float aspectRatio)
 	m_ProjectionNeedsUpdate = true;
 }
 
-void Camera::createGPUBuffer(RenderBackend* renderBackend)
+void Camera::createGPUBuffer(RenderBackend* pRenderBackend)
 {
-	ENGINE_ASSERT(renderBackend);
+	ENGINE_ASSERT(pRenderBackend);
 
 	ubo.debugName = "CameraInfo UBO";
 	ubo.desc.usageFlags = BufferDesc::Usage::UNIFORM_BUFFER;
 	ubo.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
 	ubo.desc.sizeBytes = sizeof(shaderInfo);
 
-	renderBackend->createBuffer(ubo, &shaderInfo, sizeof(shaderInfo));
+	pRenderBackend->createBuffer(ubo, &shaderInfo, sizeof(shaderInfo));
 }
 
 void Camera::rotate(glm::vec2 mouseClickPos)

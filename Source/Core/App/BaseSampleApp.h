@@ -26,4 +26,5 @@ public:
 
 protected:
 	Camera m_Camera;
+	bool m_CanUpdateCamera = false;
 };

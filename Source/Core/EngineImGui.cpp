@@ -63,8 +63,16 @@ void EngineImGui::init(WindowHandle windowHandle, RenderBackend* pGraphicsBacken
 #endif
 
     ImGui_ImplVulkan_Init(&imguiVulkanInfo);
+    
+    /* Config */
+    setIOConfig();
 #endif // ENGINE_PLATFORM_VULKAN
 
+}
+
+void EngineImGui::setIOConfig()
+{
+    ImGui::GetIO().ConfigWindowsMoveFromTitleBarOnly = true;
 }
 
 void EngineImGui::update(float dt)
@@ -103,9 +111,10 @@ void EngineImGui::cleanup()
     ImGui::DestroyContext();
 }
 
-void EngineImGui::beginWindow(const char* name)
+void EngineImGui::beginWindow(const char* name, UIWindowFlags flags)
 {
-    ImGui::Begin(name);
+    ImGuiWindowFlags imguiWindowFlags = 0;
+    ImGui::Begin(name, 0, flags);
 }
 
 void EngineImGui::endWindow()
@@ -130,7 +139,7 @@ void EngineImGui::image(const Texture& texture, const char* name)
         m_Textures.insert({ texture.gfxApiResourceHandle, ImGui_ImplVulkan_AddTexture(vkBackend->tempSampler, pVulkanTexture->imageView, pVulkanTexture->imageLayout) });
 #endif
     }
-    ImGui::Image(m_Textures[texture.gfxApiResourceHandle], { std::max(512.0f, static_cast<float>(texture.desc.width)),  std::max(512.0f, static_cast<float>(texture.desc.height)) });
+    ImGui::Image(m_Textures[texture.gfxApiResourceHandle], ImVec2{ (float)texture.desc.width, (float)texture.desc.height });
     ImGui::SameLine();
 }
 
@@ -210,4 +219,25 @@ bool EngineImGui::inputDragMat4x4(const char* label, float mat4x4[16], float inc
     ImGui::PopID();
 
     return isUpdated;
+}
+
+
+bool EngineImGui::wantCaptureMouse()
+{
+    return ImGui::GetIO().WantCaptureMouse;
+}
+
+bool EngineImGui::isWindowHovered()
+{
+    return ImGui::IsWindowHovered();
+}
+
+bool EngineImGui::isItemHovered()
+{
+    return ImGui::IsItemHovered();
+}
+
+glm::vec2 EngineImGui::getWindowSize()
+{
+    return { ImGui::GetWindowSize().x, ImGui::GetWindowSize().y };
 }

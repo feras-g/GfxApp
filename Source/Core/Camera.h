@@ -15,9 +15,9 @@ public:
 
 	void init(float fovDegrees, float aspectRatio, float zNear, float zFar);
 	void update(float deltaTime);
-	void showUI();
+	void displayUI();
 	void setAspectRatio(float aspectRatio);
-	void createGPUBuffer(RenderBackend* renderBackend);
+	void createGPUBuffer(RenderBackend* pRenderBackend);
 
 	void rotate(glm::vec2 mouseClickPos);
 	void pan(glm::vec2 offset);

@@ -21,6 +21,7 @@ public:
     virtual void bindPipeline(const CommandBuffer& cmdBuffer, const ComputePipeline& computePipeline) final override;
     virtual bool recompileShader(Shader& shader) final override;
     virtual void bindVertexBuffer(const CommandBuffer& cmdBuffer, const Buffer& vertexBuffer);
+    virtual void bindIndexBuffer(const CommandBuffer& cmdBuffer, const Buffer& indexBuffer);
 
     virtual void copyBuffer(const Buffer& src, const Buffer& dst, uint32_t srcOffset, uint32_t dstOffset, uint32_t copySize)  final override;
     virtual bool createSwapchain(Swapchain& desc, WindowHandle window) final override;
@@ -37,7 +38,7 @@ public:
 
     /* Draw commands */
     virtual void draw(uint32_t vertexCount, uint32_t firstVertex, uint32_t instanceCount, uint32_t firstInstance) final override;
-    virtual void drawIndexed(uint32_t indexCount, uint32_t firstIndex) final override;
+    virtual void drawIndexed(uint32_t indexCount, uint32_t instanceCount, uint32_t firstIndex, uint32_t firstInstance) final override;
     virtual void dispatch(const CommandBuffer& cmdBuffer, uint32_t numWorkgroupsX, uint32_t numWorkgroupsY, uint32_t numWorkgroupsZ) final override;
 
     /* State commands */
@@ -71,7 +72,7 @@ protected:
     ResourceHandle createVulkanGraphicsPipeline(const GraphicsPipelineDesc& desc, const RenderPassDesc& renderPassDesc);
     ResourceHandle createVulkanSampler(const SamplerDesc& desc);
     ResourceHandle createVulkanComputePipeline(const ComputePipelineDesc& desc);
-    VkDescriptorSetLayout createVulkanDescriptorSetLayout(const DescriptorSetLayout& layout);
+    VkDescriptorSetLayout createVulkanDescriptorSetLayout(const DescriptorSet& layout);
 
     static inline bool createVulkanContext();
     static inline VulkanContext m_vulkanContext;
@@ -165,15 +166,15 @@ static constexpr VkColorSpaceKHR ConvertColorSpace(ColorSpace colorSpace)
     return VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
 }
 
-static constexpr VkImageType ConvertImageType(TextureDesc::ImageType imageType)
+static constexpr VkImageType ConvertImageType(ImageType imageType)
 {
     switch (imageType)
     {
-    case TextureDesc::ImageType::TEXTURE_1D:
+    case ImageType::TEXTURE_1D:
         return VK_IMAGE_TYPE_1D;
-    case TextureDesc::ImageType::TEXTURE_2D:
+    case ImageType::TEXTURE_2D:
         return VK_IMAGE_TYPE_2D;
-    case TextureDesc::ImageType::TEXTURE_3D:
+    case ImageType::TEXTURE_3D:
         return VK_IMAGE_TYPE_3D;
     }
 
@@ -228,6 +229,8 @@ static constexpr VkImageLayout ConvertImageLayout(ImageLayout imageLayout)
         return VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
     case TRANSFER_DST:
         return VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    case DEPTH_ATTACHMENT:
+        return VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
     }
 
     return VK_IMAGE_LAYOUT_UNDEFINED;

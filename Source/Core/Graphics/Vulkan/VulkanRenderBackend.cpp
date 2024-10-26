@@ -236,11 +236,12 @@ void VulkanRenderBackend::createTexture(Texture& texture, const void* initialDat
 
 	// Initialize image content with provided data, or clear it
 	CommandBuffer cmdBuffer;
-	beginSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_TRANSFER);
-	addImageMemoryBarrier(cmdBuffer, texture, ImageLayout::TRANSFER_DST);
 	if (initialData != nullptr)
 	{
+		beginSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_TRANSFER);
+
 		/* TODO: Simplify copying (avoid staging buffer) using VK_EXT_host_image_copy https://www.khronos.org/blog/copying-images-on-the-host-in-vulkan */
+		addImageMemoryBarrier(cmdBuffer, texture, ImageLayout::TRANSFER_DST);
 
 		/* Copy initial data to staging buffer */
 		Buffer imageStagingBuffer;
@@ -268,20 +269,8 @@ void VulkanRenderBackend::createTexture(Texture& texture, const void* initialDat
 			.imageExtent { texture.desc.width, texture.desc.height, texture.desc.depth },
 		};
 		vkCmdCopyBufferToImage(*static_cast<VkCommandBuffer*>(cmdBuffer.gfxApiObjectPtr), pVulkanBuffer->buffer, pVulkanTexture->image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copyRegion);
+		submitSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_TRANSFER);
 	}
-	else // Clear image
-	{
-		if ((texture.desc.imageUsage & ImageUsage::USAGE_COLOR_ATTACHMENT) == ImageUsage::USAGE_COLOR_ATTACHMENT)
-		{
-			if ((wholeImageRange.aspectMask & VK_IMAGE_ASPECT_COLOR_BIT) == VK_IMAGE_ASPECT_COLOR_BIT)
-			{
-				VkCommandBuffer vkCmdBuffer = *static_cast<VkCommandBuffer*>(cmdBuffer.gfxApiObjectPtr);
-				VkClearColorValue clearColor = { .float32  { 0.0f, 0.0f, 0.0f, 1.0f } };
-				vkCmdClearColorImage(vkCmdBuffer, pVulkanTexture->image, pVulkanTexture->imageLayout, &clearColor, 1, &wholeImageRange);
-			}
-		}
-	}
-	submitSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_TRANSFER);
 
 	// Layout transition
 	if ((texture.desc.imageUsage & ImageUsage::USAGE_STORAGE) == ImageUsage::USAGE_STORAGE)
@@ -514,7 +503,6 @@ ResourceHandle VulkanRenderBackend::createVulkanGraphicsPipeline(const GraphicsP
 		vertexAttributeDescriptions[i].offset = attributeDesc.offset;
 	}
 
-
 	vkGraphicsPipeline.vertexInputState =
 	{
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
@@ -695,7 +683,7 @@ ResourceHandle VulkanRenderBackend::createVulkanComputePipeline(const ComputePip
 	return m_computePipelineManager.add(vulkanComputePipeline);
 }
 
-VkDescriptorSetLayout VulkanRenderBackend::createVulkanDescriptorSetLayout(const DescriptorSetLayout& layout)
+VkDescriptorSetLayout VulkanRenderBackend::createVulkanDescriptorSetLayout(const DescriptorSet& layout)
 {
 	VkDescriptorSetLayout vkDescriptorSetLayout = VK_NULL_HANDLE;
 	std::vector<VkDescriptorSetLayoutBinding> vkDescriptorSetLayoutBindings;
@@ -770,16 +758,16 @@ bool VulkanRenderBackend::createShader(Shader& shader)
 
 		VulkanShader * pVulkanShader = m_shaderManager.getPtrToResource(shader.gfxApiResourceHandle);
 		ENGINE_ASSERT(pVulkanShader);
-		if (not shader.desc.descriptorSetLayouts.empty())
+		if (not shader.desc.descriptorSets.empty())
 		{
 			std::array<uint32_t, static_cast<size_t>(DescriptorType::COUNT)> descriptorCountPerType{ 0 };
 
 			// Create descriptor set layouts 
 			{
-				pVulkanShader->descriptorSetLayouts.resize(shader.desc.descriptorSetLayouts.size());
-				for (size_t setLayout_idx = 0; setLayout_idx < shader.desc.descriptorSetLayouts.size(); setLayout_idx++)
+				pVulkanShader->descriptorSetLayouts.resize(shader.desc.descriptorSets.size());
+				for (size_t setLayout_idx = 0; setLayout_idx < shader.desc.descriptorSets.size(); setLayout_idx++)
 				{
-					const DescriptorSetLayout& currLayout = shader.desc.descriptorSetLayouts[setLayout_idx];
+					const DescriptorSet& currLayout = shader.desc.descriptorSets[setLayout_idx];
 					for (size_t bindingIdx = 0; bindingIdx < currLayout.bindings.size(); bindingIdx++)
 					{
 						descriptorCountPerType[(size_t)currLayout.bindings[bindingIdx].descriptorType]
@@ -839,7 +827,7 @@ bool VulkanRenderBackend::createShader(Shader& shader)
 			for (size_t setIdx = 0; setIdx < descriptorWrite.size(); setIdx++)
 			{
 
-				const size_t numBindings = shader.desc.descriptorSetLayouts[setIdx].bindings.size();
+				const size_t numBindings = shader.desc.descriptorSets[setIdx].bindings.size();
 
 				// One for each binding in this descriptor set
 				descriptorWrite[setIdx].resize(numBindings);
@@ -850,7 +838,7 @@ bool VulkanRenderBackend::createShader(Shader& shader)
 					std::vector<VkDescriptorImageInfo> currBindingImageDescriptorsInfos;
 
 					LOG_INFO("bindingIdx = {}", bindingIdx);
-					const DescriptorBinding& currBinding = shader.desc.descriptorSetLayouts[setIdx].bindings[bindingIdx];
+					const DescriptorBinding& currBinding = shader.desc.descriptorSets[setIdx].bindings[bindingIdx];
 					VkWriteDescriptorSet& writeDescriptorBindingData = descriptorWrite[setIdx][bindingIdx];
 
 					writeDescriptorBindingData =
@@ -1069,12 +1057,19 @@ void VulkanRenderBackend::beginRenderPass(std::span<RenderPassAttachment> attach
 		{
 			attachmentInfo.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 
-			attachmentInfo.clearValue.color.float32[0] = ((RenderPassColorAttachment)attachment).clearValue[0];
-			attachmentInfo.clearValue.color.float32[1] = ((RenderPassColorAttachment)attachment).clearValue[1];
-			attachmentInfo.clearValue.color.float32[2] = ((RenderPassColorAttachment)attachment).clearValue[2];
-			attachmentInfo.clearValue.color.float32[3] = ((RenderPassColorAttachment)attachment).clearValue[3];
+			attachmentInfo.clearValue.color.float32[0] = attachment.clearValue[0];
+			attachmentInfo.clearValue.color.float32[1] = attachment.clearValue[1];
+			attachmentInfo.clearValue.color.float32[2] = attachment.clearValue[2];
+			attachmentInfo.clearValue.color.float32[3] = attachment.clearValue[3];
 
 			colorAttachments[numColorAttachments++] = attachmentInfo;
+		}
+		else if (attachment.type == RenderPassAttachment::Type::DEPTH_ATTACHMENT)
+		{
+			depthAttachment = attachmentInfo;
+			depthAttachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
+			depthAttachment.clearValue.depthStencil.depth = attachment.depthClearValue;
+			hasDepthAttachment = true;
 		}
 		else if (attachment.type == RenderPassAttachment::Type::DEPTH_STENCIL_ATTACHMENT)
 		{
@@ -1082,11 +1077,11 @@ void VulkanRenderBackend::beginRenderPass(std::span<RenderPassAttachment> attach
 			stencilAttachment = attachmentInfo;
 
 			depthAttachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
-			depthAttachment.clearValue.depthStencil.depth = ((RenderPassDepthStencilAttachment)attachment).depthClearValue;
+			depthAttachment.clearValue.depthStencil.depth = attachment.depthClearValue;
 			hasDepthAttachment = true;
 
 			stencilAttachment.imageLayout = VK_IMAGE_LAYOUT_STENCIL_ATTACHMENT_OPTIMAL;
-			stencilAttachment.clearValue.depthStencil.stencil = ((RenderPassDepthStencilAttachment)attachment).stencilClearValue;
+			stencilAttachment.clearValue.depthStencil.stencil = attachment.stencilClearValue;
 			hasStencilAttachment = true;
 		}
 
@@ -1269,6 +1264,20 @@ void VulkanRenderBackend::bindVertexBuffer(const CommandBuffer& cmdBuffer, const
 	vkCmdBindVertexBuffers(*pVkCmdBuffer, 0, 1, &pVulkanBuffer->buffer, &offset);
 }
 
+void VulkanRenderBackend::bindIndexBuffer(const CommandBuffer& cmdBuffer, const Buffer& indexBuffer)
+{
+	ENGINE_ASSERT((indexBuffer.desc.usageFlags & BufferDesc::INDEX_BUFFER) == BufferDesc::INDEX_BUFFER);
+	const VkCommandBuffer* pVkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.gfxApiObjectPtr);
+	ENGINE_ASSERT(pVkCmdBuffer);
+
+	VulkanBuffer* pVulkanBuffer = m_bufferManager.getPtrToResource(indexBuffer.gfxApiResourceHandle);
+
+	VkDeviceSize offset = 0;
+	VkIndexType indexType = VK_INDEX_TYPE_UINT32;
+
+	vkCmdBindIndexBuffer(*pVkCmdBuffer, pVulkanBuffer->buffer, offset, indexType);
+}
+
 void VulkanRenderBackend::draw(uint32_t vertexCount, uint32_t firstVertex, uint32_t instanceCount, uint32_t firstInstance)
 {
 	const uint32_t familyIndex = m_vulkanContext.queueFamilyIndices[QueueFamily::QF_GRAPHICS];
@@ -1276,11 +1285,11 @@ void VulkanRenderBackend::draw(uint32_t vertexCount, uint32_t firstVertex, uint3
 	vkCmdDraw(getCurrentFrame().cmdBuffer[familyIndex], vertexCount, instanceCount, firstVertex, firstInstance);
 }
 
-void VulkanRenderBackend::drawIndexed(uint32_t indexCount, uint32_t firstIndex)
+void VulkanRenderBackend::drawIndexed(uint32_t indexCount, uint32_t instanceCount, uint32_t firstIndex, uint32_t firstInstance)
 {
 	const uint32_t familyIndex = m_vulkanContext.queueFamilyIndices[QueueFamily::QF_GRAPHICS];
 
-	vkCmdDrawIndexed(getCurrentFrame().cmdBuffer[familyIndex], indexCount, 1, firstIndex, 0, 0);
+	vkCmdDrawIndexed(getCurrentFrame().cmdBuffer[familyIndex], indexCount, instanceCount, firstIndex, 0, firstInstance);
 }
 
 void VulkanRenderBackend::dispatch(const CommandBuffer& cmdBuffer, uint32_t numWorkgroupsX, uint32_t numWorkgroupsY, uint32_t numWorkgroupsZ)

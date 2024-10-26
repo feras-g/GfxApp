@@ -24,29 +24,12 @@ void OrbitCameraController::rotateAzimuth(float radians)
 
 void OrbitCameraController::rotatePolar(float radians)
 {
-	m_Phi = glm::clamp(m_Phi + radians, -M_PI_OVER_2, M_PI_OVER_2);
+	const float epsilon = 0.001f;
+	m_Phi = glm::clamp(m_Phi + radians, -M_PI_OVER_2 + epsilon, M_PI_OVER_2 - epsilon);
 	m_bIsUpdated = true;
 }
 
-void OrbitCameraController::rotate(float yawAngleRadians, float pitchAngleRadians)
-{
-	rotateAzimuth(yawAngleRadians);
-	rotatePolar(pitchAngleRadians);
-	m_bIsUpdated = true;
-}
-
-void OrbitCameraController::pan(glm::vec2 offset)
-{
-	m_Center += m_RightVec * offset.x * -m_Rho;
-	m_Center.y += offset.y * -m_Rho;
-}
-
-void OrbitCameraController::zoom(float amount)
-{
-	m_Rho = glm::max(m_kMinimumRadius, m_Rho - amount);
-}
-
-glm::vec3& OrbitCameraController::getPosition()
+void OrbitCameraController::updatePosition()
 {
 	m_Position.x = m_Center.x + m_Rho * cosf(m_Phi) * cosf(m_Theta);
 	m_Position.y = m_Center.y - m_Rho * sinf(m_Phi);
@@ -54,8 +37,39 @@ glm::vec3& OrbitCameraController::getPosition()
 
 	m_ForwardVec = glm::normalize(m_Center - m_Position);
 	m_RightVec = glm::cross(glm::vec3(0, -1, 0), m_ForwardVec);
+	m_UpVec = glm::cross(m_RightVec, m_ForwardVec);
+}
+
+void OrbitCameraController::rotate(float yawAngleRadians, float pitchAngleRadians)
+{
+	rotateAzimuth(yawAngleRadians);
+	rotatePolar(pitchAngleRadians);
+
+	updatePosition();
 
 	m_bIsUpdated = true;
+}
+
+void OrbitCameraController::pan(glm::vec2 offset)
+{
+	m_Center += m_RightVec * offset.x * -m_Rho;
+	m_Center += m_UpVec * offset.y * -m_Rho;
+
+	updatePosition();
+
+	m_bIsUpdated = true;
+}
+
+void OrbitCameraController::zoom(float amount)
+{
+	m_Rho = glm::max(m_kMinimumRadius, m_Rho - (amount * 0.01f));
+	updatePosition();
+
+	m_bIsUpdated = true;
+}
+
+glm::vec3& OrbitCameraController::getPosition()
+{
 	return m_Position;
 }
 

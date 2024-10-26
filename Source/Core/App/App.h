@@ -8,8 +8,8 @@ class Window;
 class App
 {
 protected:
-	std::unique_ptr<RenderBackend> renderBackend;
-	std::unique_ptr<Window> window;
+	std::unique_ptr<RenderBackend> pRenderBackend;
+	std::unique_ptr<Window> pWindow;
 	const char* m_appTitle; 
 	double lastCpuFrameTime = 1.0f;
 public:

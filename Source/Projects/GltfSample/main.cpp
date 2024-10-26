@@ -1,0 +1,139 @@
+#include <Core/App/BaseSampleApp.h>
+#include <Core/EngineImGui.h>
+
+#include <Core/Graphics/Gltf.hpp>
+#include <Core/Graphics/Mesh.h>
+#include <Core/Graphics/Renderers/ForwardRenderer.hpp>
+#include <Core/Util/Utils.h>
+
+class GltfSample : public BaseSampleApp
+{
+public:
+	void sampleInit() final override;
+	void update(float dt) override;
+	void render() override;
+	void onWindowSizeChanged(uint32_t width, uint32_t height) override;
+	void onMouseMove(uint32_t x, uint32_t y) override;
+	void onLeftMouseButtonDown(uint32_t x, uint32_t y) override;
+	void displayUI();
+	void cleanup() override;
+
+protected:
+	GltfModel m_GltfModel;
+
+	Shader m_VS;
+	Shader m_FS;
+
+	ForwardRenderer m_ForwardRenderer;
+	DescriptorSet frameDescriptorSet;
+
+	bool m_IsViewportHovered = false;
+};
+
+void GltfSample::sampleInit()
+{
+	EngineImGui::init(App::pWindow->getHandle(), App::pRenderBackend.get());
+	printf("Initializing GltfSample\n");
+
+	m_GltfModel.createFromFile(*pRenderBackend, "pica_pica_robot/scene.gltf", GltfLoadOption::LOAD_OPTION_FLIP_Y_COORD);
+
+	for (int i = 0; i < 5; i++)
+	{
+		for (int j = 0; j < 5; j++)
+		{
+			m_GltfModel.mesh.addInstance(glm::translate(glm::identity<glm::mat4>(), glm::vec3(i * 0.25, 0, j * 0.25)));
+		}
+	}
+
+	// Descriptor Set
+	frameDescriptorSet.bindings.push_back
+	(
+		{
+			.debugName = "Descriptor Binding : Camera UBO",
+			.bindingNumber = 0,
+			.descriptorCount = 1,
+			.descriptorType = DescriptorType::UNIFORM_BUFFER,
+			.shaderStages = ShaderStageFlag::SHADER_STAGE_VERTEX,
+			.bufferDescriptorData
+			{
+				{ m_Camera.ubo.gfxApiResourceHandle, 0, m_Camera.ubo.desc.sizeBytes }
+			}
+		}
+	);
+
+	DescriptorBinding& meshDescriptorBinding = m_GltfModel.mesh.getDescriptorBinding();
+	meshDescriptorBinding.bindingNumber = 1;
+	frameDescriptorSet.bindings.push_back({ meshDescriptorBinding });
+
+	m_ForwardRenderer.init(*pRenderBackend, frameDescriptorSet);
+}
+
+void GltfSample::update(float dt)
+{
+	EngineImGui::update(dt);
+	BaseSampleApp::m_CanUpdateCamera = (EngineImGui::wantCaptureMouse() && m_IsViewportHovered);
+	BaseSampleApp::update(dt);
+	InputManager& input = InputManager::getInstance();
+	displayUI();
+	m_ForwardRenderer.displayUI();
+}
+
+void GltfSample::render()
+{
+	RenderBackend& renderBackend = *pRenderBackend;
+	const ViewportDesc viewportDesc{ .width = static_cast<float>(pRenderBackend->getSwapchainWidth()), .height = static_cast<float>(pRenderBackend->getSwapchainHeight()) };
+	const Rect scissorDesc{ .width = pRenderBackend->getSwapchainWidth(), .height = pRenderBackend->getSwapchainHeight() };
+
+	CommandBuffer cmdBuffer;
+	pRenderBackend->beginFrameCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
+
+	/* Swapchain */
+	pRenderBackend->beginRenderPassSwapchain();
+	pRenderBackend->setViewports(1, &viewportDesc);
+	pRenderBackend->setScissors(1, &scissorDesc);
+	EngineImGui::render(cmdBuffer);
+	pRenderBackend->endRenderPass();
+
+	/* Offscreen buffers */
+	m_ForwardRenderer.bindPipeline(renderBackend, cmdBuffer);
+	m_ForwardRenderer.beginRenderPass(renderBackend);
+	m_GltfModel.draw(renderBackend, cmdBuffer);
+	m_ForwardRenderer.endRenderPass(renderBackend);
+
+	pRenderBackend->submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
+}
+
+void GltfSample::onWindowSizeChanged(uint32_t width, uint32_t height)
+{
+	BaseSampleApp::onWindowSizeChanged(width, height);
+}
+
+void GltfSample::onMouseMove(uint32_t x, uint32_t y)
+{
+	BaseSampleApp::onMouseMove(x, y);
+}
+
+void GltfSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
+{
+	BaseSampleApp::onLeftMouseButtonDown(x, y);
+}
+
+void GltfSample::displayUI()
+{
+	EngineImGui::beginWindow("Viewport", UIWindowFlags::WF_NONE);
+	EngineImGui::image(m_ForwardRenderer.getColorAttachmentTexture(), "Forward Renderer Color Attachment");
+	m_IsViewportHovered = EngineImGui::isItemHovered();
+	EngineImGui::endWindow();
+}
+
+void GltfSample::cleanup()
+{
+	EngineImGui::cleanup();
+}
+
+int main()
+{
+	GltfSample app;
+	app.init("GltfSample");
+	app.runMainLoop();
+}
