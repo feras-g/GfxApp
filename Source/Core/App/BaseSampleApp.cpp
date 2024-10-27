@@ -15,22 +15,18 @@ void BaseSampleApp::init(const char* appName)
 void BaseSampleApp::update(float dt)
 {
 	m_Camera.displayUI();
-
-	if (m_CanUpdateCamera)
-	{
-		m_Camera.update(dt);
-	}
+	m_Camera.update(dt);
 }
 
 void BaseSampleApp::onWindowSizeChanged(uint32_t width, uint32_t height)
 {
 	App::onWindowSizeChanged(width, height);
-	m_Camera.setAspectRatio(pWindow->getAspectRatio());
+	//m_Camera.setAspectRatio(pWindow->getAspectRatio());
 }
 
 void BaseSampleApp::onMouseMove(uint32_t x, uint32_t y)
 {
-	if (m_CanUpdateCamera)
+	if (m_CanMoveCamera)
 	{
 		if (InputManager::getInstance().mouse.isLeftButtonDown())
 		{

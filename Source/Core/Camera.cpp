@@ -29,34 +29,66 @@ void Camera::update(float deltaTime)
 {
 	InputManager& input = InputManager::getInstance();
 
+	const float rotationAmount = 0.1f;
+	const float translationAmount = 0.01f;
+
 	if (input.isKeyDown(EngineKey_UpArrow))
 	{
-		controller.rotate(0.0f, glm::radians(-0.1f));
-		
+		controller.rotate(0.0f, glm::radians(-rotationAmount));
 	}
 
 	if (input.isKeyDown(EngineKey_DownArrow))
 	{
-		controller.rotate(0.0f, glm::radians(0.1f));
+		controller.rotate(0.0f, glm::radians(rotationAmount));
 		
 	}
 
 	if (input.isKeyDown(EngineKey_RightArrow))
 	{
-		controller.rotate(glm::radians(0.1f), 0.0f);
+		controller.rotate(glm::radians(-rotationAmount), 0.0f);
 		
 	}
 
 	if (input.isKeyDown(EngineKey_LeftArrow))
 	{
-		controller.rotate(glm::radians(-0.1f), 0.0f);
+		controller.rotate(glm::radians(rotationAmount), 0.0f);
+	}
+
+
+	if (input.isKeyDown(EngineKey_Q))
+	{
+		controller.pan({ translationAmount, 0});
+	}
+
+	if (input.isKeyDown(EngineKey_D))
+	{
+		controller.pan({ -translationAmount, 0 });
+	}
+
+	if (input.isKeyDown(EngineKey_Space))
+	{
+		controller.pan({ 0, translationAmount });
+	}
+
+	if (input.isKeyDown(EngineKey_ModShift))
+	{
+		controller.pan({ 0, -translationAmount });
+	}
+
+	if (input.isKeyDown(EngineKey_Z))
+	{
+		controller.zoom(translationAmount);
+	}
+
+	if (input.isKeyDown(EngineKey_S))
+	{
+		controller.zoom(-translationAmount);
 	}
 
 	bool updateUbo = false;
 	if (controller.isUpdated())
 	{
 		shaderInfo.view = glm::lookAt(controller.getPosition(), controller.getCenter(), { 0.0f, 1.0f, 0.0f });
-		memcpy(ubo.mapPtr, &shaderInfo, sizeof(Camera::ShaderInfo));
 		updateUbo = true;
 	}
 
@@ -70,15 +102,24 @@ void Camera::update(float deltaTime)
 	if (updateUbo)
 	{
 		memcpy(ubo.mapPtr, &shaderInfo, sizeof(Camera::ShaderInfo));
+		updateUbo = false;
 	}
 
 }
 
 void Camera::displayUI()
 {
-	EngineImGui::inputDragFloat("Aspect Ratio : %f", m_AspectRatio);
-	EngineImGui::inputDragVec3("Position", glm::value_ptr(controller.getPosition()));
-	m_ProjectionNeedsUpdate = controller.showUI();
+	EngineImGui::separatorText("Projection Matrix Parameters");
+	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("Vertical FOV (degrees)", m_fovDegrees);
+	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("Aspect Ratio", m_AspectRatio);
+	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("zNear", m_zNear);
+	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("zFar", m_zFar);
+
+	EngineImGui::printColumMajorMat4x4(glm::value_ptr(shaderInfo.projection));
+
+	EngineImGui::separatorText("View Matrix Parameters");
+	m_ProjectionNeedsUpdate |= controller.displayUI();
+	EngineImGui::printColumMajorMat4x4(glm::value_ptr(shaderInfo.view), "Right Vector", "Up Vector", "Forward Vector", "World Space Position");
 }
 
 void Camera::setAspectRatio(float aspectRatio)

@@ -10,7 +10,7 @@ public:
 	/*
 		@param descriptorSetLayouts[in] Information about how many descriptor sets, and their layout needed when creating the shaders
 	*/
-	virtual void init(RenderBackend& renderBackend, const DescriptorSet& descriptorSet) = 0;
+	virtual void init(RenderBackend& renderBackend, const DescriptorSet& descriptorSet, uint32_t renderWidth, uint32_t renderHeight) = 0;
 	virtual void beginRenderPass(RenderBackend& renderBackend) = 0;
 	virtual void endRenderPass(RenderBackend& renderBackend) = 0;
 	virtual void displayUI() = 0;

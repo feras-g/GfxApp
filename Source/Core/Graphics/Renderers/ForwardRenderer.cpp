@@ -3,8 +3,14 @@
 #include <Core/Graphics/VertexDesc.hpp>
 #include <Core/Util/Utils.h>
 
-void ForwardRenderer::init(RenderBackend& renderBackend, const DescriptorSet& descriptorSet)
+void ForwardRenderer::init(RenderBackend& renderBackend, const DescriptorSet& descriptorSet, uint32_t renderWidth, uint32_t renderHeight)
 {
+	m_OffscreenBufferWidth = renderWidth;
+	m_OffscreenBufferHeight = renderHeight;
+
+	m_ViewportDesc.width = m_ScissorDesc.width = m_OffscreenBufferWidth;
+	m_ViewportDesc.height = m_ScissorDesc.height = m_OffscreenBufferHeight;
+
 	createAttachments(renderBackend);
 	createRenderPass(renderBackend);
 	createShaders(renderBackend, descriptorSet);
@@ -17,6 +23,9 @@ void ForwardRenderer::beginRenderPass(RenderBackend& renderBackend)
 {
 	ENGINE_ASSERT(m_bInitSuccess);
 	m_bRenderPassStarted = true;
+
+	renderBackend.setViewports(1, &m_ViewportDesc);
+	renderBackend.setScissors(1, &m_ScissorDesc);
 	renderBackend.beginRenderPass(std::span(m_Attachments));
 }
 

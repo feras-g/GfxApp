@@ -18,7 +18,8 @@ enum UIWindowFlags
 {
 	WF_NONE = 0,
 	WF_NO_MOVE = 1 << 0,
-	WF_NO_RESIZE = 1 << 1
+	WF_NO_RESIZE = 1 << 1,
+	WF_ALWAYS_FIT_CONTENT = 1 << 2,
 };
 
 class EngineImGui
@@ -58,10 +59,18 @@ public:
 	/* minValue/maxValue : min/max value allowed for each element of the matrix */
 	static bool inputDragMat4x4(const char* label, float mat4x4[16], float increment = 1.0f);
 
+	static bool beginTabBar(const char* title);
+	static bool beginTabItem(const char* title);
+	static void endTabItem();
+	static void endTabBar();
+
 	static bool wantCaptureMouse();
 	static bool isWindowHovered();
 	static bool isItemHovered();
 	static glm::vec2 getWindowSize();
+	static void separatorText(const char* text);
+
+	static void printColumMajorMat4x4(float mat[16], const char* titleCol1 = "Column 1", const char* titleCol2 = "Column 2", const char* titleCol3 = "Column 3", const char* titleCol4 = "Column 4");
 
 protected:
 	// Associates a Texture object with an ImTextureID

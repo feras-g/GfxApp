@@ -44,16 +44,14 @@ void OrbitCameraController::rotate(float yawAngleRadians, float pitchAngleRadian
 {
 	rotateAzimuth(yawAngleRadians);
 	rotatePolar(pitchAngleRadians);
-
 	updatePosition();
-
 	m_bIsUpdated = true;
 }
 
 void OrbitCameraController::pan(glm::vec2 offset)
 {
-	m_Center += m_RightVec * offset.x * -m_Rho;
-	m_Center += m_UpVec * offset.y * -m_Rho;
+	m_Center += m_RightVec * -offset.x;
+	m_Center += m_UpVec * -offset.y;
 
 	updatePosition();
 
@@ -62,7 +60,7 @@ void OrbitCameraController::pan(glm::vec2 offset)
 
 void OrbitCameraController::zoom(float amount)
 {
-	m_Rho = glm::max(m_kMinimumRadius, m_Rho - (amount * 0.01f));
+	m_Rho = glm::max(m_kMinimumRadius, m_Rho - (amount * m_ZoomSensitivity));
 	updatePosition();
 
 	m_bIsUpdated = true;
@@ -78,20 +76,18 @@ glm::vec3& OrbitCameraController::getCenter()
 	return m_Center;
 }
 
-bool OrbitCameraController::showUI()
+bool OrbitCameraController::displayUI()
 {
 	bool needsUpdate = false;
 
-	EngineImGui::beginWindow(m_DebugName);
-	needsUpdate |= EngineImGui::inputDragVec3("Arcball Center", glm::value_ptr(m_Center));
-	needsUpdate |= EngineImGui::inputDragFloat("Arcball Radius", m_Rho, 0.1f);
+	EngineImGui::text("Controller type : Arcball ");
+
+	needsUpdate |= EngineImGui::inputDragVec3("Sphere Center", glm::value_ptr(m_Center));
+	needsUpdate |= EngineImGui::inputDragFloat("SphereRadius", m_Rho, 0.1f);
 	needsUpdate |= EngineImGui::inputDragFloat("Azimuth Angle (Radians)", m_Theta, 0.1f);
 	needsUpdate |= EngineImGui::inputDragFloat("Polar Angle (Radians)", m_Phi, 0.1f);
 	EngineImGui::inputDragFloat("Pan Sensitivity", m_PanSensitivity, 0.001f);
-
-	EngineImGui::text("Position : %f %f %f", m_Position.x, m_Position.y, m_Position.z);
-
-	EngineImGui::endWindow();
+	EngineImGui::inputDragFloat("Zoom Sensitivity", m_ZoomSensitivity, 0.001f);
 
 	return needsUpdate;
 }

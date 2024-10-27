@@ -49,7 +49,7 @@ public:
 	glm::vec3& getPosition();
 	glm::vec3& getCenter();
 
-	bool showUI();
+	bool displayUI();
 
 protected:
 	void rotateAzimuth(float radians);
@@ -66,12 +66,12 @@ protected:
 	float m_Phi = 0.0f; // Polar angle - Inclination - [0; PI]
 	float m_Theta = 0.0f; // Azimuth -  [0; 2*PI]
 
-
 	glm::vec3 m_ForwardVec;
 	glm::vec3 m_RightVec;
 	glm::vec3 m_UpVec;
 
-	float m_PanSensitivity = 0.01f;
+	float m_PanSensitivity = 2;
+	float m_ZoomSensitivity = 2;
 
 	bool m_bIsUpdated = false;
 };

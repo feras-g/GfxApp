@@ -86,8 +86,6 @@ void EngineImGui::update(float dt)
 #endif // _WIN32
 
     ImGui::NewFrame();
-    
-    ImGui::ShowDemoWindow();
 }
 
 void EngineImGui::render(const CommandBuffer& cmdBuffer)
@@ -113,8 +111,12 @@ void EngineImGui::cleanup()
 
 void EngineImGui::beginWindow(const char* name, UIWindowFlags flags)
 {
-    ImGuiWindowFlags imguiWindowFlags = 0;
-    ImGui::Begin(name, 0, flags);
+    ImGuiWindowFlags imguiWinFlags = 0;
+    if (!!(flags & UIWindowFlags::WF_ALWAYS_FIT_CONTENT))
+    {
+        imguiWinFlags |= ImGuiWindowFlags_AlwaysAutoResize;
+    }
+    ImGui::Begin(name, 0, imguiWinFlags);
 }
 
 void EngineImGui::endWindow()
@@ -240,4 +242,64 @@ bool EngineImGui::isItemHovered()
 glm::vec2 EngineImGui::getWindowSize()
 {
     return { ImGui::GetWindowSize().x, ImGui::GetWindowSize().y };
+}
+
+void EngineImGui::separatorText(const char* text)
+{
+    ImGui::SeparatorText(text);
+}
+
+void EngineImGui::printColumMajorMat4x4(float mat[16], const char* titleCol1, const char* titleCol2, const char* titleCol3, const char* titleCol4)
+{
+    if (ImGui::BeginTable("##table", 4, ImGuiTableFlags_Borders))
+    {
+        const float id_width = ImGui::CalcTextSize("ABCDEFGHIJKLMNOPQRSTUVWXYZ").x;
+
+        ImGui::TableSetupColumn(titleCol1, ImGuiTableColumnFlags_WidthFixed, id_width);
+        ImGui::TableSetupColumn(titleCol2, ImGuiTableColumnFlags_WidthFixed, id_width);
+        ImGui::TableSetupColumn(titleCol3, ImGuiTableColumnFlags_WidthFixed, id_width);
+        ImGui::TableSetupColumn(titleCol4, ImGuiTableColumnFlags_WidthFixed, id_width);
+        
+        ImGui::TableHeadersRow();
+        for (int row = 0; row < 4; row++)
+        {
+            ImGui::TableNextRow();
+            for (int column = 0; column < 4; column++)
+            {
+                static int flatIndex = 0;
+                ImGui::TableSetColumnIndex(column);
+
+                float val = mat[column * 4 + row];
+                if (val == 0.0f)
+                {
+                    ImGui::Text("0");
+                }
+                else
+                {
+                    ImGui::Text("%.3g", mat[column * 4 + row]);
+                }
+            }
+        }
+        ImGui::EndTable();
+    }
+}
+
+bool EngineImGui::beginTabBar(const char* title)
+{
+   return ImGui::BeginTabBar(title);
+}
+
+bool EngineImGui::beginTabItem(const char* title)
+{
+    return ImGui::BeginTabItem(title);
+}
+
+void EngineImGui::endTabItem()
+{
+    ImGui::EndTabItem();
+}
+
+void EngineImGui::endTabBar()
+{
+    ImGui::EndTabBar();
 }

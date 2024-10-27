@@ -6,6 +6,10 @@
 #include <Core/Graphics/Renderers/ForwardRenderer.hpp>
 #include <Core/Util/Utils.h>
 
+static constexpr uint32_t renderWidth = 1280;
+static constexpr uint32_t renderHeight = 720;
+static constexpr float renderAspectRatio = (float)renderWidth / renderHeight;
+
 class GltfSample : public BaseSampleApp
 {
 public:
@@ -35,15 +39,7 @@ void GltfSample::sampleInit()
 	EngineImGui::init(App::pWindow->getHandle(), App::pRenderBackend.get());
 	printf("Initializing GltfSample\n");
 
-	m_GltfModel.createFromFile(*pRenderBackend, "pica_pica_robot/scene.gltf", GltfLoadOption::LOAD_OPTION_FLIP_Y_COORD);
-
-	for (int i = 0; i < 5; i++)
-	{
-		for (int j = 0; j < 5; j++)
-		{
-			m_GltfModel.mesh.addInstance(glm::translate(glm::identity<glm::mat4>(), glm::vec3(i * 0.25, 0, j * 0.25)));
-		}
-	}
+	m_GltfModel.createFromFile(*pRenderBackend, "sponza-gltf-pbr/sponza.glb", GltfLoadOption::LOAD_OPTION_FLIP_Y_COORD);
 
 	// Descriptor Set
 	frameDescriptorSet.bindings.push_back
@@ -65,13 +61,15 @@ void GltfSample::sampleInit()
 	meshDescriptorBinding.bindingNumber = 1;
 	frameDescriptorSet.bindings.push_back({ meshDescriptorBinding });
 
-	m_ForwardRenderer.init(*pRenderBackend, frameDescriptorSet);
+	m_ForwardRenderer.init(*pRenderBackend, frameDescriptorSet, renderWidth, renderHeight);
+
+	m_Camera.setAspectRatio(renderAspectRatio);
 }
 
 void GltfSample::update(float dt)
 {
 	EngineImGui::update(dt);
-	BaseSampleApp::m_CanUpdateCamera = (EngineImGui::wantCaptureMouse() && m_IsViewportHovered);
+	BaseSampleApp::m_CanMoveCamera = (EngineImGui::wantCaptureMouse() && m_IsViewportHovered);
 	BaseSampleApp::update(dt);
 	InputManager& input = InputManager::getInstance();
 	displayUI();
@@ -81,24 +79,28 @@ void GltfSample::update(float dt)
 void GltfSample::render()
 {
 	RenderBackend& renderBackend = *pRenderBackend;
-	const ViewportDesc viewportDesc{ .width = static_cast<float>(pRenderBackend->getSwapchainWidth()), .height = static_cast<float>(pRenderBackend->getSwapchainHeight()) };
-	const Rect scissorDesc{ .width = pRenderBackend->getSwapchainWidth(), .height = pRenderBackend->getSwapchainHeight() };
 
 	CommandBuffer cmdBuffer;
 	pRenderBackend->beginFrameCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
 
-	/* Swapchain */
-	pRenderBackend->beginRenderPassSwapchain();
-	pRenderBackend->setViewports(1, &viewportDesc);
-	pRenderBackend->setScissors(1, &scissorDesc);
-	EngineImGui::render(cmdBuffer);
-	pRenderBackend->endRenderPass();
+	{
+		/* Offscreen buffers */
+		m_ForwardRenderer.bindPipeline(renderBackend, cmdBuffer);
+		m_ForwardRenderer.beginRenderPass(renderBackend);
+		m_GltfModel.draw(renderBackend, cmdBuffer);
+		m_ForwardRenderer.endRenderPass(renderBackend);
+	}
 
-	/* Offscreen buffers */
-	m_ForwardRenderer.bindPipeline(renderBackend, cmdBuffer);
-	m_ForwardRenderer.beginRenderPass(renderBackend);
-	m_GltfModel.draw(renderBackend, cmdBuffer);
-	m_ForwardRenderer.endRenderPass(renderBackend);
+	{
+		/* Swapchain */
+		const ViewportDesc viewportDesc{ .width = static_cast<float>(pRenderBackend->getSwapchainWidth()), .height = static_cast<float>(pRenderBackend->getSwapchainHeight()) };
+		const Rect scissorDesc{ .width = pRenderBackend->getSwapchainWidth(), .height = pRenderBackend->getSwapchainHeight() };
+		pRenderBackend->beginRenderPassSwapchain();
+		pRenderBackend->setViewports(1, &viewportDesc);
+		pRenderBackend->setScissors(1, &scissorDesc);
+		EngineImGui::render(cmdBuffer);
+		pRenderBackend->endRenderPass();
+	}
 
 	pRenderBackend->submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
@@ -123,6 +125,31 @@ void GltfSample::displayUI()
 	EngineImGui::beginWindow("Viewport", UIWindowFlags::WF_NONE);
 	EngineImGui::image(m_ForwardRenderer.getColorAttachmentTexture(), "Forward Renderer Color Attachment");
 	m_IsViewportHovered = EngineImGui::isItemHovered();
+	EngineImGui::endWindow();
+
+	EngineImGui::beginWindow("Inspector");
+
+	if (EngineImGui::beginTabBar("Settings#left_tabs_bar"))
+	{
+		if (EngineImGui::beginTabItem("Scene"))
+		{
+			EngineImGui::text("Item A");
+			EngineImGui::text("Item B");
+			EngineImGui::text("Item D");
+			EngineImGui::text("Item D");
+
+			EngineImGui::endTabItem();
+		}
+
+		if (EngineImGui::beginTabItem("Camera"))
+		{
+			m_Camera.displayUI();
+
+			EngineImGui::endTabItem();
+		}
+
+		EngineImGui::endTabBar();
+	}
 	EngineImGui::endWindow();
 }
 
