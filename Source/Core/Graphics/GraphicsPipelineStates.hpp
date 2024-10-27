@@ -67,7 +67,7 @@
 
 struct RasterizationStateDesc
 {
-	FillMode fillMode = FillMode::FILL;
+	PolygonMode polygonMode = PolygonMode::FILL;
 	CullMode cullMode = CullMode::BACK;
 	FrontFace frontFace = FrontFace::COUNTER_CLOCKWISE;
 	float depthBias = 0.0f;

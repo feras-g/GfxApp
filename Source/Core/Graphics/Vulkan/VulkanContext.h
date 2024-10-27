@@ -42,6 +42,7 @@ struct VulkanContext
 	PFN_vkSetDebugUtilsObjectNameEXT	 fpSetDebugUtilsObjectNameEXT = VK_NULL_HANDLE;
 	PFN_vkCreateDebugUtilsMessengerEXT   fpCreateDebugUtilsMessengerEXT = VK_NULL_HANDLE;
 	PFN_vkDestroyDebugUtilsMessengerEXT  fpDestroyDebugUtilsMessengerEXT = VK_NULL_HANDLE;
+	PFN_vkCmdSetPolygonModeEXT			 fpCmdSetPolygonModeEXT = VK_NULL_HANDLE;
 
 	/* Debug layer messenger */
 #ifdef ENGINE_DEBUG_BUILD

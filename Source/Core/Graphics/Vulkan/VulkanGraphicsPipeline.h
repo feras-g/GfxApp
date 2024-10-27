@@ -21,7 +21,12 @@ struct VulkanGraphicsPipeline : IGraphicsApiResourceWrapper
     VkPipelineDepthStencilStateCreateInfo depthStencilState;
     VkPipelineColorBlendStateCreateInfo colorBlendState;
     VkPipelineDynamicStateCreateInfo dynamicState;
-    static constexpr const std::array<VkDynamicState, 2> enabledDynamicStates = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
+    static constexpr const std::array<VkDynamicState, 3> enabledDynamicStates = 
+    { 
+        VK_DYNAMIC_STATE_VIEWPORT, 
+        VK_DYNAMIC_STATE_SCISSOR, 
+        VK_DYNAMIC_STATE_POLYGON_MODE_EXT 
+    };
 };
 
 struct VulkanComputePipeline : IGraphicsApiResourceWrapper

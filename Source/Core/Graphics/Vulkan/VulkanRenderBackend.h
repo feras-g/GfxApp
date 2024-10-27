@@ -44,7 +44,8 @@ public:
     /* State commands */
     virtual void setViewports(uint32_t viewportCount, const ViewportDesc viewportDescs[MAX_VIEWPORTS]) final override;
     virtual void setScissors(uint32_t scissorCount, const Rect scissorDescs[MAX_SCISSORS]) final override;
-
+    virtual void setPolygonMode(PolygonMode polygonMode) final override;
+    
     /* Instant submit commands */
     void beginSingleUseCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily) final override;
     void submitSingleUseCommandBuffer(CommandBuffer cmdBuffer, QueueFamily queueFamily) final override;
@@ -75,7 +76,7 @@ protected:
     VkDescriptorSetLayout createVulkanDescriptorSetLayout(const DescriptorSet& layout);
 
     static inline bool createVulkanContext();
-    static inline VulkanContext m_vulkanContext;
+    static inline VulkanContext m_VulkanContext;
     static inline bool isVulkanContextCreated = false;
 	/*
      *	A Frame describes the set of rendering resources that the GPU and CPU can work on.
@@ -300,15 +301,15 @@ static constexpr VkFrontFace ConvertFrontFace(FrontFace frontFace)
     return VK_FRONT_FACE_COUNTER_CLOCKWISE;
 }
 
-static constexpr VkPolygonMode ConvertFillMode(FillMode fillMode)
+static constexpr VkPolygonMode ConvertPolygonMode(PolygonMode fillMode)
 {
     switch (fillMode)
     {
-    case FillMode::FILL:
+    case PolygonMode::FILL:
         return VK_POLYGON_MODE_FILL;
-    case FillMode::LINE:
+    case PolygonMode::LINE:
         return VK_POLYGON_MODE_LINE;
-    case FillMode::POINT:
+    case PolygonMode::POINT:
         return VK_POLYGON_MODE_POINT;
     }
     return VK_POLYGON_MODE_FILL;

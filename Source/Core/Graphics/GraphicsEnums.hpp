@@ -165,7 +165,7 @@ enum class PrimitiveTopology : uint8_t
 	PATCH_LIST = 10,
 };
 
-enum class FillMode : uint8_t
+enum class PolygonMode : uint8_t
 {
 	FILL = 0,
 	LINE = 1,

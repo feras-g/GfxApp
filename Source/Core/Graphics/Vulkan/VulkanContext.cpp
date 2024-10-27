@@ -30,6 +30,8 @@ void VulkanContext::loadFunctionPointers()
 	fpCreateDebugUtilsMessengerEXT = PFN_vkCreateDebugUtilsMessengerEXT(vkGetInstanceProcAddr(instance, "vkCreateDebugUtilsMessengerEXT"));
 	fpDestroyDebugUtilsMessengerEXT = PFN_vkDestroyDebugUtilsMessengerEXT(vkGetInstanceProcAddr(instance, "vkDestroyDebugUtilsMessengerEXT"));
 #endif // ENGINE_DEBUG_BUILD
+
+	fpCmdSetPolygonModeEXT = PFN_vkCmdSetPolygonModeEXT(vkGetDeviceProcAddr(device, "vkCmdSetPolygonModeEXT"));
 }
 bool VulkanContext::setInstanceExtensionsAndLayers(std::vector<const char*>& enabledInstanceLayers, std::vector<const char*>& enabledInstanceExtensions)
 {

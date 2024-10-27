@@ -64,6 +64,9 @@ public:
 	virtual void setViewports(uint32_t viewportCount, const ViewportDesc viewportDescs[MAX_VIEWPORTS]) = 0;
 	virtual void setScissors(uint32_t scissorCount, const Rect scissorDescs[MAX_SCISSORS]) = 0;
 
+	/* Modifies the rasterizer state */
+	virtual void setPolygonMode(PolygonMode polygonMode) = 0;
+
 	/* Creates a swapchain
 	 *
 	 * param[in,out] swapchainDesc The swapchain description and object wrapper

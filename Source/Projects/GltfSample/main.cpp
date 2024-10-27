@@ -86,6 +86,7 @@ void GltfSample::render()
 	{
 		/* Offscreen buffers */
 		m_ForwardRenderer.bindPipeline(renderBackend, cmdBuffer);
+		pRenderBackend->setPolygonMode(PolygonMode::FILL);
 		m_ForwardRenderer.beginRenderPass(renderBackend);
 		m_GltfModel.draw(renderBackend, cmdBuffer);
 		m_ForwardRenderer.endRenderPass(renderBackend);
