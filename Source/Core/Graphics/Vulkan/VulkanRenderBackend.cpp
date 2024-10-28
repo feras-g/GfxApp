@@ -483,34 +483,40 @@ ResourceHandle VulkanRenderBackend::createVulkanGraphicsPipeline(const GraphicsP
 
 
 	// Vertex Input state
-	std::vector<VkVertexInputBindingDescription> vertexBindingDescriptions(desc.vertexInputState.vertexBindings.size());
-	std::vector<VkVertexInputAttributeDescription> vertexAttributeDescriptions(desc.vertexInputState.vertexAttributes.size());
+	vkGraphicsPipeline.vertexInputState = {};
+	vkGraphicsPipeline.vertexInputState.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
 
-	for (size_t i = 0; i < vertexBindingDescriptions.size(); i++)
+	if (desc.vertexInputState.vertexBindings.size() > 0 && desc.vertexInputState.vertexAttributes.size() > 0)
 	{
-		const VertexInputBindingDesc& bindingDesc = desc.vertexInputState.vertexBindings[i];
-		vertexBindingDescriptions[i].binding = bindingDesc.index;
-		vertexBindingDescriptions[i].inputRate = (VkVertexInputRate)bindingDesc.inputRate;
-		vertexBindingDescriptions[i].stride = bindingDesc.stride;
+		std::vector<VkVertexInputBindingDescription> vertexBindingDescriptions(desc.vertexInputState.vertexBindings.size());
+		std::vector<VkVertexInputAttributeDescription> vertexAttributeDescriptions(desc.vertexInputState.vertexAttributes.size());
+
+		for (size_t i = 0; i < vertexBindingDescriptions.size(); i++)
+		{
+			const VertexInputBindingDesc& bindingDesc = desc.vertexInputState.vertexBindings[i];
+			vertexBindingDescriptions[i].binding = bindingDesc.index;
+			vertexBindingDescriptions[i].inputRate = (VkVertexInputRate)bindingDesc.inputRate;
+			vertexBindingDescriptions[i].stride = bindingDesc.stride;
+		}
+
+		for (size_t i = 0; i < vertexAttributeDescriptions.size(); i++)
+		{
+			const VertexInputAttributeDesc& attributeDesc = desc.vertexInputState.vertexAttributes[i];
+			vertexAttributeDescriptions[i].binding = attributeDesc.bindingIndex;
+			vertexAttributeDescriptions[i].format = ConvertFormat(attributeDesc.format);
+			vertexAttributeDescriptions[i].location = attributeDesc.location;
+			vertexAttributeDescriptions[i].offset = attributeDesc.offset;
+		}
+
+		vkGraphicsPipeline.vertexInputState =
+		{
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
+			.vertexBindingDescriptionCount = static_cast<uint32_t>(desc.vertexInputState.vertexBindings.size()),
+			.pVertexBindingDescriptions = vertexBindingDescriptions.data(),
+			.vertexAttributeDescriptionCount = static_cast<uint32_t>(desc.vertexInputState.vertexAttributes.size()),
+			.pVertexAttributeDescriptions = vertexAttributeDescriptions.data(),
+		};
 	}
-
-	for (size_t i = 0; i < vertexAttributeDescriptions.size(); i++)
-	{
-		const VertexInputAttributeDesc& attributeDesc = desc.vertexInputState.vertexAttributes[i];
-		vertexAttributeDescriptions[i].binding = attributeDesc.bindingIndex;
-		vertexAttributeDescriptions[i].format = ConvertFormat(attributeDesc.format);
-		vertexAttributeDescriptions[i].location = attributeDesc.location;
-		vertexAttributeDescriptions[i].offset = attributeDesc.offset;
-	}
-
-	vkGraphicsPipeline.vertexInputState =
-	{
-		.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
-		.vertexBindingDescriptionCount = static_cast<uint32_t>(desc.vertexInputState.vertexBindings.size()),
-		.pVertexBindingDescriptions = vertexBindingDescriptions.data(),
-		.vertexAttributeDescriptionCount = static_cast<uint32_t>(desc.vertexInputState.vertexAttributes.size()),
-		.pVertexAttributeDescriptions = vertexAttributeDescriptions.data(),
-	};
 	pipelineCreateInfo.pVertexInputState = &vkGraphicsPipeline.vertexInputState;
 
 
@@ -1175,6 +1181,7 @@ void VulkanRenderBackend::addImageMemoryBarrier(CommandBuffer& cmdBuffer, Textur
 	ENGINE_ASSERT(pVkCmdBuffer);
 	vkCmdPipelineBarrier(*pVkCmdBuffer, GetPipelineStageFromLayout(oldLayout), GetPipelineStageFromLayout(newLayout), 0, 0, VK_NULL_HANDLE, 0, VK_NULL_HANDLE, 1, &barrier);
 	pVulkanTexture->imageLayout = newLayout;
+	texture.desc.imageLayout = newImageLayout;
 }
 
 void VulkanRenderBackend::waitIdleGPU()
@@ -1194,15 +1201,15 @@ void VulkanRenderBackend::bindPipeline(const CommandBuffer& cmdBuffer, const Gra
 
 	vkCmdBindPipeline(*pVkCmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pVulkanGfxPipeline->pipeline);
 
-	if (graphicsPipeline.desc.VS.isValid())
+	const VulkanShader* pVS = m_shaderManager.getPtrToConstResource(graphicsPipeline.desc.VS);
+	if (graphicsPipeline.desc.VS.isValid() && pVS->descriptorSets.size() > 0)
 	{
-		const VulkanShader * pVS = m_shaderManager.getPtrToConstResource(graphicsPipeline.desc.VS);
 		vkCmdBindDescriptorSets(vkCmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pVulkanGfxPipeline->layout, 0, (uint32_t)pVS->descriptorSets.size(), pVS->descriptorSets.data(), 0, nullptr);
 	}
 
-	if (graphicsPipeline.desc.FS.isValid())
+	const VulkanShader * pFS = m_shaderManager.getPtrToConstResource(graphicsPipeline.desc.FS);
+	if (graphicsPipeline.desc.FS.isValid() && pFS->descriptorSets.size() > 0)
 	{
-		const VulkanShader * pFS = m_shaderManager.getPtrToConstResource(graphicsPipeline.desc.FS);
 		vkCmdBindDescriptorSets(vkCmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pVulkanGfxPipeline->layout, 0, (uint32_t)pFS->descriptorSets.size(), pFS->descriptorSets.data(), 0, nullptr);
 	}
 }
