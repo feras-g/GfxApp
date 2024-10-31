@@ -19,7 +19,7 @@ void ForwardRenderer::init(RenderBackend& renderBackend, const DescriptorSet& de
 	m_bInitSuccess = true;
 }
 
-void ForwardRenderer::beginRenderPass(RenderBackend& renderBackend)
+void ForwardRenderer::beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
 {
 	ENGINE_ASSERT(m_bInitSuccess);
 	m_bRenderPassStarted = true;
@@ -29,7 +29,7 @@ void ForwardRenderer::beginRenderPass(RenderBackend& renderBackend)
 	renderBackend.beginRenderPass(std::span(m_Attachments));
 }
 
-void ForwardRenderer::endRenderPass(RenderBackend& renderBackend)
+void ForwardRenderer::endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
 {
 	ENGINE_ASSERT(m_bInitSuccess);
 	if (m_bRenderPassStarted)

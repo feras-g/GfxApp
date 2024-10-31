@@ -346,9 +346,9 @@ enum class VertexInputRate
 
 struct VertexInputBindingDesc
 {
-	uint32_t index;
-	uint32_t stride;
-	VertexInputRate inputRate;
+	uint32_t index = 0;
+	uint32_t stride = 0;
+	VertexInputRate inputRate = VertexInputRate::PER_VERTEX;
 };
 
 struct VertexInputAttributeDesc

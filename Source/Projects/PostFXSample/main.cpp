@@ -2,6 +2,7 @@
 #include <Core/EngineImGui.h>
 #include <Core/Util/Timer.h>
 #include <Core/Util/Utils.h>
+#include <Core/Graphics/Renderers/FullscreenPass.h>
 
 /*
 	Sample App to try PostFX techniques
@@ -57,6 +58,11 @@ public:
 		Dispatches the compute sha	der corresponding to the postFX technique
 	*/
 	void dispatchComputeShader(Techniques technique);
+	
+	/* Fullscreen FX */
+	FullscreenPass m_FullscreenPass;
+	void createFullscreenPass();
+	void doFullscreenPass(CommandBuffer cmdBuffer);
 
 protected:
 	Image m_InputImageData;
@@ -72,6 +78,8 @@ protected:
 		//"BLUR",
 		//"BLOOM"
 	};
+
+	Shader m_ShaderFullscreenIdentity;
 };
 
 void PostFXSample::sampleInit()
@@ -79,6 +87,7 @@ void PostFXSample::sampleInit()
 	EngineImGui::init(App::pWindow->getHandle(), App::pRenderBackend.get());
 	createTextures();
 	createShaders();
+	createFullscreenPass();
 	LOG_INFO("Initialized PostFXSample");
 }
 
@@ -122,6 +131,8 @@ void PostFXSample::update(float dt)
 
 	EngineImGui::endWindow();
 
+	m_FullscreenPass.displayUI();
+
 	//printf("Updating PostFXSample\n");
 }
 
@@ -132,6 +143,10 @@ void PostFXSample::render()
 	pRenderBackend->beginRenderPassSwapchain();
 	EngineImGui::render(cmdBuffer);
 	pRenderBackend->endRenderPass();
+
+	pRenderBackend->setPolygonMode(PolygonMode::FILL);
+	doFullscreenPass(cmdBuffer);
+
 	pRenderBackend->submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
 
@@ -145,7 +160,7 @@ void PostFXSample::cleanup()
 void PostFXSample::createTextures()
 {
 	// Input
-	FileUtils::loadImage(m_InputImageData, GenericUtils::getWorkingDirectoryPath() + "/Assets/Images/32x32.png");
+	FileUtils::loadImage(m_InputImageData, GenericUtils::getWorkingDirectoryPath() + "/Assets/Images/2x1_rgb.png");
 	m_Input.debugName = "PostFX Input";
 	m_Input.desc.format = Format::R8G8B8A8_UNORM;
 	m_Input.desc.width = m_InputImageData.width;
@@ -202,6 +217,30 @@ void PostFXSample::createShaders()
 	pRenderBackend->createComputePipeline(pipeline);
 }
 
+void PostFXSample::createFullscreenPass()
+{
+	DescriptorSet descSet;
+	descSet.bindings.push_back(
+		{
+			.debugName = "Descriptor Binding : Fullscreen Pass Input",
+			.bindingNumber = 0,
+			.descriptorCount = 1,
+			.descriptorType = DescriptorType::COMBINED_IMAGE_SAMPLER,
+			.shaderStages = ShaderStageFlag::SHADER_STAGE_FRAGMENT,
+			.imageDescriptorData
+			{
+				{ m_Input.gfxApiResourceHandle, ImageLayout::GENERAL }
+			}
+		});
+
+	m_ShaderFullscreenIdentity.desc.descriptorSets.push_back(descSet);
+	m_ShaderFullscreenIdentity.desc.shaderFilename = "FullscreenFX_Identity.frag.hlsl";
+	m_ShaderFullscreenIdentity.desc.stage = ShaderStage::SHADER_STAGE_FRAGMENT;
+	pRenderBackend->createShader(m_ShaderFullscreenIdentity);
+
+	m_FullscreenPass.init(*pRenderBackend, m_ShaderFullscreenIdentity, 1, 1);
+}
+
 void PostFXSample::dispatchComputeShader(Techniques technique)
 {
 	double start = Timer::getTime();
@@ -215,6 +254,13 @@ void PostFXSample::dispatchComputeShader(Techniques technique)
 	pRenderBackend->submitSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
 	double end = Timer::getTime();
 	LOG_INFO("Elapsed CPU time (ms) : {}", end-start);
+}
+
+void PostFXSample::doFullscreenPass(CommandBuffer cmdBuffer)
+{
+	m_FullscreenPass.bindPipeline(*pRenderBackend, cmdBuffer);
+	m_FullscreenPass.beginRenderPass(*pRenderBackend, cmdBuffer);
+	m_FullscreenPass.endRenderPass(*pRenderBackend, cmdBuffer);
 }
 
 int main()

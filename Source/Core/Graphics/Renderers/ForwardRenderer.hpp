@@ -7,8 +7,8 @@ class ForwardRenderer : public BaseRenderer
 public:
 	ForwardRenderer() = default;
 	virtual void init(RenderBackend& renderBackend, const DescriptorSet& descriptorSet, uint32_t renderWidth, uint32_t renderHeight) final override;
-	virtual void beginRenderPass(RenderBackend& renderBackend) final override;
-	virtual void endRenderPass(RenderBackend& renderBackend) final override;
+	virtual void beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) final override;
+	virtual void endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) final override;
 	virtual void displayUI() final override;
 	virtual void destroy() final override;
 
