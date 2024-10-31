@@ -16,11 +16,11 @@ bool VulkanRenderBackend::init()
 	createSingleUseCmdBuffers();
 
 	// TODO : REMOVE
-	SamplerDesc nearestSampler;
-	nearestSampler.minFilter = nearestSampler.magFilter = nearestSampler.mipFilter = TexelFilter::NEAREST;
-	nearestSampler.addressModeU = nearestSampler.addressModeV = nearestSampler.addressModeW = SamplerAddressMode::CLAMP_TO_EDGE;
-	nearestSampler.enableAnisotropy = false;
-	ResourceHandle samplerHandle = createVulkanSampler(nearestSampler);
+	SamplerDesc linearSampler;
+	linearSampler.minFilter = linearSampler.magFilter = linearSampler.mipFilter = TexelFilter::LINEAR;
+	linearSampler.addressModeU = linearSampler.addressModeV = linearSampler.addressModeW = SamplerAddressMode::CLAMP_TO_EDGE;
+	linearSampler.enableAnisotropy = false;
+	ResourceHandle samplerHandle = createVulkanSampler(linearSampler);
 	tempSampler = m_samplerManager.getPtrToResource(samplerHandle)->sampler;
     return success;
 }
@@ -483,13 +483,20 @@ ResourceHandle VulkanRenderBackend::createVulkanGraphicsPipeline(const GraphicsP
 
 
 	// Vertex Input state
-	vkGraphicsPipeline.vertexInputState = {};
-	vkGraphicsPipeline.vertexInputState.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+	vkGraphicsPipeline.vertexInputState =
+	{
+		.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
+		.vertexBindingDescriptionCount = 0,
+		.pVertexBindingDescriptions = VK_NULL_HANDLE,
+		.vertexAttributeDescriptionCount = 0,
+		.pVertexAttributeDescriptions = VK_NULL_HANDLE,
+	};
+
+	std::vector<VkVertexInputBindingDescription> vertexBindingDescriptions(desc.vertexInputState.vertexBindings.size());
+	std::vector<VkVertexInputAttributeDescription> vertexAttributeDescriptions(desc.vertexInputState.vertexAttributes.size());
 
 	if (desc.vertexInputState.vertexBindings.size() > 0 && desc.vertexInputState.vertexAttributes.size() > 0)
 	{
-		std::vector<VkVertexInputBindingDescription> vertexBindingDescriptions(desc.vertexInputState.vertexBindings.size());
-		std::vector<VkVertexInputAttributeDescription> vertexAttributeDescriptions(desc.vertexInputState.vertexAttributes.size());
 
 		for (size_t i = 0; i < vertexBindingDescriptions.size(); i++)
 		{
