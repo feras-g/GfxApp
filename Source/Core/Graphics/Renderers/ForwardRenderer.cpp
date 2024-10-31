@@ -67,7 +67,7 @@ void ForwardRenderer::createAttachments(RenderBackend& renderBackend)
 		.width = m_OffscreenBufferWidth,
 		.height = m_OffscreenBufferHeight,
 		.format = m_DepthFormat,
-		.imageLayout = ImageLayout::DEPTH_ATTACHMENT,
+		.imageLayout = ImageLayout::UNDEFINED,
 		.imageAspect = ImageAspect::ASPECT_DEPTH,
 		.imageType = ImageType::TEXTURE_2D,
 		.imageUsage = ImageUsage::USAGE_DEPTH_STENCIL_ATTACHMENT
@@ -80,7 +80,7 @@ void ForwardRenderer::createAttachments(RenderBackend& renderBackend)
 		.width = m_OffscreenBufferWidth,
 		.height = m_OffscreenBufferHeight,
 		.format = m_ColorFormat,
-		.imageLayout = ImageLayout::COLOR_ATTACHMENT,
+		.imageLayout = ImageLayout::UNDEFINED,
 		.imageAspect = ImageAspect::ASPECT_COLOR,
 		.imageType = ImageType::TEXTURE_2D,
 		.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_COLOR_ATTACHMENT | ImageUsage::USAGE_SAMPLED)
