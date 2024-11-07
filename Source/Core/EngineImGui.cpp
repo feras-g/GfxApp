@@ -106,6 +106,7 @@ void EngineImGui::cleanup()
 #ifdef _WIN32
     ImGui_ImplWin32_Shutdown();
 #endif // _WIN32
+
     ImGui::DestroyContext();
 }
 

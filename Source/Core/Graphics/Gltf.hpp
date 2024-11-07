@@ -3,10 +3,11 @@
 #include <vector>
 #include <glm/glm.hpp>
 #include <Core/Graphics/VertexDesc.hpp>
-#include <Core/Graphics/Components/RenderBackend.h>
 #include <Core/Graphics/Mesh.h>
+#include <Core/Graphics/AxisAlignedBoundingBox.h>
 
 struct Node;
+class RenderBackend;
 
 struct GlobalMeshData
 {
@@ -35,6 +36,8 @@ public:
 	Mesh mesh;
 
 	bool loadFlipY() { return m_FlipY; };
+
+	AxisAlignedBoundingBox aabb;
 
 protected:
 	bool m_FlipY = false;
@@ -75,20 +78,21 @@ protected:
 
 struct PrimitiveNode
 {
+	const char* name = nullptr;
 	uint32_t firstVertex = 0;
 	uint32_t vertexCount = 0;
 	uint32_t firstIndex = 0;
 	uint32_t indexCount = 0;
-	glm::vec4 aabbMin;
-	glm::vec4 aabbMax;
+
+	/* World space coordinates of the primitive's bounding box */
+	AxisAlignedBoundingBox aabb;
+	Material* material = nullptr;
 };
 
 struct MeshNode
 {
 	std::vector<PrimitiveNode> primitives;
 };
-
-
 
 class Node
 {

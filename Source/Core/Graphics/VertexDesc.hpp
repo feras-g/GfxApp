@@ -8,6 +8,13 @@
 
 struct Vertex
 {
+	/* Pos only */
+	struct Pos
+	{
+		glm::vec4 position{ 0.0f, 0.0f, 0.0f, 1.0f };
+	};
+
+	/* Pos + Normal + Texcoord */
 	struct PosNormalTexCoord
 	{
 		glm::vec4 position{ 0.0f, 0.0f, 0.0f, 1.0f };

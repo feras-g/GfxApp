@@ -72,7 +72,9 @@ void App::runMainLoop()
         }
     }
 
+    pRenderBackend->waitIdleGPU();
     cleanup();
+    App::cleanup();
 }
 
 bool App::init(const char* appTitle)

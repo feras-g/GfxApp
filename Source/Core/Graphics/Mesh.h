@@ -18,17 +18,17 @@ class RenderBackend;
 class Mesh
 {
 public:
+
 	template<typename T>
 	void createFromData(RenderBackend& renderBackend, std::span<T> vertices, std::span<uint32_t> indices);
-	DescriptorBinding& getDescriptorBinding();
-	Buffer& getVertexBuffer();
-	Buffer& getIndexBuffer();
-
 	void addInstance(glm::mat4 modelInstance);
 
 	constexpr uint32_t getInstanceCount() const { return m_InstanceCount; }
 	constexpr uint32_t getVertexCount() const { return m_VertexCount; }
-
+	Buffer& getVertexBuffer();
+	Buffer& getIndexBuffer();
+	DescriptorSet& getDescriptorSet();
+	DescriptorSetLayout& getOrCreateDescriptorSetLayout(RenderBackend& renderBackend);
 protected:
 	
 	struct ShaderInfo
@@ -46,7 +46,9 @@ protected:
 	uint32_t m_InstanceCount = 1;
 	Buffer m_ShaderInfoGPUBuffer;
 	Material m_Material;
-	DescriptorBinding m_DescriptorBinding;
+
+	DescriptorSet m_DescriptorSet;
+	static inline DescriptorSetLayout s_MeshDescriptorSetLayout;
 };
 
 template<typename T>
@@ -57,6 +59,12 @@ void Mesh::createFromData(RenderBackend& renderBackend, std::span<T> vertices, s
 	renderBackend.createBuffer(m_VertexBuffer, vertices.data(), vertices.size() * sizeof(T));
 	m_VertexCount = static_cast<uint32_t>(vertices.size());
 
+	m_ShaderInfoGPUBuffer.debugName = "Mesh Info";
+	m_ShaderInfoGPUBuffer.desc.usageFlags = BufferDesc::Usage::STORAGE_BUFFER;
+	m_ShaderInfoGPUBuffer.desc.sizeBytes = sizeof(shaderInfo);
+	m_ShaderInfoGPUBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
+	renderBackend.createBuffer(m_ShaderInfoGPUBuffer, &shaderInfo, sizeof(shaderInfo));
+
 	if (indices.size() != 0)
 	{
 		hasIndices = true;
@@ -66,15 +74,8 @@ void Mesh::createFromData(RenderBackend& renderBackend, std::span<T> vertices, s
 		m_IndexCount = static_cast<uint32_t>(indices.size());
 	}
 
-	m_ShaderInfoGPUBuffer.debugName = "Mesh Info";
-	m_ShaderInfoGPUBuffer.desc.usageFlags = BufferDesc::Usage::STORAGE_BUFFER;
-	m_ShaderInfoGPUBuffer.desc.sizeBytes = sizeof(shaderInfo);
-	m_ShaderInfoGPUBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
-	renderBackend.createBuffer(m_ShaderInfoGPUBuffer, &shaderInfo, sizeof(shaderInfo));
+	/* Create descriptor set layout once */
+	m_DescriptorSet.desc.layout = getOrCreateDescriptorSetLayout(renderBackend);
 
-	m_DescriptorBinding.debugName = "Descriptor Binding : Mesh Info UBO";
-	m_DescriptorBinding.descriptorCount = 1;
-	m_DescriptorBinding.descriptorType = DescriptorType::STORAGE_BUFFER;
-	m_DescriptorBinding.shaderStages = ShaderStageFlag::SHADER_STAGE_VERTEX;
-	m_DescriptorBinding.bufferDescriptorData = { { m_ShaderInfoGPUBuffer.gfxApiResourceHandle, 0, m_ShaderInfoGPUBuffer.desc.sizeBytes } };
+	renderBackend.createDescriptorSet(m_DescriptorSet);
 }

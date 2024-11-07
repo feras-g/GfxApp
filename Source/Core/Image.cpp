@@ -1,0 +1,25 @@
+#include "Image.h"
+
+#define STB_IMAGE_IMPLEMENTATION
+#include <stb_image.h>
+
+void Image::loadFromFile(std::string filename)
+{
+    unsigned char* imdata = stbi_load(filename.c_str(), &imageInfo.width, &imageInfo.height, nullptr, 4);
+
+    /* Force using RGBA */
+    imageInfo.channels = 4;
+
+    if (nullptr != imdata)
+    {
+        size_t sizeBytes = imageInfo.width * imageInfo.height * imageInfo.channels * sizeof(unsigned char);
+        data.resize(sizeBytes);
+        memcpy(data.data(), imdata, sizeBytes);
+        stbi_image_free(imdata);
+    }
+}
+
+void Image::getImageInfo(std::string filename, ImageInfo& imageInfo)
+{
+    stbi_info(filename.c_str(), &imageInfo.width, &imageInfo.height, &imageInfo.channels);
+}

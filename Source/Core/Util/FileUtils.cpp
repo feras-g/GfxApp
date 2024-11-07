@@ -3,9 +3,6 @@
 #include <Core/Util/Assert.hpp>
 #include <Core/Util/Logger.h>
 
-#define STB_IMAGE_IMPLEMENTATION
-#include <stb_image.h>
-
 std::string FileUtils::readText(std::string filename)
 {
     return read(filename, "r");
@@ -14,19 +11,6 @@ std::string FileUtils::readText(std::string filename)
 std::string FileUtils::readBinary(std::string filename)
 {
     return read(filename, "rb");
-}
-
-void FileUtils::loadImage(Image& image, std::string filename)
-{
-    unsigned char* data = stbi_load(filename.c_str(), &image.width, &image.height, nullptr, 4);
-
-    if (nullptr != data)
-    {
-        size_t sizeBytes = image.width * image.height * image.channels * sizeof(unsigned char);
-        image.data.resize(sizeBytes);
-        memcpy(image.data.data(), data, sizeBytes);
-        stbi_image_free(data);
-    }
 }
 
 std::string FileUtils::read(std::string filename, std::string mode)
