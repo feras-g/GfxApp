@@ -47,6 +47,7 @@ public:
 	constexpr uint32_t getSwapchainHeight() { if (prevSwapchain) { return prevSwapchain->desc.height; } return 0; }
 	virtual void bindVertexBuffer(const CommandBuffer& cmdBuffer, const Buffer& vertexBuffer) = 0;
 	virtual void bindIndexBuffer(const CommandBuffer& cmdBuffer, const Buffer& indexBuffer) = 0;
+	virtual void bindDescriptorSet(const CommandBuffer& cmdBuffer, uint32_t setIndex, const GraphicsPipeline& graphicsPipeline, const DescriptorSet& descriptorSet) = 0;
 
 	/* Return the API specific object handles corresponding to the generic object */
 	virtual void const * getApiTextureHandle(const Texture& texture) = 0;
@@ -83,7 +84,7 @@ public:
 	* param[in]		 initialDataSize The initial data size in bytes
 	*
 	*/
-	virtual void createTexture(Texture& texture, const void* initialData, size_t initialDataSize) = 0;
+	virtual void createTexture(Texture& texture, void* initialData, size_t initialDataSize) = 0;
 
 	/* Creates an API buffer stored inside the provided Buffer object wrapper
 	*
@@ -115,7 +116,7 @@ public:
 
 	/* Creates a graphics pipeline
 	 *
-	 * param[in, out] graphicsPipeline The graphics pipeline description and API handle
+	 * param[in, out] graphicsPipeline The graphics pipeline wrapper
 	 * param[in, out] renderPass	   The render pass description
 	 *
 	 */
@@ -123,17 +124,26 @@ public:
 
 	/* Creates a texture sampler
 	 *
-	 * param[in, out] sampler The sampler description and API handle
+	 * param[in, out] sampler The sampler wrapper
 	 *
 	 */
 	virtual void createSampler(Sampler& sampler) = 0;
 
 	/* Creates a compute pipeline
 	 *
-	 * param[in, out] computePipeline The compute pipeline description and API handle
+	 * param[in, out] computePipeline The compute pipeline wrapper
 	 *
 	 */
 	virtual void createComputePipeline(ComputePipeline& computePipeline) = 0;
+
+	/* Creates a descriptor set
+	 *
+	 * param[in, out] descriptorSet The descriptor set wrapper
+	 *
+	 */
+	virtual void createDescriptorSet(DescriptorSet& descriptorSet) = 0;
+	virtual void createDescriptorSetLayout(DescriptorSetLayout& layout) = 0;
+
 
 	virtual void beginSingleUseCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily) = 0;
 	virtual void submitSingleUseCommandBuffer(CommandBuffer cmdBuffer, QueueFamily queueFamily) = 0;

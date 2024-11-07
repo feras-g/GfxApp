@@ -29,6 +29,7 @@
 #include <Core/Graphics/Vulkan/VulkanTexture.h>
 #include <Core/Graphics/Vulkan/VulkanBuffer.h>
 #include <Core/Graphics/Vulkan/VulkanSampler.h>
+#include <Core/Graphics/Vulkan/VulkanDescriptorSet.h>
 #include <Core/Graphics/ShaderCompiler.hpp>
 
 #include <Core/Util/Assert.hpp>

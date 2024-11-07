@@ -5,7 +5,7 @@
 class FullscreenPass : public BaseRenderer
 {
 public:
-	virtual void init(RenderBackend& renderBackend, Shader& fragmentShader, uint32_t renderWidth, uint32_t renderHeight);
+	virtual void init(RenderBackend& renderBackend, Shader& fragmentShader, std::span<DescriptorSetLayout> descriptorSetLayouts, uint32_t renderWidth, uint32_t renderHeight);
 	virtual void beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) final override;
 	virtual void endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) final override;
 	virtual void displayUI() final override;
@@ -15,7 +15,7 @@ protected:
 	virtual void createAttachments(RenderBackend& renderBackend) final override;
 	virtual void createRenderPass(RenderBackend& renderBackend) final override;
 	void createShaders(RenderBackend& renderBackend);
-	virtual void createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc) final override;
+	virtual void createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, std::span<DescriptorSetLayout> descriptorSetLayouts) final override;
 
 	RenderPassDesc m_RenderPassDesc;
 	GraphicsPipeline m_GraphicsPipeline;

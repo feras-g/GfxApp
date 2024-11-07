@@ -22,14 +22,17 @@ public:
     virtual bool recompileShader(Shader& shader) final override;
     virtual void bindVertexBuffer(const CommandBuffer& cmdBuffer, const Buffer& vertexBuffer);
     virtual void bindIndexBuffer(const CommandBuffer& cmdBuffer, const Buffer& indexBuffer);
+    virtual void bindDescriptorSet(const CommandBuffer& cmdBuffer, uint32_t setIndex, const GraphicsPipeline& graphicsPipeline, const DescriptorSet& descriptorSet);
 
     virtual void copyBuffer(const Buffer& src, const Buffer& dst, uint32_t srcOffset, uint32_t dstOffset, uint32_t copySize)  final override;
     virtual bool createSwapchain(Swapchain& desc, WindowHandle window) final override;
-    virtual void createTexture(Texture& texture, const void* initialData, size_t initialDataSize) final override;
+    virtual void createTexture(Texture& texture, void* initialData, size_t initialDataSize) final override;
     virtual void createBuffer(Buffer& buffer, const void* initialData, size_t initialDataSize) final override;
     virtual bool createShader(Shader& shader) final override;
     virtual void createGraphicsPipeline(GraphicsPipeline& graphicsPipeline, const RenderPassDesc& renderPass) final override;
     virtual void createComputePipeline(ComputePipeline& computePipeline) final override;
+    virtual void createDescriptorSet(DescriptorSet& descriptorSet) final override;
+    virtual void createDescriptorSetLayout(DescriptorSetLayout& layout) final override;
 
     virtual void createSampler(Sampler& sampler) final override;
 
@@ -73,8 +76,12 @@ protected:
     ResourceHandle createVulkanGraphicsPipeline(const GraphicsPipelineDesc& desc, const RenderPassDesc& renderPassDesc);
     ResourceHandle createVulkanSampler(const SamplerDesc& desc);
     ResourceHandle createVulkanComputePipeline(const ComputePipelineDesc& desc);
-    VkDescriptorSetLayout createVulkanDescriptorSetLayout(const DescriptorSet& layout);
+    ResourceHandle createVulkanDescriptorSetLayout(const DescriptorSetLayout& layout);
+    void createVulkanDescriptorSets(VkDescriptorPool descriptorPool, std::span<VkDescriptorSetLayout> inDescriptorLayouts, std::span<VkDescriptorSet> outDescriptorSets);
+    ResourceHandle createVulkanDescriptorSet(DescriptorSetDesc& desc);
+    ResourceHandle createVulkanDescriptorPool(const DescriptorPoolDesc& desc);
 
+    
     static inline bool createVulkanContext();
     static inline VulkanContext m_VulkanContext;
     static inline bool isVulkanContextCreated = false;
@@ -115,7 +122,9 @@ protected:
     ResourceManager<VulkanShader> m_shaderManager;
     ResourceManager<VulkanSampler> m_samplerManager;
     ResourceManager<VulkanComputePipeline> m_computePipelineManager;
-
+    ResourceManager<VulkanDescriptorSet> m_descriptorSetManager;
+    ResourceManager<VulkanDescriptorSetLayout> m_descriptorSetLayoutManager;
+    ResourceManager<VulkanDescriptorPool> m_descriptorPoolManager;
 };
 
 /* Helper functions converting generic graphics enum values to Vulkan

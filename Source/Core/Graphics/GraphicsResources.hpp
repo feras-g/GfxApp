@@ -270,16 +270,41 @@ struct DescriptorBinding
 
 static constexpr const char* defaultShaderEntryPointName = "main";
 
-struct DescriptorSet
+struct DescriptorSetLayout : GraphicsApiResource
 {
 	std::vector<DescriptorBinding> bindings;
+};
+
+struct DescriptorSetDesc
+{
+	DescriptorSetLayout layout;
+};
+
+struct DescriptorSet : GraphicsApiResource
+{
+	DescriptorSetDesc desc;
+};
+
+struct DescriptorPoolSize
+{
+	DescriptorType descriptorType = DescriptorType::NONE;
+	uint32_t descriptorCount = 0;
+};
+
+struct DescriptorPoolDesc
+{
+	std::vector<DescriptorPoolSize> descriptorCounts;
+};
+
+struct DescriptorPool : GraphicsApiResource
+{
+	DescriptorPoolDesc desc;
 };
 
 struct ShaderDesc
 {
 	ShaderStage stage;
 	const char* shaderFilename;
-	std::vector<DescriptorSet> descriptorSets; 
 };
 
 struct Shader : GraphicsApiResource
@@ -298,6 +323,9 @@ struct GraphicsPipelineDesc
 	MultisampleStateDesc multisampleState;
 	DepthStencilStateDesc depthStencilState;
 	ColorBlendStateDesc colorBlendState;
+
+	/* Forming the pipeline layout */
+	std::span<DescriptorSetLayout> descriptorSetLayouts;
 };
 
 struct GraphicsPipeline : GraphicsApiResource
@@ -308,6 +336,7 @@ struct GraphicsPipeline : GraphicsApiResource
 struct ComputePipelineDesc
 {
 	ResourceHandle CS;
+	std::span<DescriptorSetLayout> descriptorSetLayouts;
 };
 
 struct ComputePipeline : GraphicsApiResource

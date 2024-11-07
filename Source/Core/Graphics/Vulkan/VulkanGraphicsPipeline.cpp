@@ -6,7 +6,7 @@ void VulkanGraphicsPipeline::destroy()
 {
 	VkDevice device = VulkanRenderBackend::getVulkanContext().device;
 	vkDestroyPipeline(device, pipeline, nullptr);
-	vkDestroyPipelineLayout(device, layout, nullptr);
+	vkDestroyPipelineLayout(device, pipelineLayout, nullptr);
 }
 
 void VulkanComputePipeline::destroy()

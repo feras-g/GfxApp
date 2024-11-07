@@ -10,19 +10,21 @@ public:
 	/*
 		@param descriptorSetLayouts[in] Information about how many descriptor sets, and their layout needed when creating the shaders
 	*/
-	virtual void init(RenderBackend& renderBackend, const DescriptorSet& descriptorSet, uint32_t renderWidth, uint32_t renderHeight) {};
+	virtual void init(RenderBackend& renderBackend, std::span<DescriptorSetLayout> descriptorSetLayouts, uint32_t renderWidth, uint32_t renderHeight) {};
 	virtual void beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) = 0;
 	virtual void endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) = 0;
 	virtual void displayUI() = 0;
 	virtual void destroy() = 0;
 	virtual void bindPipeline(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const;
+
+	GraphicsPipeline const& getGraphicsPipeline() { return m_GraphicsPipeline; }
 protected:
 	const char* m_debugName;
 
 	virtual void createAttachments(RenderBackend& renderBackend) = 0;
 	virtual void createRenderPass(RenderBackend& renderBackend) = 0;
-	virtual void createShaders(RenderBackend& renderBackend, const DescriptorSet& descriptorSet) {};
-	virtual void createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc) = 0;
+	virtual void createShaders(RenderBackend& renderBackend) {};
+	virtual void createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, std::span<DescriptorSetLayout> descriptorSetLayouts) = 0;
 
 	bool m_bAttachmentsCreated = false;
 	bool m_bRenderPassCreated = false;

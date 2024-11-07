@@ -160,7 +160,7 @@ void PostFXSample::cleanup()
 void PostFXSample::createTextures()
 {
 	// Input
-	FileUtils::loadImage(m_InputImageData, GenericUtils::getWorkingDirectoryPath() + "/Assets/Images/2x1_rgb.png");
+	m_InputImageData.loadFromFile(GenericUtils::getWorkingDirectoryPath() + "/Assets/Images/2x1_rgb.png");
 	m_Input.debugName = "PostFX Input";
 	m_Input.desc.format = Format::R8G8B8A8_UNORM;
 	m_Input.desc.width = m_InputImageData.width;
@@ -181,7 +181,7 @@ void PostFXSample::createTextures()
 void PostFXSample::createShaders()
 {
 	DescriptorSet descSet;
-	descSet.bindings.push_back(
+	descSet.layout.bindings.push_back(
 		{
 			.debugName = "Descriptor Binding : Input Combined Image Sample",
 			.bindingNumber = 0,
@@ -193,7 +193,7 @@ void PostFXSample::createShaders()
 				{ m_Input.gfxApiResourceHandle, ImageLayout::GENERAL }
 			}
 		});
-	descSet.bindings.push_back(
+	descSet.layout.bindings.push_back(
 		{
 			.debugName = "Descriptor Binding : Output Storage Image",
 			.bindingNumber = 1,
@@ -220,7 +220,7 @@ void PostFXSample::createShaders()
 void PostFXSample::createFullscreenPass()
 {
 	DescriptorSet descSet;
-	descSet.bindings.push_back(
+	descSet.layout.bindings.push_back(
 		{
 			.debugName = "Descriptor Binding : Fullscreen Pass Input",
 			.bindingNumber = 0,

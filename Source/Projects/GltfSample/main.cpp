@@ -4,6 +4,7 @@
 #include <Core/Graphics/Gltf.hpp>
 #include <Core/Graphics/Mesh.h>
 #include <Core/Graphics/Renderers/ForwardRenderer.hpp>
+#include <Core/Graphics/Renderers/DebugMeshes.hpp>
 #include <Core/Util/Utils.h>
 
 static constexpr uint32_t renderWidth = 1280;
@@ -38,11 +39,12 @@ void GltfSample::sampleInit()
 {
 	EngineImGui::init(App::pWindow->getHandle(), App::pRenderBackend.get());
 	printf("Initializing GltfSample\n");
+	DebugMeshes::init(*pRenderBackend);
 
-	m_GltfModel.createFromFile(*pRenderBackend, "sponza-gltf-pbr/sponza.glb", GltfLoadOption::LOAD_OPTION_FLIP_Y_COORD);
+	m_GltfModel.createFromFile(*pRenderBackend, "pica_pica_robot/scene.gltf", GltfLoadOption::LOAD_OPTION_FLIP_Y_COORD);
 
-	// Descriptor Set
-	frameDescriptorSet.bindings.push_back
+	// Frame Descriptor Set
+	frameDescriptorSet.desc.layout.bindings.push_back
 	(
 		{
 			.debugName = "Descriptor Binding : Camera UBO",
@@ -56,13 +58,10 @@ void GltfSample::sampleInit()
 			}
 		}
 	);
+	pRenderBackend->createDescriptorSet(frameDescriptorSet);
 
-	DescriptorBinding& meshDescriptorBinding = m_GltfModel.mesh.getDescriptorBinding();
-	meshDescriptorBinding.bindingNumber = 1;
-	frameDescriptorSet.bindings.push_back({ meshDescriptorBinding });
-
-	m_ForwardRenderer.init(*pRenderBackend, frameDescriptorSet, renderWidth, renderHeight);
-
+	std::array<DescriptorSetLayout, 2> descriptorSetLayouts = { frameDescriptorSet.desc.layout,	m_GltfModel.mesh.getOrCreateDescriptorSetLayout(*pRenderBackend) };
+	m_ForwardRenderer.init(*pRenderBackend, descriptorSetLayouts, renderWidth, renderHeight);
 	m_Camera.setAspectRatio(renderAspectRatio);
 }
 
@@ -86,10 +85,16 @@ void GltfSample::render()
 	{
 		/* Offscreen buffers */
 		m_ForwardRenderer.bindPipeline(renderBackend, cmdBuffer);
+		pRenderBackend->bindDescriptorSet(cmdBuffer, 0, m_ForwardRenderer.getGraphicsPipeline(), frameDescriptorSet);
+		pRenderBackend->bindDescriptorSet(cmdBuffer, 1, m_ForwardRenderer.getGraphicsPipeline(), m_GltfModel.mesh.getDescriptorSet());
+
 		pRenderBackend->setPolygonMode(PolygonMode::FILL);
-		m_ForwardRenderer.beginRenderPass(renderBackend);
+		m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
 		m_GltfModel.draw(renderBackend, cmdBuffer);
-		m_ForwardRenderer.endRenderPass(renderBackend);
+
+		pRenderBackend->bindDescriptorSet(cmdBuffer, 1, m_ForwardRenderer.getGraphicsPipeline(), DebugMeshes::getMesh(DebugMeshes::CUBE).getDescriptorSet());
+		DebugMeshes::draw(DebugMeshes::CUBE, renderBackend, cmdBuffer);
+		m_ForwardRenderer.endRenderPass(renderBackend, cmdBuffer);
 	}
 
 	{

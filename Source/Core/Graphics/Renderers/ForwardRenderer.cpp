@@ -3,7 +3,7 @@
 #include <Core/Graphics/VertexDesc.hpp>
 #include <Core/Util/Utils.h>
 
-void ForwardRenderer::init(RenderBackend& renderBackend, const DescriptorSet& descriptorSet, uint32_t renderWidth, uint32_t renderHeight)
+void ForwardRenderer::init(RenderBackend& renderBackend, std::span<DescriptorSetLayout> descriptorSetLayouts, uint32_t renderWidth, uint32_t renderHeight)
 {
 	m_OffscreenBufferWidth = renderWidth;
 	m_OffscreenBufferHeight = renderHeight;
@@ -13,8 +13,8 @@ void ForwardRenderer::init(RenderBackend& renderBackend, const DescriptorSet& de
 
 	createAttachments(renderBackend);
 	createRenderPass(renderBackend);
-	createShaders(renderBackend, descriptorSet);
-	createGraphicsPipeline(renderBackend, m_RenderPassDesc);
+	createShaders(renderBackend);
+	createGraphicsPipeline(renderBackend, m_RenderPassDesc, descriptorSetLayouts);
 
 	m_bInitSuccess = true;
 }
@@ -104,17 +104,18 @@ void ForwardRenderer::createRenderPass(RenderBackend& renderBackend)
 	m_bRenderPassCreated = true;
 }
 
-void ForwardRenderer::createShaders(RenderBackend& renderBackend, const DescriptorSet& descriptorSet)
+void ForwardRenderer::createShaders(RenderBackend& renderBackend)
 {
-	m_VertexShader.desc = { .stage = ShaderStage::SHADER_STAGE_VERTEX, .shaderFilename = "Default.vert.hlsl", .descriptorSets = descriptorSet };
-	renderBackend.createShader(m_VertexShader);
-	m_FragmentShader.desc = { .stage = ShaderStage::SHADER_STAGE_FRAGMENT, .shaderFilename = "Default.frag.hlsl", .descriptorSets = descriptorSet };
-	renderBackend.createShader(m_FragmentShader);
+	m_VertexShader.desc = { .stage = ShaderStage::SHADER_STAGE_VERTEX, .shaderFilename = "Default.vert.hlsl" };
 	
+	renderBackend.createShader(m_VertexShader);
+	m_FragmentShader.desc = { .stage = ShaderStage::SHADER_STAGE_FRAGMENT, .shaderFilename = "Default.frag.hlsl" };
+
+	renderBackend.createShader(m_FragmentShader);
 	m_bShadersCreated = true;
 }
 
-void ForwardRenderer::createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc)
+void ForwardRenderer::createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, std::span<DescriptorSetLayout> descriptorSetLayouts)
 {
 	ENGINE_ASSERT(m_bShadersCreated);
 
@@ -123,6 +124,8 @@ void ForwardRenderer::createGraphicsPipeline(RenderBackend& renderBackend, const
 	m_GraphicsPipeline.desc.vertexInputState.vertexAttributes = std::span(Vertex::attributes);
 	m_GraphicsPipeline.desc.VS = m_VertexShader.gfxApiResourceHandle;
 	m_GraphicsPipeline.desc.FS = m_FragmentShader.gfxApiResourceHandle;
+	m_GraphicsPipeline.desc.descriptorSetLayouts = descriptorSetLayouts;
+
 	renderBackend.createGraphicsPipeline(m_GraphicsPipeline, m_RenderPassDesc);
 
 	m_bGraphicsPipelineCreated = true;

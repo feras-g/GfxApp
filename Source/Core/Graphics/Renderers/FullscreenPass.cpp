@@ -1,6 +1,6 @@
 #include "FullscreenPass.h"
 
-void FullscreenPass::init(RenderBackend& renderBackend, Shader& fragmentShader, uint32_t renderWidth, uint32_t renderHeight)
+void FullscreenPass::init(RenderBackend& renderBackend, Shader& fragmentShader, std::span<DescriptorSetLayout> descriptorSetLayouts, uint32_t renderWidth, uint32_t renderHeight)
 {
 	m_FragmentShader = fragmentShader;
 	m_OffscreenBufferWidth = renderWidth;
@@ -12,7 +12,7 @@ void FullscreenPass::init(RenderBackend& renderBackend, Shader& fragmentShader, 
 	createAttachments(renderBackend);
 	createRenderPass(renderBackend);
 	createShaders(renderBackend);
-	createGraphicsPipeline(renderBackend, m_RenderPassDesc);
+	createGraphicsPipeline(renderBackend, m_RenderPassDesc, descriptorSetLayouts);
 
 	m_bInitSuccess = true;
 }
@@ -89,12 +89,12 @@ void FullscreenPass::createRenderPass(RenderBackend& renderBackend)
 
 void FullscreenPass::createShaders(RenderBackend& renderBackend)
 {
-	m_VertexShader.desc = { .stage = ShaderStage::SHADER_STAGE_VERTEX, .shaderFilename = "FullscreenTriangle.vert.hlsl", .descriptorSets = {} };
+	m_VertexShader.desc = { .stage = ShaderStage::SHADER_STAGE_VERTEX, .shaderFilename = "FullscreenTriangle.vert.hlsl" };
 	renderBackend.createShader(m_VertexShader);
 	m_bShadersCreated = true;
 }
 
-void FullscreenPass::createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc)
+void FullscreenPass::createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, std::span<DescriptorSetLayout> descriptorSetLayouts)
 {
 	ENGINE_ASSERT(m_bShadersCreated);
 
@@ -103,6 +103,7 @@ void FullscreenPass::createGraphicsPipeline(RenderBackend& renderBackend, const 
 	m_GraphicsPipeline.desc.vertexInputState.vertexAttributes = {};
 	m_GraphicsPipeline.desc.VS = m_VertexShader.gfxApiResourceHandle;
 	m_GraphicsPipeline.desc.FS = m_FragmentShader.gfxApiResourceHandle;
+	m_GraphicsPipeline.desc.descriptorSetLayouts = descriptorSetLayouts;
 	renderBackend.createGraphicsPipeline(m_GraphicsPipeline, m_RenderPassDesc);
 
 	m_bGraphicsPipelineCreated = true;

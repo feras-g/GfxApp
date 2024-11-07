@@ -39,7 +39,7 @@ void TexturedTriangleSample::sampleInit()
 
 	printf("Initializing TexturedTriangleSample\n");
 
-	FileUtils::loadImage(m_Image, GenericUtils::getWorkingDirectoryPath() + "/Assets/Images/32x32.png");
+	m_Image.loadFromFile(GenericUtils::getWorkingDirectoryPath() + "/Assets/Images/32x32.png");
 	m_Texture.debugName = "Texture";
 	m_Texture.desc.format = Format::R8G8B8A8_UNORM;
 	m_Texture.desc.width = m_Image.width;
@@ -60,7 +60,7 @@ void TexturedTriangleSample::sampleInit()
 	m_TriangleMesh.createFromData(*pRenderBackend, triangleVertices);
 
 	DescriptorSet perFrameDescriptorSet;
-	perFrameDescriptorSet.bindings.push_back(
+	perFrameDescriptorSet.layout.bindings.push_back(
 		{
 			.debugName = "Descriptor Binding : Camera UBO",
 			.bindingNumber = 0,
@@ -75,9 +75,9 @@ void TexturedTriangleSample::sampleInit()
 
 	DescriptorBinding& meshDescriptorBinding = m_TriangleMesh.getDescriptorBinding();
 	meshDescriptorBinding.bindingNumber = 1;
-	perFrameDescriptorSet.bindings.push_back({ meshDescriptorBinding });
+	perFrameDescriptorSet.layout.bindings.push_back({ meshDescriptorBinding });
 
-	perFrameDescriptorSet.bindings.push_back(
+	perFrameDescriptorSet.layout.bindings.push_back(
 		{
 			.debugName = "Texture",
 			.bindingNumber = 2,

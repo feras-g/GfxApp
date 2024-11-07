@@ -7,7 +7,7 @@
 struct VulkanGraphicsPipeline : IGraphicsApiResourceWrapper
 {
     VkPipeline pipeline;
-    VkPipelineLayout layout;
+    VkPipelineLayout pipelineLayout;
     
     void destroy() final override;
     
