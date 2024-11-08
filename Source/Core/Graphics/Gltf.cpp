@@ -161,13 +161,18 @@ static void processMeshNode(GltfModel& gltfModel, Node& node, glm::mat4& modelMa
 		}
 
 		// Add debug mesh for this bounding box
-		glm::mat4 m = glm::translate(glm::identity<glm::mat4>(), (primitive.aabb.getMin() + primitive.aabb.getMax()) * 0.5f);
-		m =	glm::scale(m, primitive.aabb.getMax() - primitive.aabb.getMin());
-
-		DebugMeshes::addDebugCube(m);
+		//glm::mat4 m = glm::translate(glm::identity<glm::mat4>(), (primitive.aabb.getMin() + primitive.aabb.getMax()) * 0.5f);
+		//m =	glm::scale(m, primitive.aabb.getMax() - primitive.aabb.getMin());
+		//DebugMeshes::addDebugCube(m);
 
 		/* Update the global bounding box (bounding box of the whole mesh) */
-		// TODO 
+		node.mesh.aabb.getMin().x = std::min(node.mesh.aabb.getMin().x, primitive.aabb.getMin().x);
+		node.mesh.aabb.getMin().y = std::min(node.mesh.aabb.getMin().y, primitive.aabb.getMin().y);
+		node.mesh.aabb.getMin().z = std::min(node.mesh.aabb.getMin().z, primitive.aabb.getMin().z);
+
+		node.mesh.aabb.getMax().x = std::max(node.mesh.aabb.getMax().x, primitive.aabb.getMax().x);
+		node.mesh.aabb.getMax().y = std::max(node.mesh.aabb.getMax().y, primitive.aabb.getMax().y);
+		node.mesh.aabb.getMax().z = std::max(node.mesh.aabb.getMax().z, primitive.aabb.getMax().z);
 
 		/* Material should already be loaded before calling processMeshNode() */
 		if (cgltfPrimitive.material)
@@ -195,6 +200,11 @@ static void process(GltfModel& model, Node& node, const cgltf_node& cgltfNode)
 	if (node.type() == NodeType::Value::MESH)
 	{
 		processMeshNode(model, node, modelMatrix, *cgltfNode.mesh);
+
+		glm::mat4 m = glm::translate(glm::identity<glm::mat4>(), (node.mesh.aabb.getMin() + node.mesh.aabb.getMax()) * 0.5f);
+		m = glm::scale(m, node.mesh.aabb.getMax() - node.mesh.aabb.getMin());
+
+		DebugMeshes::addDebugCube(m);
 	}
 
 	if (node.type() == NodeType::Value::CAMERA)
@@ -411,7 +421,7 @@ Mesh& GltfModel::getOrCreateMesh(RenderBackend& renderBackend)
 {
 	if (isMeshCreated == false)
 	{
-		mesh.createFromData<Vertex::PosNormalTexCoord>(renderBackend, meshData.vertices, meshData.indices);
+		mesh.createFromData<Vertex_PosNormalTexCoord::Element>(renderBackend, meshData.vertices, meshData.indices);
 	}
 
 	return mesh;

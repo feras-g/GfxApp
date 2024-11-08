@@ -25,6 +25,8 @@ public:
 
 	constexpr uint32_t getInstanceCount() const { return m_InstanceCount; }
 	constexpr uint32_t getVertexCount() const { return m_VertexCount; }
+	constexpr uint32_t getIndexCount() const { return m_IndexCount; }
+
 	Buffer& getVertexBuffer();
 	Buffer& getIndexBuffer();
 	DescriptorSet& getDescriptorSet();

@@ -14,6 +14,8 @@ public:
 
 	Texture const& getColorAttachmentTexture();
 	Texture const& getDepthAttachmentTexture();
+	RenderPassAttachment const& getColorAttachment();
+	RenderPassAttachment const& getDepthAttachment();
 
 protected:
 	/* 

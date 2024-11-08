@@ -13,7 +13,7 @@ public:
 	virtual void init(RenderBackend& renderBackend, std::span<DescriptorSetLayout> descriptorSetLayouts, uint32_t renderWidth, uint32_t renderHeight) {};
 	virtual void beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) = 0;
 	virtual void endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) = 0;
-	virtual void displayUI() = 0;
+	virtual void displayUI() {};
 	virtual void destroy() = 0;
 	virtual void bindPipeline(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const;
 
@@ -21,7 +21,7 @@ public:
 protected:
 	const char* m_debugName;
 
-	virtual void createAttachments(RenderBackend& renderBackend) = 0;
+	virtual void createAttachments(RenderBackend& renderBackend) {};
 	virtual void createRenderPass(RenderBackend& renderBackend) = 0;
 	virtual void createShaders(RenderBackend& renderBackend) {};
 	virtual void createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, std::span<DescriptorSetLayout> descriptorSetLayouts) = 0;
@@ -33,6 +33,8 @@ protected:
 	bool m_bShadersCreated = false;
 	bool m_bGraphicsPipelineCreated = false;
 
+	ViewportDesc m_ViewportDesc;
+	Rect m_ScissorDesc;
 	RenderPassDesc m_RenderPassDesc;
 	GraphicsPipeline m_GraphicsPipeline;
 	Shader m_VertexShader;

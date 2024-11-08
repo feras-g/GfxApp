@@ -6,16 +6,41 @@
 #include <glm/vec2.hpp>
 #include <glm/vec4.hpp>
 
-struct Vertex
+struct Vertex_PosOnly
 {
 	/* Pos only */
-	struct Pos
+	struct Element
 	{
 		glm::vec4 position{ 0.0f, 0.0f, 0.0f, 1.0f };
 	};
 
+	static inline std::array<VertexInputBindingDesc, 1> bindings
+	{
+		{
+			0,								/* index */
+			sizeof(Element),					/* stride */
+			VertexInputRate::PER_VERTEX,	/* inputRate */
+		}
+	};
+
+	static inline std::array<VertexInputAttributeDesc, 1> attributes
+	{
+		{
+			/* Position */
+			{
+				0,													/* bindingIndex */
+				0,													/* location */
+				0,													/* offset */
+				Format::R32G32B32A32_SFLOAT,						/* format */
+			},
+		}
+	};
+};
+
+struct Vertex_PosNormalTexCoord
+{
 	/* Pos + Normal + Texcoord */
-	struct PosNormalTexCoord
+	struct Element
 	{
 		glm::vec4 position{ 0.0f, 0.0f, 0.0f, 1.0f };
 		glm::vec4 normal{ 0.0f, 0.0f, 0.0f, 0.0f };
@@ -26,7 +51,7 @@ struct Vertex
 	{
 		{
 			0,								/* index */
-			sizeof(PosNormalTexCoord),		/* stride */
+			sizeof(Element),		/* stride */
 			VertexInputRate::PER_VERTEX,	/* inputRate */
 		}
 	};

@@ -11,7 +11,7 @@ class RenderBackend;
 
 struct GlobalMeshData
 {
-	std::vector<Vertex::PosNormalTexCoord> vertices;
+	std::vector<Vertex_PosNormalTexCoord::Element> vertices;
 	std::vector<uint32_t> indices;
 };
 
@@ -92,6 +92,7 @@ struct PrimitiveNode
 struct MeshNode
 {
 	std::vector<PrimitiveNode> primitives;
+	AxisAlignedBoundingBox aabb;
 };
 
 class Node

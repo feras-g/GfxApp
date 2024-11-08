@@ -22,7 +22,6 @@ public:
 	void onLeftMouseButtonDown(uint32_t x, uint32_t y) override;
 	void displayUI();
 	void cleanup() override;
-
 protected:
 	GltfModel m_GltfModel;
 
@@ -31,6 +30,7 @@ protected:
 
 	ForwardRenderer m_ForwardRenderer;
 	DescriptorSet frameDescriptorSet;
+	DebugMeshRenderer m_DebugMeshRenderer;
 
 	bool m_IsViewportHovered = false;
 };
@@ -41,7 +41,7 @@ void GltfSample::sampleInit()
 	printf("Initializing GltfSample\n");
 	DebugMeshes::init(*pRenderBackend);
 
-	m_GltfModel.createFromFile(*pRenderBackend, "pica_pica_robot/scene.gltf", GltfLoadOption::LOAD_OPTION_FLIP_Y_COORD);
+	m_GltfModel.createFromFile(*pRenderBackend, "sponza-gltf-pbr/sponza.glb", GltfLoadOption::LOAD_OPTION_FLIP_Y_COORD);
 
 	// Frame Descriptor Set
 	frameDescriptorSet.desc.layout.bindings.push_back
@@ -62,6 +62,7 @@ void GltfSample::sampleInit()
 
 	std::array<DescriptorSetLayout, 2> descriptorSetLayouts = { frameDescriptorSet.desc.layout,	m_GltfModel.mesh.getOrCreateDescriptorSetLayout(*pRenderBackend) };
 	m_ForwardRenderer.init(*pRenderBackend, descriptorSetLayouts, renderWidth, renderHeight);
+	m_DebugMeshRenderer.init(*pRenderBackend, descriptorSetLayouts, m_ForwardRenderer.getColorAttachment(), m_ForwardRenderer.getDepthAttachment());
 	m_Camera.setAspectRatio(renderAspectRatio);
 }
 
@@ -82,23 +83,29 @@ void GltfSample::render()
 	CommandBuffer cmdBuffer;
 	pRenderBackend->beginFrameCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
 
+	/* Render to offscreen buffers */
 	{
-		/* Offscreen buffers */
-		m_ForwardRenderer.bindPipeline(renderBackend, cmdBuffer);
 		pRenderBackend->bindDescriptorSet(cmdBuffer, 0, m_ForwardRenderer.getGraphicsPipeline(), frameDescriptorSet);
+		m_ForwardRenderer.bindPipeline(renderBackend, cmdBuffer);
 		pRenderBackend->bindDescriptorSet(cmdBuffer, 1, m_ForwardRenderer.getGraphicsPipeline(), m_GltfModel.mesh.getDescriptorSet());
-
 		pRenderBackend->setPolygonMode(PolygonMode::FILL);
 		m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
 		m_GltfModel.draw(renderBackend, cmdBuffer);
-
-		pRenderBackend->bindDescriptorSet(cmdBuffer, 1, m_ForwardRenderer.getGraphicsPipeline(), DebugMeshes::getMesh(DebugMeshes::CUBE).getDescriptorSet());
-		DebugMeshes::draw(DebugMeshes::CUBE, renderBackend, cmdBuffer);
 		m_ForwardRenderer.endRenderPass(renderBackend, cmdBuffer);
+
+		{
+			/* Draw debug meshes */
+			m_DebugMeshRenderer.bindPipeline(renderBackend, cmdBuffer);
+			m_DebugMeshRenderer.beginRenderPass(renderBackend, cmdBuffer);
+			pRenderBackend->bindDescriptorSet(cmdBuffer, 1, m_ForwardRenderer.getGraphicsPipeline(), DebugMeshes::getMesh(DebugMeshes::CUBE).getDescriptorSet());
+			DebugMeshes::draw(DebugMeshes::CUBE, renderBackend, cmdBuffer);
+			m_DebugMeshRenderer.endRenderPass(renderBackend, cmdBuffer);
+		}
+
 	}
 
+	/* Render to swapchain */
 	{
-		/* Swapchain */
 		const ViewportDesc viewportDesc{ .width = static_cast<float>(pRenderBackend->getSwapchainWidth()), .height = static_cast<float>(pRenderBackend->getSwapchainHeight()) };
 		const Rect scissorDesc{ .width = pRenderBackend->getSwapchainWidth(), .height = pRenderBackend->getSwapchainHeight() };
 		pRenderBackend->beginRenderPassSwapchain();

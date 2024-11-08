@@ -48,13 +48,13 @@ void TexturedTriangleSample::sampleInit()
 	m_Texture.desc.imageUsage = ImageUsage::USAGE_SAMPLED;
 	pRenderBackend->createTexture(m_Texture, m_Image.getDataPtr(), m_Image.getSizeBytes());
 
-	std::array<Vertex::PosNormalTexCoord, 3> triangleVertices
+	std::array<Vertex_PosNormalTexCoord::Element, 3> triangleVertices
 	{
 		// UV space is (0,0) in top-left corner
 		// NDC space origing is (-1, -1) in top-left corner. Y axis points down.
-		Vertex::PosNormalTexCoord{.position = { -1.0f,  1.0f, 0.0f, 1.0f }, .texcoord = { 0.0f,  1.0f }}, // bottom left
-		Vertex::PosNormalTexCoord{.position = {  1.0f,  1.0f, 0.0f, 1.0f }, .texcoord = { 1.0f,  1.0f }}, // bottom right
-		Vertex::PosNormalTexCoord{.position = {  0.0f, -1.0f, 0.0f, 1.0f }, .texcoord = { 0.5f,  0.0f }}, // up
+		Vertex_PosNormalTexCoord::Element{.position = { -1.0f,  1.0f, 0.0f, 1.0f }, .texcoord = { 0.0f,  1.0f }}, // bottom left
+		Vertex_PosNormalTexCoord::Element{.position = {  1.0f,  1.0f, 0.0f, 1.0f }, .texcoord = { 1.0f,  1.0f }}, // bottom right
+		Vertex_PosNormalTexCoord::Element{.position = {  0.0f, -1.0f, 0.0f, 1.0f }, .texcoord = { 0.5f,  0.0f }}, // up
 	};
 
 	m_TriangleMesh.createFromData(*pRenderBackend, triangleVertices);

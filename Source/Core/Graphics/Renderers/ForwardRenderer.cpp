@@ -59,6 +59,16 @@ Texture const& ForwardRenderer::getDepthAttachmentTexture()
 	return m_OffscreenDepthBuffer;
 }
 
+RenderPassAttachment const& ForwardRenderer::getColorAttachment()
+{
+	return m_Attachments[m_ColorAttachmentIndex];
+}
+
+RenderPassAttachment const& ForwardRenderer::getDepthAttachment()
+{
+	return m_Attachments[m_DepthAttachmentIndex];
+}
+
 void ForwardRenderer::createAttachments(RenderBackend& renderBackend)
 {
 	/* Depth attachment */
@@ -120,8 +130,8 @@ void ForwardRenderer::createGraphicsPipeline(RenderBackend& renderBackend, const
 	ENGINE_ASSERT(m_bShadersCreated);
 
 	m_GraphicsPipeline.debugName = "Forward Renderer Pipeline";
-	m_GraphicsPipeline.desc.vertexInputState.vertexBindings = std::span(Vertex::bindings);
-	m_GraphicsPipeline.desc.vertexInputState.vertexAttributes = std::span(Vertex::attributes);
+	m_GraphicsPipeline.desc.vertexInputState.vertexBindings = std::span(Vertex_PosNormalTexCoord::bindings);
+	m_GraphicsPipeline.desc.vertexInputState.vertexAttributes = std::span(Vertex_PosNormalTexCoord::attributes);
 	m_GraphicsPipeline.desc.VS = m_VertexShader.gfxApiResourceHandle;
 	m_GraphicsPipeline.desc.FS = m_FragmentShader.gfxApiResourceHandle;
 	m_GraphicsPipeline.desc.descriptorSetLayouts = descriptorSetLayouts;
