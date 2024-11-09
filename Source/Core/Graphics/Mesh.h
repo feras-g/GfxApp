@@ -54,7 +54,7 @@ protected:
 };
 
 template<typename T>
-void Mesh::createFromData(RenderBackend& renderBackend, std::span<T> vertices, std::span<uint32_t> indices)
+void Mesh::createFromData(RenderBackend& renderBackend, const std::span<T> vertices, const std::span<uint32_t> indices)
 {
 	m_VertexBuffer.desc.usageFlags = BufferDesc::Usage::VERTEX_BUFFER;
 	m_VertexBuffer.desc.sizeBytes = vertices.size() * sizeof(T);

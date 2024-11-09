@@ -136,11 +136,6 @@ static void processMeshNode(GltfModel& gltfModel, Node& node, glm::mat4& modelMa
 					glm::vec3(attribute.data->max[0], attribute.data->max[1], attribute.data->max[2])
 				);
 				primitive.aabb.transform(modelMatrix);
-				if (flipY)
-				{
-					primitive.aabb.getMin().y *= -1;
-					primitive.aabb.getMax().y *= -1;
-				}
 			}
 			else if (attribute.type == cgltf_attribute_type_normal)
 			{
@@ -160,19 +155,36 @@ static void processMeshNode(GltfModel& gltfModel, Node& node, glm::mat4& modelMa
 			}
 		}
 
-		// Add debug mesh for this bounding box
-		//glm::mat4 m = glm::translate(glm::identity<glm::mat4>(), (primitive.aabb.getMin() + primitive.aabb.getMax()) * 0.5f);
-		//m =	glm::scale(m, primitive.aabb.getMax() - primitive.aabb.getMin());
-		//DebugMeshes::addDebugCube(m);
-
+		/*
+			Bounding box updates for mesh (bounding box of encompassing all primitives) 
+			and current primitive
+		*/
 		/* Update the global bounding box (bounding box of the whole mesh) */
-		node.mesh.aabb.getMin().x = std::min(node.mesh.aabb.getMin().x, primitive.aabb.getMin().x);
-		node.mesh.aabb.getMin().y = std::min(node.mesh.aabb.getMin().y, primitive.aabb.getMin().y);
-		node.mesh.aabb.getMin().z = std::min(node.mesh.aabb.getMin().z, primitive.aabb.getMin().z);
+		node.mesh.aabb.m_pMin.x = std::min(node.mesh.aabb.m_pMin.x, primitive.aabb.m_pMin.x);
+		node.mesh.aabb.m_pMin.y = std::min(node.mesh.aabb.m_pMin.y, primitive.aabb.m_pMin.y);
+		node.mesh.aabb.m_pMin.z = std::min(node.mesh.aabb.m_pMin.z, primitive.aabb.m_pMin.z);
 
-		node.mesh.aabb.getMax().x = std::max(node.mesh.aabb.getMax().x, primitive.aabb.getMax().x);
-		node.mesh.aabb.getMax().y = std::max(node.mesh.aabb.getMax().y, primitive.aabb.getMax().y);
-		node.mesh.aabb.getMax().z = std::max(node.mesh.aabb.getMax().z, primitive.aabb.getMax().z);
+		node.mesh.aabb.m_pMax.x = std::max(node.mesh.aabb.m_pMax.x, primitive.aabb.m_pMax.x);
+		node.mesh.aabb.m_pMax.y = std::max(node.mesh.aabb.m_pMax.y, primitive.aabb.m_pMax.y);
+		node.mesh.aabb.m_pMax.z = std::max(node.mesh.aabb.m_pMax.z, primitive.aabb.m_pMax.z);
+
+		if (flipY)
+		{
+			//std::swap(primitive.aabb.m_pMin.y, primitive.aabb.m_pMax.y);
+			primitive.aabb.m_pMin.y *= -1;
+			primitive.aabb.m_pMax.y *= -1;
+
+			node.mesh.aabb.m_pMin.y *= -1;
+			node.mesh.aabb.m_pMax.y *= -1;
+		}
+
+		const glm::vec3 scalePrimitiveAABB = primitive.aabb.getMax() - primitive.aabb.getMin();
+		const glm::vec3 centerPrimitiveAABB = (primitive.aabb.m_pMin + primitive.aabb.getMax()) * 0.5f;
+
+		/* Debug mesh for this primitive's bounding box */
+		glm::mat4 m = glm::translate(glm::identity<glm::mat4>(), centerPrimitiveAABB);
+		m =	glm::scale(m, scalePrimitiveAABB);
+		DebugMeshes::addDebugCube(m);
 
 		/* Material should already be loaded before calling processMeshNode() */
 		if (cgltfPrimitive.material)
@@ -203,7 +215,6 @@ static void process(GltfModel& model, Node& node, const cgltf_node& cgltfNode)
 
 		glm::mat4 m = glm::translate(glm::identity<glm::mat4>(), (node.mesh.aabb.getMin() + node.mesh.aabb.getMax()) * 0.5f);
 		m = glm::scale(m, node.mesh.aabb.getMax() - node.mesh.aabb.getMin());
-
 		DebugMeshes::addDebugCube(m);
 	}
 

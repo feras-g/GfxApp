@@ -1,37 +1,43 @@
 #include "DebugMeshes.hpp"
 #include <Core/Graphics/VertexDesc.hpp>
 
-static std::array<Vertex_PosOnly::Element, 8> cubeVertices
+/* Vertices and Line list for a Unit Cube */
+
+struct UnitCube
 {
-    // Top face
-    Vertex_PosOnly::Element{ {-0.5f, -0.5f, -0.5f, 1.0f} },  // Back-left
-    Vertex_PosOnly::Element{ { 0.5f, -0.5f, -0.5f, 1.0f} },  // Back-right
-    Vertex_PosOnly::Element{ {-0.5f, -0.5f,  0.5f, 1.0f} },  // Front-left
-    Vertex_PosOnly::Element{ { 0.5f, -0.5f,  0.5f, 1.0f} },  // Front-right
+    static inline std::array<Vertex_PosOnly::Element, 8> vertices
+    {
+        // Top face
+        Vertex_PosOnly::Element{ {-0.5f, -0.5f, -0.5f, 1.0f} },  // Back-left
+        Vertex_PosOnly::Element{ { 0.5f, -0.5f, -0.5f, 1.0f} },  // Back-right
+        Vertex_PosOnly::Element{ {-0.5f, -0.5f,  0.5f, 1.0f} },  // Front-left
+        Vertex_PosOnly::Element{ { 0.5f, -0.5f,  0.5f, 1.0f} },  // Front-right
 
-    // Bottom face
-    Vertex_PosOnly::Element{ {-0.5f, 0.5f, -0.5f, 1.0f} }, // Back-left
-    Vertex_PosOnly::Element{ { 0.5f, 0.5f, -0.5f, 1.0f} }, // Back-right
-    Vertex_PosOnly::Element{ {-0.5f, 0.5f,  0.5f, 1.0f} }, // Front-left
-    Vertex_PosOnly::Element{ { 0.5f, 0.5f,  0.5f, 1.0f} }, // Front-right
+        // Bottom face
+        Vertex_PosOnly::Element{ {-0.5f, 0.5f, -0.5f, 1.0f} }, // Back-left
+        Vertex_PosOnly::Element{ { 0.5f, 0.5f, -0.5f, 1.0f} }, // Back-right
+        Vertex_PosOnly::Element{ {-0.5f, 0.5f,  0.5f, 1.0f} }, // Front-left
+        Vertex_PosOnly::Element{ { 0.5f, 0.5f,  0.5f, 1.0f} }, // Front-right
+    };
 
-};
-
-// Define cube indices
-std::array<uint32_t, 36> cubeIndices =
-{
-    // Front face
-    6,7,3 , 3,2,6,
-    // Right face
-    5,1,3,  3,7,5,
-    // Back face
-    4,0,1, 4,1,5,
-    // Left face
-    4,2,0,  4,6,2,
-    // Top face
-    0,2,1,  2,3,1,
-    // Bottom face
-    4,5,6, 6,5,7
+    static inline std::array<uint32_t, 24> lineList
+    {
+        // Top face
+        0, 1,
+        1, 3,
+        3, 2,
+        2, 0,
+        // Bottom face
+        4, 5,
+        5, 7,
+        7, 6,
+        6, 4,
+        // Edges connecting top and bottom face
+        0, 4,
+        1, 5,
+        2, 6,
+        3, 7,
+    };
 };
 
 void DebugMeshes::init(RenderBackend& renderBackend)
@@ -55,10 +61,10 @@ void DebugMeshes::draw(DebugMeshType type, RenderBackend& renderBackend, Command
 
 void DebugMeshes::createDebugMeshes(RenderBackend& renderBackend)
 {
-    m_DebugMeshes[DebugMeshType::CUBE].createFromData<Vertex_PosOnly::Element>(renderBackend, cubeVertices, cubeIndices);
+    m_DebugMeshes[DebugMeshType::CUBE].createFromData<Vertex_PosOnly::Element>(renderBackend, UnitCube::vertices, UnitCube::lineList);
 }
 
-void DebugMeshRenderer::init(RenderBackend& renderBackend, std::span<DescriptorSetLayout> descriptorSetLayouts, const RenderPassAttachment& colorAttachment, const RenderPassAttachment& depthAttachment)
+void DebugLineRenderer::init(RenderBackend& renderBackend, std::span<DescriptorSetLayout> descriptorSetLayouts, const RenderPassAttachment& colorAttachment, const RenderPassAttachment& depthAttachment)
 {
     m_ColorAttachment = colorAttachment;
     m_DepthAttachment = depthAttachment;
@@ -74,7 +80,7 @@ void DebugMeshRenderer::init(RenderBackend& renderBackend, std::span<DescriptorS
     createGraphicsPipeline(renderBackend, m_RenderPassDesc, descriptorSetLayouts);
 }
 
-void DebugMeshRenderer::beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
+void DebugLineRenderer::beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
 {
     renderBackend.setViewports(1, &m_ViewportDesc);
     renderBackend.setScissors(1, &m_ScissorDesc);
@@ -83,22 +89,23 @@ void DebugMeshRenderer::beginRenderPass(RenderBackend& renderBackend, CommandBuf
     m_bRenderPassStarted = true;
 }
 
-void DebugMeshRenderer::endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
+void DebugLineRenderer::endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
 {
     renderBackend.endRenderPass();
     m_bRenderPassStarted = false;
 }
 
-void DebugMeshRenderer::destroy()
+void DebugLineRenderer::destroy()
 {
 
 }
 
-void DebugMeshRenderer::createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, std::span<DescriptorSetLayout> descriptorSetLayouts)
+void DebugLineRenderer::createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, std::span<DescriptorSetLayout> descriptorSetLayouts)
 {
     m_GraphicsPipeline.desc.VS = m_VertexShader.gfxApiResourceHandle;
     m_GraphicsPipeline.desc.FS = m_FragmentShader.gfxApiResourceHandle;
     m_GraphicsPipeline.desc.descriptorSetLayouts = descriptorSetLayouts;
+    m_GraphicsPipeline.desc.primitiveTopology = PrimitiveTopology::LINE_LIST;
     m_GraphicsPipeline.desc.vertexInputState.vertexBindings = Vertex_PosOnly::bindings;
     m_GraphicsPipeline.desc.vertexInputState.vertexAttributes = Vertex_PosOnly::attributes;
 
@@ -107,14 +114,14 @@ void DebugMeshRenderer::createGraphicsPipeline(RenderBackend& renderBackend, con
     m_bGraphicsPipelineCreated = true;
 }
 
-void DebugMeshRenderer::createRenderPass(RenderBackend& renderBackend)
+void DebugLineRenderer::createRenderPass(RenderBackend& renderBackend)
 {
     m_RenderPassDesc.colorFormats = { m_ColorAttachment.texture.desc.format };
     m_RenderPassDesc.depthStencilFormat = { m_DepthAttachment.texture.desc.format };
     m_bRenderPassCreated = true;
 }
 
-void DebugMeshRenderer::createShaders(RenderBackend& renderBackend)
+void DebugLineRenderer::createShaders(RenderBackend& renderBackend)
 {
     m_VertexShader.desc.shaderFilename = "VertexPosOnly.vert.hlsl";
     m_VertexShader.desc.stage = ShaderStage::SHADER_STAGE_VERTEX;

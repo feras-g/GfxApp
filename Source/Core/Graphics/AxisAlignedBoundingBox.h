@@ -17,7 +17,8 @@ public:
 	glm::vec3& getMax() {
 		return m_pMax;
 	}
+	glm::vec3 m_pMin{ FLT_MAX, FLT_MAX, FLT_MAX };
+	glm::vec3 m_pMax{ FLT_MIN, FLT_MIN, FLT_MIN };
 protected:
-	glm::vec3 m_pMin { FLT_MAX, FLT_MAX, FLT_MAX };
-	glm::vec3 m_pMax { FLT_MIN, FLT_MIN, FLT_MIN };
+
 };

@@ -21,7 +21,7 @@ protected:
 	Shader m_VertexShader;
 };
 
-class DebugMeshRenderer : public BaseRenderer
+class DebugLineRenderer : public BaseRenderer
 {
 public:
 	virtual void init(RenderBackend& renderBackend, std::span<DescriptorSetLayout> descriptorSetLayouts, const RenderPassAttachment& colorAttachment, const RenderPassAttachment& depthAttachment);

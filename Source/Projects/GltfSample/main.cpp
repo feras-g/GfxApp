@@ -30,7 +30,7 @@ protected:
 
 	ForwardRenderer m_ForwardRenderer;
 	DescriptorSet frameDescriptorSet;
-	DebugMeshRenderer m_DebugMeshRenderer;
+	DebugLineRenderer m_DebugMeshRenderer;
 
 	bool m_IsViewportHovered = false;
 };
