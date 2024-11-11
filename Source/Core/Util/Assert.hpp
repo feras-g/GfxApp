@@ -8,7 +8,7 @@ static const void ASSERT_INTERNAL(const char* functionName, const char* errorMes
 		char msg[length];
 		if (errorMessage)
 		{
-			snprintf(msg, length, "%s : %s", functionName, errorMessage);
+			snprintf(msg, length, "%s : \n%s", functionName, errorMessage);
 		}
 		else
 		{

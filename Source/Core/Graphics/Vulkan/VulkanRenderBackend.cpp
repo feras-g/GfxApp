@@ -421,6 +421,7 @@ ResourceHandle VulkanRenderBackend::createVulkanGraphicsPipeline(const GraphicsP
 	std::vector<VkDescriptorSetLayout> vkDescriptorSetLayouts;
 	for (const DescriptorSetLayout& descriptorSetLayoutWrapper : desc.descriptorSetLayouts)
 	{
+		ENGINE_ASSERT_MSG(descriptorSetLayoutWrapper.gfxApiResourceHandle.isValid(), "Did you call createDescriptorSet() ?");
 		vkDescriptorSetLayouts.push_back(m_descriptorSetLayoutManager.getPtrToResource(descriptorSetLayoutWrapper.gfxApiResourceHandle)->descriptorSetLayout);
 	}
 
