@@ -81,6 +81,17 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 			app->onMiddleMouseButtonDown(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
 		}
 		break;
+		case WM_RBUTTONDOWN:
+		{
+			input.mouse.isRightMouseButtonDown = true;
+			app->onRightMouseButtonDown(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+		};
+		break;
+		case WM_RBUTTONUP:
+		{
+			input.mouse.isRightMouseButtonDown = false;
+		};
+		break;
 		case WM_MBUTTONUP:
 		{
 			input.mouse.isMiddleMouseButtonDown = false;

@@ -21,10 +21,11 @@ public:
 
 	void rotate(glm::vec2 mouseClickPos);
 	void pan(glm::vec2 offset);
-	void zoom(float amount);
+	void zoom(glm::vec2 rightMouseClickPos);
 
 	void setIsFirstMouseLeftClick(bool value) { m_isFirstLeftClickMouse = value; };
 	void setIsFirstMouseMiddleClick(bool value) { m_isFirstMiddleClickMouse = value; };
+	void setIsFirstMouseRightClick(bool value) { m_isFirstRightClickMouse = value; };
 
 	const glm::mat4& getView() { return shaderInfo.view; }
 	const glm::mat4& getProjection() { return shaderInfo.projection; }
@@ -39,7 +40,7 @@ protected:
 	bool m_ProjectionNeedsUpdate = true;
 	float m_AspectRatio = 1.0f;
 	float m_fovDegrees = 60.0f;
-	float m_zNear = 0.0f;
+	float m_zNear = 0.01f;
 	float m_zFar = 100.0f;
 
 	glm::vec3 m_Pos{ 0.0f, 0.0f, 0.0f };
@@ -58,6 +59,9 @@ protected:
 
 	bool m_isFirstMiddleClickMouse = true;
 	glm::vec2 m_LastMiddleClickMousePos;
+
+	bool m_isFirstRightClickMouse = true;
+	glm::vec2 m_LastRightClickMousePos;
 
 	glm::vec2 m_MouseDelta;
 };

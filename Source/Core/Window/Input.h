@@ -134,10 +134,12 @@ struct MouseInput
 
 	bool isLeftButtonDown() { return  isLeftMouseButtonDown; };
 	bool isMiddleButtonDown() { return  isMiddleMouseButtonDown; };
+	bool isRightButtonDown() { return  isRightMouseButtonDown; };
 
 	int wheelDelta = 0;
 	bool isLeftMouseButtonDown = false;
 	bool isMiddleMouseButtonDown = false;
+	bool isRightMouseButtonDown = false;
 };
 
 struct KeyboardInput
