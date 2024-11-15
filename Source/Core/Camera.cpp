@@ -178,5 +178,5 @@ void Camera::zoom(glm::vec2 rightMouseClickPos)
 
 	glm::vec2 mouseDelta = rightMouseClickPos - m_LastRightClickMousePos;
 	m_LastRightClickMousePos = rightMouseClickPos;
-	controller.zoom(mouseDelta.x * 0.001f);
+	controller.zoom(mouseDelta.x * 0.01f);
 }

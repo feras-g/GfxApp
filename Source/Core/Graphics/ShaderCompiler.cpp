@@ -24,6 +24,12 @@ std::vector<uint32_t> ShaderCompiler::compileHLSLtoSPIRV(std::string filename, S
 	arguments.push_back(L"-E");
 	arguments.push_back(L"main");
 
+	// Include directory
+	arguments.push_back(L"-I");
+	std::string includeDir = GenericUtils::getWorkingDirectoryPath() + "/Source/Core/Graphics/ShaderIncludes/";
+	std::wstring stemp = std::wstring(includeDir.begin(), includeDir.end());
+	arguments.push_back(stemp.c_str());
+
 	// -T : shader model/profile
 	arguments.push_back(L"-T");
 	if (stage == ShaderStage::SHADER_STAGE_VERTEX)

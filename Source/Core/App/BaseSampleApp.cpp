@@ -37,6 +37,11 @@ void BaseSampleApp::onMouseMove(uint32_t x, uint32_t y)
 		{
 			m_Camera.pan({ x, y });
 		}
+
+		if (InputManager::getInstance().mouse.isRightButtonDown())
+		{
+			m_Camera.zoom({ x, y });
+		}
 	}
 }
 
@@ -50,7 +55,11 @@ void BaseSampleApp::onMiddleMouseButtonDown(uint32_t x, uint32_t y)
 	m_Camera.setIsFirstMouseMiddleClick(true);
 }
 
+void BaseSampleApp::onRightMouseButtonDown(uint32_t x, uint32_t y)
+{
+	m_Camera.setIsFirstMouseRightClick(true);
+}
+
 void BaseSampleApp::onMouseWheel(int zDelta)
 {
-	m_Camera.zoom(zDelta);
 }

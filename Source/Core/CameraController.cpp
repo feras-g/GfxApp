@@ -60,7 +60,7 @@ void OrbitCameraController::pan(glm::vec2 offset)
 
 void OrbitCameraController::zoom(float amount)
 {
-	m_Rho = glm::max(0.0f, m_Rho - amount);
+	m_Rho = glm::max(0.01f, m_Rho - amount);
 	updatePosition();
 
 	m_bIsUpdated = true;

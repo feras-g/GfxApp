@@ -45,6 +45,7 @@ public:
 	Format getSwapchainFormat() { if (prevSwapchain) { return prevSwapchain->desc.format; } else { return Format::NONE; } }
 	constexpr uint32_t getSwapchainWidth() { if (prevSwapchain) { return prevSwapchain->desc.width; } return 0; }
 	constexpr uint32_t getSwapchainHeight() { if (prevSwapchain) { return prevSwapchain->desc.height; } return 0; }
+
 	virtual void bindVertexBuffer(const CommandBuffer& cmdBuffer, const Buffer& vertexBuffer) = 0;
 	virtual void bindIndexBuffer(const CommandBuffer& cmdBuffer, const Buffer& indexBuffer) = 0;
 	virtual void bindDescriptorSet(const CommandBuffer& cmdBuffer, uint32_t setIndex, const GraphicsPipeline& graphicsPipeline, const DescriptorSet& descriptorSet) = 0;

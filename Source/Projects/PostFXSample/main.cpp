@@ -3,6 +3,7 @@
 #include <Core/Util/Timer.h>
 #include <Core/Util/Utils.h>
 #include <Core/Graphics/Renderers/FullscreenPass.h>
+#include <Core/Image.h>
 
 /*
 	Sample App to try PostFX techniques
@@ -80,6 +81,8 @@ protected:
 	};
 
 	Shader m_ShaderFullscreenIdentity;
+
+	DescriptorSet m_DescriptorSet;
 };
 
 void PostFXSample::sampleInit()
@@ -163,8 +166,8 @@ void PostFXSample::createTextures()
 	m_InputImageData.loadFromFile(GenericUtils::getWorkingDirectoryPath() + "/Assets/Images/2x1_rgb.png");
 	m_Input.debugName = "PostFX Input";
 	m_Input.desc.format = Format::R8G8B8A8_UNORM;
-	m_Input.desc.width = m_InputImageData.width;
-	m_Input.desc.height = m_InputImageData.height;
+	m_Input.desc.width = m_InputImageData.imageInfo.width;
+	m_Input.desc.height = m_InputImageData.imageInfo.height;
 	m_Input.desc.imageAspect = ImageAspect::ASPECT_COLOR;
 	m_Input.desc.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_STORAGE | ImageUsage::USAGE_SAMPLED);
 	pRenderBackend->createTexture(m_Input, m_InputImageData.getDataPtr(), m_InputImageData.getSizeBytes());
@@ -172,16 +175,15 @@ void PostFXSample::createTextures()
 	// Ouput
 	m_Output.debugName = "PostFX Output";
 	m_Output.desc = m_Input.desc;
-	m_Output.desc.width = m_InputImageData.width / (POSTFX_WORKGROUP_DIMENSION * 2);
-	m_Output.desc.height = m_InputImageData.height / (POSTFX_WORKGROUP_DIMENSION * 2);
+	m_Output.desc.width = m_InputImageData.imageInfo.width / (POSTFX_WORKGROUP_DIMENSION * 2);
+	m_Output.desc.height = m_InputImageData.imageInfo.height / (POSTFX_WORKGROUP_DIMENSION * 2);
 	m_Output.desc.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_STORAGE | ImageUsage::USAGE_SAMPLED);
 	pRenderBackend->createTexture(m_Output, nullptr, 0);
 }
 
 void PostFXSample::createShaders()
 {
-	DescriptorSet descSet;
-	descSet.layout.bindings.push_back(
+	m_DescriptorSet.desc.layout.bindings.push_back(
 		{
 			.debugName = "Descriptor Binding : Input Combined Image Sample",
 			.bindingNumber = 0,
@@ -193,7 +195,7 @@ void PostFXSample::createShaders()
 				{ m_Input.gfxApiResourceHandle, ImageLayout::GENERAL }
 			}
 		});
-	descSet.layout.bindings.push_back(
+	m_DescriptorSet.desc.layout.bindings.push_back(
 		{
 			.debugName = "Descriptor Binding : Output Storage Image",
 			.bindingNumber = 1,
@@ -205,15 +207,17 @@ void PostFXSample::createShaders()
 				{ m_Output.gfxApiResourceHandle, ImageLayout::GENERAL }
 			}
 		});
-
+	pRenderBackend->createDescriptorSet(m_DescriptorSet);
 	m_Shaders[(size_t)Techniques::PARALLEL_REDUCTION].desc.stage = ShaderStage::SHADER_STAGE_COMPUTE;
 	m_Shaders[(size_t)Techniques::PARALLEL_REDUCTION].desc.shaderFilename = "ParallelReduction.comp.hlsl";
-	m_Shaders[(size_t)Techniques::PARALLEL_REDUCTION].desc.descriptorSets.push_back(descSet);
 	pRenderBackend->createShader(m_Shaders[(size_t)Techniques::PARALLEL_REDUCTION]);
 
 	ComputePipeline& pipeline = m_Pipelines[(size_t)Techniques::PARALLEL_REDUCTION];
 	pipeline.debugName = "Parallel Reduction";
 	pipeline.desc.CS = m_Shaders[(size_t)Techniques::PARALLEL_REDUCTION].gfxApiResourceHandle;
+
+	std::array<DescriptorSetLayout, 1> descriptorSetLayouts = { m_DescriptorSet.desc.layout };
+	pipeline.desc.descriptorSetLayouts = descriptorSetLayouts;
 	pRenderBackend->createComputePipeline(pipeline);
 }
 
@@ -237,6 +241,7 @@ void PostFXSample::createFullscreenPass()
 	m_ShaderFullscreenIdentity.desc.shaderFilename = "FullscreenFX_Identity.frag.hlsl";
 	m_ShaderFullscreenIdentity.desc.stage = ShaderStage::SHADER_STAGE_FRAGMENT;
 	pRenderBackend->createShader(m_ShaderFullscreenIdentity);
+
 
 	m_FullscreenPass.init(*pRenderBackend, m_ShaderFullscreenIdentity, 1, 1);
 }

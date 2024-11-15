@@ -19,6 +19,24 @@ void ForwardRenderer::init(RenderBackend& renderBackend, std::span<DescriptorSet
 	m_bInitSuccess = true;
 }
 
+void ForwardRenderer::init(RenderBackend& renderBackend, std::span<DescriptorSetLayout> descriptorSetLayouts, RenderPassAttachment colorAttachment, RenderPassAttachment depthAttachment)
+{
+	m_ViewportDesc.width = m_ScissorDesc.width = colorAttachment.texture.desc.width;
+	m_ViewportDesc.height = m_ScissorDesc.height = colorAttachment.texture.desc.height;
+
+	m_ColorFormat = colorAttachment.texture.desc.format;
+	m_DepthFormat = depthAttachment.texture.desc.format;
+
+	m_Attachments[m_ColorAttachmentIndex] = colorAttachment;
+	m_Attachments[m_DepthAttachmentIndex] = depthAttachment;
+
+	createRenderPass(renderBackend);
+	createShaders(renderBackend);
+	createGraphicsPipeline(renderBackend, m_RenderPassDesc, descriptorSetLayouts);
+
+	m_bInitSuccess = true;
+}
+
 void ForwardRenderer::beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
 {
 	ENGINE_ASSERT(m_bInitSuccess);

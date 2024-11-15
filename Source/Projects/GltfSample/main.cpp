@@ -62,6 +62,7 @@ void GltfSample::sampleInit()
 
 	std::array<DescriptorSetLayout, 2> descriptorSetLayouts = { frameDescriptorSet.desc.layout,	m_GltfModel.mesh.getOrCreateDescriptorSetLayout(*pRenderBackend) };
 	m_ForwardRenderer.init(*pRenderBackend, descriptorSetLayouts, renderWidth, renderHeight);
+
 	m_DebugMeshRenderer.init(*pRenderBackend, descriptorSetLayouts, m_ForwardRenderer.getColorAttachment(), m_ForwardRenderer.getDepthAttachment());
 	m_Camera.setAspectRatio(renderAspectRatio);
 }
@@ -85,8 +86,8 @@ void GltfSample::render()
 
 	/* Render to offscreen buffers */
 	{
-		pRenderBackend->bindDescriptorSet(cmdBuffer, 0, m_ForwardRenderer.getGraphicsPipeline(), frameDescriptorSet);
 		m_ForwardRenderer.bindPipeline(renderBackend, cmdBuffer);
+		pRenderBackend->bindDescriptorSet(cmdBuffer, 0, m_ForwardRenderer.getGraphicsPipeline(), frameDescriptorSet);
 		pRenderBackend->bindDescriptorSet(cmdBuffer, 1, m_ForwardRenderer.getGraphicsPipeline(), m_GltfModel.mesh.getDescriptorSet());
 		pRenderBackend->setPolygonMode(PolygonMode::FILL);
 		m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);

@@ -7,6 +7,10 @@ class ForwardRenderer : public BaseRenderer
 public:
 	ForwardRenderer() = default;
 	virtual void init(RenderBackend& renderBackend, std::span<DescriptorSetLayout> descriptorSetLayouts, uint32_t renderWidth, uint32_t renderHeight) final override;
+	
+	/* Render to the provided attachments instead of creating them */
+	void init(RenderBackend& renderBackend, std::span<DescriptorSetLayout> descriptorSetLayouts, RenderPassAttachment colorAttachment, RenderPassAttachment depthAttachment);
+
 	virtual void beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) final override;
 	virtual void endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) final override;
 	virtual void displayUI() final override;
@@ -41,8 +45,8 @@ protected:
 
 	uint32_t m_OffscreenBufferWidth;
 	uint32_t m_OffscreenBufferHeight;
-	const Format m_ColorFormat = Format::R8G8B8A8_UNORM;
-	const Format m_DepthFormat = Format::D16_UNORM;
+	Format m_ColorFormat = Format::R8G8B8A8_UNORM;
+	Format m_DepthFormat = Format::D16_UNORM;
 
 	ViewportDesc m_ViewportDesc;
 	Rect m_ScissorDesc;

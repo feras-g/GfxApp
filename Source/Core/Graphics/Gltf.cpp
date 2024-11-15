@@ -127,22 +127,27 @@ static void processMeshNode(GltfModel& gltfModel, Node& node, glm::mat4& modelMa
 				{
 					cgltf_accessor_read_float(attribute.data, i, &gltfModel.meshData.vertices[vertexOffset + i].position.x, numComponents);
 					gltfModel.meshData.vertices[vertexOffset + i].position = modelMatrix * gltfModel.meshData.vertices[vertexOffset + i].position;
-					flipY ? gltfModel.meshData.vertices[vertexOffset + i].position.y *= -1.0f : gltfModel.meshData.vertices[vertexOffset + i].position.y;
+					if (flipY)
+					{
+						gltfModel.meshData.vertices[vertexOffset + i].position.y *= -1.0f;
+					}
 				}
 
 				/* Set bounding box of this primitive */
-				primitive.aabb.set(
-					glm::vec3(attribute.data->min[0], attribute.data->min[1], attribute.data->min[2]), 
-					glm::vec3(attribute.data->max[0], attribute.data->max[1], attribute.data->max[2])
-				);
-				primitive.aabb.transform(modelMatrix);
+				primitive.aabb.m_pMin = glm::vec3(attribute.data->min[0], attribute.data->min[1], attribute.data->min[2]);
+				primitive.aabb.m_pMax = glm::vec3(attribute.data->max[0], attribute.data->max[1], attribute.data->max[2]);
+				primitive.aabb.m_pMin = modelMatrix * glm::vec4(primitive.aabb.m_pMin, 1.0f);
+				primitive.aabb.m_pMax = modelMatrix * glm::vec4(primitive.aabb.m_pMax, 1.0f);
 			}
 			else if (attribute.type == cgltf_attribute_type_normal)
 			{
 				for (size_t i = 0; i < attribute.data->count; i++)
 				{
 					cgltf_accessor_read_float(attribute.data, i, &gltfModel.meshData.vertices[vertexOffset + i].normal.x, numComponents);
-					flipY ? gltfModel.meshData.vertices[vertexOffset + i].normal.y *= -1.0f : gltfModel.meshData.vertices[vertexOffset + i].normal.y;
+					//if (flipY)
+					//{
+					//	gltfModel.meshData.vertices[vertexOffset + i].normal.y *= -1.0f;
+					//}
 				}
 			}
 			else if (attribute.type == cgltf_attribute_type_texcoord)
@@ -178,8 +183,8 @@ static void processMeshNode(GltfModel& gltfModel, Node& node, glm::mat4& modelMa
 			node.mesh.aabb.m_pMax.y *= -1;
 		}
 
-		const glm::vec3 scalePrimitiveAABB = primitive.aabb.getMax() - primitive.aabb.getMin();
-		const glm::vec3 centerPrimitiveAABB = (primitive.aabb.m_pMin + primitive.aabb.getMax()) * 0.5f;
+		const glm::vec3 scalePrimitiveAABB = primitive.aabb.m_pMax - primitive.aabb.m_pMin;
+		const glm::vec3 centerPrimitiveAABB = (primitive.aabb.m_pMin + primitive.aabb.m_pMax) * 0.5f;
 
 		/* Debug mesh for this primitive's bounding box */
 		glm::mat4 m = glm::translate(glm::identity<glm::mat4>(), centerPrimitiveAABB);
@@ -213,8 +218,8 @@ static void process(GltfModel& model, Node& node, const cgltf_node& cgltfNode)
 	{
 		processMeshNode(model, node, modelMatrix, *cgltfNode.mesh);
 
-		glm::mat4 m = glm::translate(glm::identity<glm::mat4>(), (node.mesh.aabb.getMin() + node.mesh.aabb.getMax()) * 0.5f);
-		m = glm::scale(m, node.mesh.aabb.getMax() - node.mesh.aabb.getMin());
+		glm::mat4 m = glm::translate(glm::identity<glm::mat4>(), (node.mesh.aabb.m_pMin + node.mesh.aabb.m_pMax) * 0.5f);
+		m = glm::scale(m, node.mesh.aabb.m_pMax - node.mesh.aabb.m_pMin);
 		DebugMeshes::addDebugCube(m);
 	}
 

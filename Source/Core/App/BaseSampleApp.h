@@ -22,6 +22,7 @@ public:
 	void onMouseMove(uint32_t x, uint32_t y) override;
 	void onLeftMouseButtonDown(uint32_t x, uint32_t y) override;
 	void onMiddleMouseButtonDown(uint32_t x, uint32_t y) override;
+	void onRightMouseButtonDown(uint32_t x, uint32_t y) override;
 	void onMouseWheel(int zDelta) override;
 
 protected:
