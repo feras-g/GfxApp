@@ -23,7 +23,7 @@ enum GltfLoadOption
 	LOAD_OPTION_FLIP_Y_COORD	/* When loading the verticex, flip the Y for Vulkan. */
 };
 
-class GltfModel
+class GLTFModel
 {
 public:
 	void createFromFile(RenderBackend& renderBackend, const char* filename, GltfLoadOption loadOptions);

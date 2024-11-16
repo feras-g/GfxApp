@@ -80,7 +80,7 @@ static NodeType findNodeType(const cgltf_node& node)
 	return NodeType(NodeType::Value::UNKNOWN);
 }
 
-static void processMeshNode(GltfModel& gltfModel, Node& node, glm::mat4& modelMatrix, const cgltf_mesh& meshNode)
+static void processMeshNode(GLTFModel& gltfModel, Node& node, glm::mat4& modelMatrix, const cgltf_mesh& meshNode)
 {
 	node.setName(meshNode.name);
 	LOG_INFO("{} Node : {}", node.type().toString(), node.name());
@@ -220,7 +220,7 @@ static void processMeshNode(GltfModel& gltfModel, Node& node, glm::mat4& modelMa
 }
 
 /* Dispatches to the node-specialized processing function */
-static void process(GltfModel& model, Node& node, const cgltf_node& cgltfNode)
+static void process(GLTFModel& model, Node& node, const cgltf_node& cgltfNode)
 {
 	glm::mat4 modelMatrix;
 	cgltf_node_transform_world(&cgltfNode, glm::value_ptr(modelMatrix));
@@ -259,7 +259,7 @@ static void process(GltfModel& model, Node& node, const cgltf_node& cgltfNode)
 	}
 }
 
-static void traverse(GltfModel& model, const cgltf_node& cgltfNode)
+static void traverse(GLTFModel& model, const cgltf_node& cgltfNode)
 {
 	Node node = Node(findNodeType(cgltfNode));
 
@@ -384,7 +384,7 @@ static void createTextures(RenderBackend& renderBackend, cgltf_texture* gltfText
 }
 
 
-void GltfModel::createFromFile(RenderBackend& renderBackend, const char* filename, GltfLoadOption loadOptions)
+void GLTFModel::createFromFile(RenderBackend& renderBackend, const char* filename, GltfLoadOption loadOptions)
 {
 	if ((loadOptions & GltfLoadOption::LOAD_OPTION_FLIP_Y_COORD) == GltfLoadOption::LOAD_OPTION_FLIP_Y_COORD)
 	{
@@ -436,7 +436,7 @@ void GltfModel::createFromFile(RenderBackend& renderBackend, const char* filenam
 	mesh = getOrCreateMesh(renderBackend);
 }
 
-void GltfModel::draw(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
+void GLTFModel::draw(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
 {
 	for (Node& node : nodes)
 	{
@@ -453,7 +453,7 @@ void GltfModel::draw(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
 	}
 }
 
-Mesh& GltfModel::getOrCreateMesh(RenderBackend& renderBackend)
+Mesh& GLTFModel::getOrCreateMesh(RenderBackend& renderBackend)
 {
 	if (isMeshCreated == false)
 	{

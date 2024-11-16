@@ -23,8 +23,8 @@ public:
 	void displayUI();
 	void cleanup() override;
 protected:
-	GltfModel m_GltfModel;
-
+	GLTFModel m_GltfModel;
+	
 	Shader m_VS;
 	Shader m_FS;
 
