@@ -86,34 +86,49 @@ static void processMeshNode(GltfModel& gltfModel, Node& node, glm::mat4& modelMa
 	LOG_INFO("{} Node : {}", node.type().toString(), node.name());
 
 	/* GLTF Primitive */
-	for (size_t prim = 0; prim < meshNode.primitives_count; prim++)
+	node.mesh.primitives.resize(meshNode.primitives_count);
+	for (size_t primitiveIdx = 0; primitiveIdx < meshNode.primitives_count; primitiveIdx++)
 	{
-		const cgltf_primitive& cgltfPrimitive = meshNode.primitives[prim];
-		
+		const cgltf_primitive& cgltfPrimitive = meshNode.primitives[primitiveIdx];
 		const size_t vertexOffset = gltfModel.meshData.vertices.size();
+		const size_t triangleOffset = gltfModel.meshData.triangles.size();
 
 		/* Primitive information */
 		PrimitiveNode primitive;
-		primitive.firstVertex = vertexOffset;
-		primitive.vertexCount = cgltfPrimitive.attributes[0].data->count;
 
 		if (cgltfPrimitive.indices)
 		{
 			primitive.firstIndex = gltfModel.meshData.indices.size();
 			primitive.indexCount = cgltfPrimitive.indices->count;
 
-			LOG_INFO("Primitive {} : firstIndex {} ; indexCount {}", prim, primitive.firstIndex, primitive.indexCount);
+			LOG_INFO("Primitive {} : firstIndex {} ; indexCount {}", primitiveIdx, primitive.firstIndex, primitive.indexCount);
+
+			gltfModel.meshData.indices.resize(gltfModel.meshData.indices.size() + primitive.indexCount);
+			gltfModel.meshData.triangles.resize(triangleOffset + primitive.indexCount / 3);
 
 			/* Index data */
-			for (size_t idx = 0; idx < cgltfPrimitive.indices->count; idx++)
+			for (size_t idx = 0; idx + 2 < primitive.indexCount; idx += 3)
 			{
-				gltfModel.meshData.indices.push_back(vertexOffset + cgltf_accessor_read_index(cgltfPrimitive.indices, idx));
+				const uint32_t idx0 = vertexOffset + cgltf_accessor_read_index(cgltfPrimitive.indices, idx + 0);
+				const uint32_t idx1 = vertexOffset + cgltf_accessor_read_index(cgltfPrimitive.indices, idx + 1);
+				const uint32_t idx2 = vertexOffset + cgltf_accessor_read_index(cgltfPrimitive.indices, idx + 2);
+
+				gltfModel.meshData.indices[primitive.firstIndex + idx + 0] = idx0;
+				gltfModel.meshData.indices[primitive.firstIndex + idx + 1] = idx1;
+				gltfModel.meshData.indices[primitive.firstIndex + idx + 2] = idx2;
+
+				/* Store the indices forming a triangle */
+				Triangle& tri = gltfModel.meshData.triangles[triangleOffset + idx / 3];
+				tri.idx0 = idx0;
+				tri.idx1 = idx1;
+				tri.idx2 = idx2;
 			}
 		}
-		node.mesh.primitives.push_back(primitive);
-		
+
 		/* Vertex data */
 		const int flipY = gltfModel.loadFlipY();
+		primitive.firstVertex = vertexOffset;
+		primitive.vertexCount = cgltfPrimitive.attributes[0].data->count;
 		gltfModel.meshData.vertices.resize(gltfModel.meshData.vertices.size() + primitive.vertexCount);
 		for (size_t attr = 0; attr < cgltfPrimitive.attributes_count; attr++)
 		{
@@ -175,7 +190,6 @@ static void processMeshNode(GltfModel& gltfModel, Node& node, glm::mat4& modelMa
 
 		if (flipY)
 		{
-			//std::swap(primitive.aabb.m_pMin.y, primitive.aabb.m_pMax.y);
 			primitive.aabb.m_pMin.y *= -1;
 			primitive.aabb.m_pMax.y *= -1;
 
@@ -183,12 +197,12 @@ static void processMeshNode(GltfModel& gltfModel, Node& node, glm::mat4& modelMa
 			node.mesh.aabb.m_pMax.y *= -1;
 		}
 
-		const glm::vec3 scalePrimitiveAABB = primitive.aabb.m_pMax - primitive.aabb.m_pMin;
-		const glm::vec3 centerPrimitiveAABB = (primitive.aabb.m_pMin + primitive.aabb.m_pMax) * 0.5f;
+		const glm::vec3 primitiveAABBCenter = (primitive.aabb.m_pMin + primitive.aabb.m_pMax) * 0.5f;
+		const glm::vec3 primitiveAABBExtent = primitive.aabb.m_pMax - primitive.aabb.m_pMin;
 
 		/* Debug mesh for this primitive's bounding box */
-		glm::mat4 m = glm::translate(glm::identity<glm::mat4>(), centerPrimitiveAABB);
-		m =	glm::scale(m, scalePrimitiveAABB);
+		glm::mat4 m = glm::translate(glm::identity<glm::mat4>(), primitiveAABBCenter);
+		m =	glm::scale(m, primitiveAABBExtent);
 		DebugMeshes::addDebugCube(m);
 
 		/* Material should already be loaded before calling processMeshNode() */
@@ -200,6 +214,8 @@ static void processMeshNode(GltfModel& gltfModel, Node& node, glm::mat4& modelMa
 		{
 			ENGINE_ASSERT(false, "No material");
 		}
+
+		node.mesh.primitives[primitiveIdx] = primitive;
 	}
 }
 
@@ -216,7 +232,10 @@ static void process(GltfModel& model, Node& node, const cgltf_node& cgltfNode)
 
 	if (node.type() == NodeType::Value::MESH)
 	{
+		double start = Timer::getTime();
 		processMeshNode(model, node, modelMatrix, *cgltfNode.mesh);
+		double end = Timer::getTime();
+		LOG_INFO("processMeshNode took {} seconds", end - start);
 
 		glm::mat4 m = glm::translate(glm::identity<glm::mat4>(), (node.mesh.aabb.m_pMin + node.mesh.aabb.m_pMax) * 0.5f);
 		m = glm::scale(m, node.mesh.aabb.m_pMax - node.mesh.aabb.m_pMin);
