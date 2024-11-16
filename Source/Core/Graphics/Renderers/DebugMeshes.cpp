@@ -61,7 +61,7 @@ void DebugMeshes::draw(DebugMeshType type, RenderBackend& renderBackend, Command
 
 void DebugMeshes::createDebugMeshes(RenderBackend& renderBackend)
 {
-    m_DebugMeshes[DebugMeshType::CUBE].createFromData<Vertex_PosOnly::Element>(renderBackend, UnitCube::vertices, UnitCube::lineList);
+    m_DebugMeshes[DebugMeshType::CUBE].createFromData<Vertex_PosOnly::Element>(renderBackend, UnitCube::vertices, UnitCube::lineList, {});
 }
 
 void DebugLineRenderer::init(RenderBackend& renderBackend, std::span<DescriptorSetLayout> descriptorSetLayouts, const RenderPassAttachment& colorAttachment, const RenderPassAttachment& depthAttachment)

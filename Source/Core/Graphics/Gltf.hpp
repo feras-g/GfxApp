@@ -5,22 +5,16 @@
 #include <Core/Graphics/VertexDesc.hpp>
 #include <Core/Graphics/Mesh.h>
 #include <Core/Graphics/AxisAlignedBoundingBox.h>
+#include <Core/Graphics/Triangle.hpp>
 
 struct Node;
 class RenderBackend;
-
-struct Triangle
-{
-	uint32_t idx0;
-	uint32_t idx1;
-	uint32_t idx2;
-};
 
 struct GlobalMeshData
 {
 	std::vector<Vertex_PosNormalTexCoord::Element> vertices;
 	std::vector<uint32_t> indices;
-	std::vector<Triangle> triangles;
+	std::vector<TriangleIndices> triangles;
 };
 
 enum GltfLoadOption

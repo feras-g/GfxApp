@@ -118,7 +118,7 @@ static void processMeshNode(GltfModel& gltfModel, Node& node, glm::mat4& modelMa
 				gltfModel.meshData.indices[primitive.firstIndex + idx + 2] = idx2;
 
 				/* Store the indices forming a triangle */
-				Triangle& tri = gltfModel.meshData.triangles[triangleOffset + idx / 3];
+				TriangleIndices& tri = gltfModel.meshData.triangles[triangleOffset + idx / 3];
 				tri.idx0 = idx0;
 				tri.idx1 = idx1;
 				tri.idx2 = idx2;
@@ -237,6 +237,7 @@ static void process(GltfModel& model, Node& node, const cgltf_node& cgltfNode)
 		double end = Timer::getTime();
 		LOG_INFO("processMeshNode took {} seconds", end - start);
 
+		/* Add bounding box for the whole mesh */
 		glm::mat4 m = glm::translate(glm::identity<glm::mat4>(), (node.mesh.aabb.m_pMin + node.mesh.aabb.m_pMax) * 0.5f);
 		m = glm::scale(m, node.mesh.aabb.m_pMax - node.mesh.aabb.m_pMin);
 		DebugMeshes::addDebugCube(m);
@@ -456,7 +457,7 @@ Mesh& GltfModel::getOrCreateMesh(RenderBackend& renderBackend)
 {
 	if (isMeshCreated == false)
 	{
-		mesh.createFromData<Vertex_PosNormalTexCoord::Element>(renderBackend, meshData.vertices, meshData.indices);
+		mesh.createFromData<Vertex_PosNormalTexCoord::Element>(renderBackend, meshData.vertices, meshData.indices, meshData.triangles);
 	}
 
 	return mesh;

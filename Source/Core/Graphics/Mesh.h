@@ -11,6 +11,7 @@
 
 #include <Core/Graphics/ShaderArraySizesDefinitions.h>
 #include <Core/Graphics/Components/RenderBackend.h>
+#include <Core/Graphics/Triangle.hpp>
 
 
 class RenderBackend;
@@ -20,7 +21,7 @@ class Mesh
 public:
 
 	template<typename T>
-	void createFromData(RenderBackend& renderBackend, std::span<T> vertices, std::span<uint32_t> indices);
+	void createFromData(RenderBackend& renderBackend, std::span<T> vertices, std::span<uint32_t> indices, std::span<TriangleIndices> triangles);
 	void addInstance(glm::mat4 modelInstance);
 
 	constexpr uint32_t getInstanceCount() const { return m_InstanceCount; }
@@ -51,11 +52,15 @@ protected:
 
 	DescriptorSet m_DescriptorSet;
 	static inline DescriptorSetLayout s_MeshDescriptorSetLayout;
+
+	std::vector<Triangle> m_Triangles;
+	uint32_t m_TriangleCount = 0;
 };
 
 template<typename T>
-void Mesh::createFromData(RenderBackend& renderBackend, const std::span<T> vertices, const std::span<uint32_t> indices)
+void Mesh::createFromData(RenderBackend& renderBackend, const std::span<T> vertices, const std::span<uint32_t> indices, const std::span<TriangleIndices> triangles)
 {
+	ENGINE_ASSERT(not indices.empty());
 	m_VertexBuffer.desc.usageFlags = BufferDesc::Usage::VERTEX_BUFFER;
 	m_VertexBuffer.desc.sizeBytes = vertices.size() * sizeof(T);
 	renderBackend.createBuffer(m_VertexBuffer, vertices.data(), vertices.size() * sizeof(T));
@@ -67,7 +72,7 @@ void Mesh::createFromData(RenderBackend& renderBackend, const std::span<T> verti
 	m_ShaderInfoGPUBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
 	renderBackend.createBuffer(m_ShaderInfoGPUBuffer, &shaderInfo, sizeof(shaderInfo));
 
-	if (indices.size() != 0)
+	if (not indices.empty())
 	{
 		hasIndices = true;
 		m_IndexBuffer.desc.usageFlags = BufferDesc::Usage::INDEX_BUFFER;
@@ -75,6 +80,20 @@ void Mesh::createFromData(RenderBackend& renderBackend, const std::span<T> verti
 		renderBackend.createBuffer(m_IndexBuffer, indices.data(), indices.size() * sizeof(uint32_t));
 		m_IndexCount = static_cast<uint32_t>(indices.size());
 	}
+
+	if (not triangles.empty())
+	{
+		m_Triangles.resize(triangles.size());
+		m_TriangleCount = triangles.size();
+
+		for (size_t i = 0; i < triangles.size(); i++)
+		{
+			m_Triangles[i].p0 = vertices[triangles[i].idx0].position;
+			m_Triangles[i].p1 = vertices[triangles[i].idx1].position;
+			m_Triangles[i].p2 = vertices[triangles[i].idx2].position;
+		}
+	}
+
 
 	/* Create descriptor set layout once */
 	m_DescriptorSet.desc.layout = getOrCreateDescriptorSetLayout(renderBackend);
