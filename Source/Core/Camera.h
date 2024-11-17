@@ -23,8 +23,8 @@ public:
 	void pan(glm::vec2 offset);
 	void zoom(glm::vec2 rightMouseClickPos);
 
-	void setIsFirstMouseLeftClick(bool value) { m_isFirstLeftClickMouse = value; };
-	void setIsFirstMouseMiddleClick(bool value) { m_isFirstMiddleClickMouse = value; };
+	void setIsFirstMouseLeftClick(bool value) { m_isFirstLeftMouseClick = value; };
+	void setIsFirstMouseMiddleClick(bool value) { m_isFirstMiddleMouseClick = value; };
 	void setIsFirstMouseRightClick(bool value) { m_isFirstRightClickMouse = value; };
 
 	const glm::mat4& getView() { return shaderInfo.view; }
@@ -54,11 +54,11 @@ protected:
 	} shaderInfo;
 
 
-	bool m_isFirstLeftClickMouse = true;
-	glm::vec2 m_LastLeftClickMousePos;
+	bool m_isFirstLeftMouseClick = true;
+	glm::vec2 m_LastLeftMouseClickPos;
 
-	bool m_isFirstMiddleClickMouse = true;
-	glm::vec2 m_LastMiddleClickMousePos;
+	bool m_isFirstMiddleMouseClick = true;
+	glm::vec2 m_LastMiddleMouseClickPos;
 
 	bool m_isFirstRightClickMouse = true;
 	glm::vec2 m_LastRightClickMousePos;

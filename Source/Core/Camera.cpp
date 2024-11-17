@@ -54,27 +54,6 @@ void Camera::update(float deltaTime)
 		controller.rotate(glm::radians(rotationAmount), 0.0f);
 	}
 
-
-	if (input.isKeyDown(EngineKey_Q))
-	{
-		controller.pan({ translationAmount, 0});
-	}
-
-	if (input.isKeyDown(EngineKey_D))
-	{
-		controller.pan({ -translationAmount, 0 });
-	}
-
-	if (input.isKeyDown(EngineKey_Space))
-	{
-		controller.pan({ 0, translationAmount });
-	}
-
-	if (input.isKeyDown(EngineKey_ModShift))
-	{
-		controller.pan({ 0, -translationAmount });
-	}
-
 	if (input.isKeyDown(EngineKey_Z))
 	{
 		controller.zoom(translationAmount);
@@ -142,30 +121,30 @@ void Camera::createGPUBuffer(RenderBackend* pRenderBackend)
 
 void Camera::rotate(glm::vec2 mouseClickPos)
 {
-	if (m_isFirstLeftClickMouse)
+	if (m_isFirstMiddleMouseClick)
 	{
-		m_isFirstLeftClickMouse = false;
-		m_LastLeftClickMousePos = mouseClickPos;
-		LOG_INFO("First click pos {} {}", m_LastLeftClickMousePos.x, m_LastLeftClickMousePos.y);
+		m_isFirstMiddleMouseClick = false;
+		m_LastMiddleMouseClickPos = mouseClickPos;
+		LOG_INFO("First click pos {} {}", m_LastMiddleMouseClickPos.x, m_LastMiddleMouseClickPos.y);
 	}
 
-	glm::vec2 mouseDelta = mouseClickPos - m_LastLeftClickMousePos;
-	m_LastLeftClickMousePos = mouseClickPos;
+	glm::vec2 mouseDelta = mouseClickPos - m_LastMiddleMouseClickPos;
+	m_LastMiddleMouseClickPos = mouseClickPos;
 	controller.rotate(glm::radians(mouseDelta.x), glm::radians(mouseDelta.y));
-	LOG_INFO("Curr mouse pos {} {}", m_LastLeftClickMousePos.x, m_LastLeftClickMousePos.y);
+	LOG_INFO("Curr mouse pos {} {}", m_LastMiddleMouseClickPos.x, m_LastMiddleMouseClickPos.y);
 }
 
 void Camera::pan(glm::vec2 middleMouseClickPos)
 {
-	if (m_isFirstMiddleClickMouse)
+	if (m_isFirstMiddleMouseClick)
 	{
-		m_isFirstMiddleClickMouse = false;
-		m_LastMiddleClickMousePos = middleMouseClickPos;
+		m_isFirstMiddleMouseClick = false;
+		m_LastMiddleMouseClickPos = middleMouseClickPos;
 	}
 
-	glm::vec2 mouseDelta = middleMouseClickPos - m_LastMiddleClickMousePos;
-	m_LastMiddleClickMousePos = middleMouseClickPos;
-	controller.pan(mouseDelta * 0.001f);
+	glm::vec2 mouseDelta = middleMouseClickPos - m_LastMiddleMouseClickPos;
+	m_LastMiddleMouseClickPos = middleMouseClickPos;
+	controller.pan(mouseDelta * 0.007f);
 }
 
 void Camera::zoom(glm::vec2 rightMouseClickPos)

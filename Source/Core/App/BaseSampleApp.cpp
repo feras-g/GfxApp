@@ -26,19 +26,27 @@ void BaseSampleApp::onWindowSizeChanged(uint32_t width, uint32_t height)
 
 void BaseSampleApp::onMouseMove(uint32_t x, uint32_t y)
 {
+	InputManager& input = InputManager::getInstance();
+
 	if (m_CanMoveCamera)
 	{
 		if (InputManager::getInstance().mouse.isLeftButtonDown())
 		{
-			m_Camera.rotate({ x, y });
+			/* Do nothing for now .. */
 		}
-
-		if (InputManager::getInstance().mouse.isMiddleButtonDown())
+		if (input.mouse.isMiddleButtonDown())
 		{
-			m_Camera.pan({ x, y });
+			if (input.isKeyDown(EngineKey::EngineKey_ModShift))
+			{
+				m_Camera.pan({ x, y });
+			}
+			else
+			{
+				m_Camera.rotate({ x, y });
+			}
 		}
 
-		if (InputManager::getInstance().mouse.isRightButtonDown())
+		if (input.mouse.isRightButtonDown())
 		{
 			m_Camera.zoom({ x, y });
 		}
