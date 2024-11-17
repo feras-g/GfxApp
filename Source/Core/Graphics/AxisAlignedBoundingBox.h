@@ -4,6 +4,6 @@
 
 struct AxisAlignedBoundingBox
 {
-	glm::vec3 m_pMin{ FLT_MAX, FLT_MAX, FLT_MAX };
-	glm::vec3 m_pMax{ FLT_MIN, FLT_MIN, FLT_MIN };
+	glm::vec3 pMin{ FLT_MAX, FLT_MAX, FLT_MAX };
+	glm::vec3 pMax{ -FLT_MAX, -FLT_MAX, -FLT_MAX };
 };
