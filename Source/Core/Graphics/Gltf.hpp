@@ -8,9 +8,11 @@
 #include <Core/Graphics/Triangle.hpp>
 
 struct Node;
+struct MeshNode;
+
 class RenderBackend;
 
-struct GlobalMeshData
+struct MeshData
 {
 	std::vector<Vertex_PosNormalTexCoord::Element> vertices;
 	std::vector<uint32_t> indices;
@@ -28,14 +30,12 @@ class GLTFModel
 public:
 	void createFromFile(RenderBackend& renderBackend, const char* filename, GltfLoadOption loadOptions);
 	std::vector<Node> nodes;
-	GlobalMeshData meshData;
 
-	void draw(RenderBackend& renderBackend, CommandBuffer cmdBuffer);
+	void draw(RenderBackend& renderBackend, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer);
 
 	bool isMeshCreated = false;
 
-	Mesh& getOrCreateMesh(RenderBackend& renderBackend);
-	Mesh mesh;
+	void getOrCreateMesh(MeshNode& meshNode, RenderBackend& renderBackend);
 
 	bool loadFlipY() { return m_FlipY; };
 
@@ -95,6 +95,8 @@ struct MeshNode
 {
 	std::vector<PrimitiveNode> primitives;
 	AxisAlignedBoundingBox aabb;
+	MeshData meshData;
+	Mesh meshObject;
 };
 
 class Node
