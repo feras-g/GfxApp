@@ -38,10 +38,15 @@ void VulkanRenderBackend::cleanup()
 	m_deletionQueue.execute();
 
 	m_textureManager.destroyAll();
-	m_bufferManager.destroyAll();
 	m_graphicsPipelineManager.destroyAll();
+	m_bufferManager.destroyAll();
 	m_shaderManager.destroyAll();
 	m_samplerManager.destroyAll();
+	m_computePipelineManager.destroyAll();
+	m_descriptorSetManager.destroyAll();
+	m_descriptorSetLayoutManager.destroyAll();
+	m_descriptorPoolManager.destroyAll();
+
 	vkDestroyDevice(m_VulkanContext.device, nullptr);
 
 #ifdef ENGINE_DEBUG_BUILD
