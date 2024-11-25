@@ -263,7 +263,7 @@ struct DescriptorBinding
 	uint32_t bindingNumber = 0; // Number associated to this descriptor binding inside the descriptor set layout
 	uint32_t descriptorCount = 0; // Number of descriptors contained in this binding (accessed as an array if count is greater than 1)
 	DescriptorType descriptorType = DescriptorType::NONE;
-	ShaderStageFlag shaderStages; // Shader stages that can access this binding
+	ShaderStage shaderStages; // Shader stages that can access this binding
 	std::vector<BufferDescriptorData> bufferDescriptorData; // Actual descriptor data associated to this binding
 	std::vector<ImageDescriptorData> imageDescriptorData; // Actual descriptor data associated to this binding
 };
@@ -312,6 +312,13 @@ struct Shader : GraphicsApiResource
 	ShaderDesc desc;
 };
 
+struct PushConstantRange
+{
+	uint32_t offset = 0;
+	uint32_t size = 0;
+	ShaderStage shaderStage;
+};
+
 struct GraphicsPipelineDesc
 {
 	ResourceHandle VS;
@@ -324,8 +331,8 @@ struct GraphicsPipelineDesc
 	DepthStencilStateDesc depthStencilState;
 	ColorBlendStateDesc colorBlendState;
 
-	/* Forming the pipeline layout */
 	std::span<DescriptorSetLayout> descriptorSetLayouts;
+	std::span<PushConstantRange> pushConstantRanges;
 };
 
 struct GraphicsPipeline : GraphicsApiResource

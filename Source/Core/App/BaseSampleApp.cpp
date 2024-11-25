@@ -7,7 +7,6 @@ void BaseSampleApp::init(const char* appName)
 	if (App::init(appName))
 	{
 		m_Camera.init(60.0f, pWindow->getAspectRatio(), 0.1f, 100.0f);
-		m_Camera.createGPUBuffer(App::pRenderBackend.get());
 		sampleInit();
 	}
 }
@@ -15,7 +14,6 @@ void BaseSampleApp::init(const char* appName)
 void BaseSampleApp::update(float dt)
 {
 	m_Camera.displayUI();
-	m_Camera.update(dt);
 }
 
 void BaseSampleApp::onWindowSizeChanged(uint32_t width, uint32_t height)

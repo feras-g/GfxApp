@@ -12,18 +12,30 @@
 #include <Core/Graphics/ShaderArraySizesDefinitions.h>
 #include <Core/Graphics/Components/RenderBackend.h>
 #include <Core/Graphics/Triangle.hpp>
-
+#include <Core/Graphics/Material.h>
+#include <Core/Graphics/GraphicsResources.hpp>
+#include <Core/Graphics/BVH.hpp>
 
 class RenderBackend;
 
 class Mesh
 {
 public:
+	Mesh() : instanceInfo(kMaxInstancesPerMesh), m_MaxInstanceCount(kMaxInstancesPerMesh) {}
+	Mesh(size_t maxInstanceCount) : instanceInfo(maxInstanceCount), m_MaxInstanceCount(maxInstanceCount) {}
 
+
+	/*
+	 *	Creates the vertex, index, triangle buffer and descriptor set for the mesh
+	 * 
+	 *	@param vertices		The mesh vertices
+	 *	@param indices		The mesh indices
+	 *	@param triangles	The mesh triangles, in triplets of indices
+	 */
 	template<typename T>
-	void createFromData(RenderBackend& renderBackend, std::span<T> vertices, std::span<uint32_t> indices, std::span<TriangleIndices> triangles);
+	void createFromData(RenderBackend& renderBackend, std::span<const T> vertices, std::span<const uint32_t> indices, std::span<const TriangleIndices> triangles);
 	void addInstance(glm::mat4 modelInstance);
-
+	void updateGPUInstanceBuffer();
 	constexpr uint32_t getInstanceCount() const { return m_InstanceCount; }
 	constexpr uint32_t getVertexCount() const { return m_VertexCount; }
 	constexpr uint32_t getIndexCount() const { return m_IndexCount; }
@@ -31,13 +43,27 @@ public:
 	Buffer& getVertexBuffer();
 	Buffer& getIndexBuffer();
 	DescriptorSet& getDescriptorSet();
-	DescriptorSetLayout& getOrCreateDescriptorSetLayout(RenderBackend& renderBackend);
+	static DescriptorSetLayout& getOrCreateDescriptorSetLayout(RenderBackend& renderBackend);
+
 protected:
 	
-	struct ShaderInfo
+	/* 
+	 *	Store information about each instance of this mesh
+	 */
+	struct InstanceInfo
 	{
-		std::array<glm::mat4, kMaxInstancesPerMesh> model { glm::identity<glm::mat4>() };
-	} shaderInfo;
+		InstanceInfo(size_t maxInstanceCount)
+		{
+			model.resize(maxInstanceCount + 1);
+		}
+
+		std::vector<glm::mat4> model;
+
+		constexpr size_t sizeInBytes()
+		{
+			return model.size() * sizeof(glm::mat4);
+		}
+	} instanceInfo;
 
 	Buffer m_VertexBuffer;
 	uint32_t m_VertexCount = 0;
@@ -47,30 +73,42 @@ protected:
 	uint32_t m_IndexCount = 0;
 
 	uint32_t m_InstanceCount = 1;
-	Buffer m_ShaderInfoGPUBuffer;
-	Material m_Material;
+
+	/* Holds information specific to an instance of this mesh */
+	Buffer m_MeshInstanceDataGPUBuffer;
+
+
+
+	/* Holds lightweight information about the different materials used by this mesh*/
+	Buffer m_MeshMaterialsGPUBuffer;
 
 	DescriptorSet m_DescriptorSet;
 	static inline DescriptorSetLayout s_MeshDescriptorSetLayout;
 
 	std::vector<Triangle> m_Triangles;
+
 	uint32_t m_TriangleCount = 0;
+
+	size_t m_MaxInstanceCount;
+
+	static enum Bindings
+	{
+		INSTANCE_BUFFER_BINDING = 0,
+	};
+
+	/* Experimental */
+	BVH m_bvh;
 };
 
 template<typename T>
-void Mesh::createFromData(RenderBackend& renderBackend, const std::span<T> vertices, const std::span<uint32_t> indices, const std::span<TriangleIndices> triangles)
+void Mesh::createFromData(RenderBackend& renderBackend, std::span<const T> vertices,std::span<const uint32_t> indices, std::span<const TriangleIndices> triangles)
 {
 	ENGINE_ASSERT(not indices.empty());
+
 	m_VertexBuffer.desc.usageFlags = BufferDesc::Usage::VERTEX_BUFFER;
 	m_VertexBuffer.desc.sizeBytes = vertices.size() * sizeof(T);
 	renderBackend.createBuffer(m_VertexBuffer, vertices.data(), vertices.size() * sizeof(T));
 	m_VertexCount = static_cast<uint32_t>(vertices.size());
-
-	m_ShaderInfoGPUBuffer.debugName = "Mesh Info";
-	m_ShaderInfoGPUBuffer.desc.usageFlags = BufferDesc::Usage::STORAGE_BUFFER;
-	m_ShaderInfoGPUBuffer.desc.sizeBytes = sizeof(shaderInfo);
-	m_ShaderInfoGPUBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
-	renderBackend.createBuffer(m_ShaderInfoGPUBuffer, &shaderInfo, sizeof(shaderInfo));
 
 	if (not indices.empty())
 	{
@@ -91,12 +129,28 @@ void Mesh::createFromData(RenderBackend& renderBackend, const std::span<T> verti
 			m_Triangles[i].p0 = vertices[triangles[i].idx0].position;
 			m_Triangles[i].p1 = vertices[triangles[i].idx1].position;
 			m_Triangles[i].p2 = vertices[triangles[i].idx2].position;
+			m_Triangles[i].computeCentroid();
 		}
+
+		/* Experimental : build the BVH */
+		//m_bvh.build(m_Triangles);
 	}
 
+	/* Create the different GPU Buffer that might be accessed through the descriptor set */
+
+	/* Instance info buffer */
+	m_MeshInstanceDataGPUBuffer.debugName = "Mesh Instances Storage Buffer";
+	m_MeshInstanceDataGPUBuffer.desc.usageFlags = BufferDesc::Usage::STORAGE_BUFFER;
+	m_MeshInstanceDataGPUBuffer.desc.sizeBytes = instanceInfo.sizeInBytes();
+	m_MeshInstanceDataGPUBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
+	instanceInfo.model[0] = glm::identity<glm::mat4>();
+	renderBackend.createBuffer(m_MeshInstanceDataGPUBuffer, instanceInfo.model.data(), instanceInfo.sizeInBytes());
 
 	/* Create descriptor set layout once */
 	m_DescriptorSet.desc.layout = getOrCreateDescriptorSetLayout(renderBackend);
+
+	/* Update descriptor set */
+	m_DescriptorSet.desc.layout.bindings[INSTANCE_BUFFER_BINDING].bufferDescriptorData = { { m_MeshInstanceDataGPUBuffer.gfxApiResourceHandle, 0, m_MeshInstanceDataGPUBuffer.desc.sizeBytes } };
 
 	renderBackend.createDescriptorSet(m_DescriptorSet);
 }

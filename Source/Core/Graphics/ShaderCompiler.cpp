@@ -25,8 +25,10 @@ std::vector<uint32_t> ShaderCompiler::compileHLSLtoSPIRV(std::string filename, S
 	arguments.push_back(L"main");
 
 	// Include directory
+	arguments.push_back(L"-H");
+	arguments.push_back(L"-Vi");
 	arguments.push_back(L"-I");
-	std::string includeDir = GenericUtils::getWorkingDirectoryPath() + "/Source/Core/Graphics/ShaderIncludes/";
+	std::string includeDir = GenericUtils::getWorkingDirectoryPath() + "/Source/Assets/Shaders/";
 	std::wstring stemp = std::wstring(includeDir.begin(), includeDir.end());
 	arguments.push_back(stemp.c_str());
 
@@ -55,6 +57,8 @@ std::vector<uint32_t> ShaderCompiler::compileHLSLtoSPIRV(std::string filename, S
 	arguments.push_back(DXC_ARG_DEBUG);               //-Zi
 #endif
 
+	arguments.push_back(L"-enable-16bit-types"); // https://github.com/microsoft/DirectXShaderCompiler/wiki/16-Bit-Scalar-Types
+	
 	ComPtr<IDxcBlob> shaderObject = compileHLSL(filename, arguments);
 
 	std::vector<uint32_t> bytecodeSpirv = {};
@@ -86,24 +90,32 @@ ComPtr<IDxcBlob> ShaderCompiler::compileHLSL(std::string filename, std::span<LPC
 		.Encoding = 0,
 	};
 
-	ComPtr<IDxcResult> result;
+	ComPtr<IDxcResult> result = nullptr;
 	m_dxcCompiler->Compile(&sourceBuffer, arguments.data(), static_cast<uint32_t>(arguments.size()), nullptr, IID_PPV_ARGS(&result));
 
-	ComPtr<IDxcBlobUtf8> errors;
-	result->GetOutput(DXC_OUT_ERRORS, IID_PPV_ARGS(&errors), nullptr);
+	/* Print stdout */
+	ComPtr<IDxcBlobUtf8> dxcStdout = nullptr;
+	result->GetOutput(DXC_OUT_TEXT, IID_PPV_ARGS(&dxcStdout), nullptr);
+	if (nullptr != dxcStdout)
+	{
+		LOG_DEBUG("{}: \n{}", filename, dxcStdout->GetStringPointer());
+	}
+
+	/* Print stderr */
+	ComPtr<IDxcBlobUtf8> dxcErrors = nullptr;
+	result->GetOutput(DXC_OUT_ERRORS, IID_PPV_ARGS(&dxcErrors), nullptr);
+
+	if (dxcErrors && dxcErrors->GetStringLength() > 0)
+	{
+		LOG_ERROR("Shader compilation failed for {}: \n{}", filename, dxcErrors->GetStringPointer());
+		dxcErrors->Release();
+		result->Release();
+		ENGINE_ASSERT(false);
+	}
+
 
 	ComPtr<IDxcBlob> shaderObject = nullptr;
-
-	if (errors && errors->GetStringLength() > 0)
-	{
-		result->Release();
-		errors->Release();
-		LOG_WARN("Shader compilation failed for {}: \n{} \n{}", filename, errors->GetStringPointer(), shaderSource.data());
-	}
-	else
-	{
-		result->GetOutput(DXC_OUT_OBJECT, IID_PPV_ARGS(&shaderObject), nullptr);
-	}
+	result->GetOutput(DXC_OUT_OBJECT, IID_PPV_ARGS(&shaderObject), nullptr);
 
 	return shaderObject;
 }

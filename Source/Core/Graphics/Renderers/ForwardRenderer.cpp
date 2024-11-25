@@ -3,7 +3,7 @@
 #include <Core/Graphics/VertexDesc.hpp>
 #include <Core/Util/Utils.h>
 
-void ForwardRenderer::init(RenderBackend& renderBackend, std::span<DescriptorSetLayout> descriptorSetLayouts, uint32_t renderWidth, uint32_t renderHeight)
+void ForwardRenderer::init(RenderBackend& renderBackend, uint32_t renderWidth, uint32_t renderHeight, std::span<DescriptorSetLayout> descriptorSetLayouts, std::span<PushConstantRange> pushConstantRanges)
 {
 	m_OffscreenBufferWidth = renderWidth;
 	m_OffscreenBufferHeight = renderHeight;
@@ -14,25 +14,7 @@ void ForwardRenderer::init(RenderBackend& renderBackend, std::span<DescriptorSet
 	createAttachments(renderBackend);
 	createRenderPass(renderBackend);
 	createShaders(renderBackend);
-	createGraphicsPipeline(renderBackend, m_RenderPassDesc, descriptorSetLayouts);
-
-	m_bInitSuccess = true;
-}
-
-void ForwardRenderer::init(RenderBackend& renderBackend, std::span<DescriptorSetLayout> descriptorSetLayouts, RenderPassAttachment colorAttachment, RenderPassAttachment depthAttachment)
-{
-	m_ViewportDesc.width = m_ScissorDesc.width = colorAttachment.texture.desc.width;
-	m_ViewportDesc.height = m_ScissorDesc.height = colorAttachment.texture.desc.height;
-
-	m_ColorFormat = colorAttachment.texture.desc.format;
-	m_DepthFormat = depthAttachment.texture.desc.format;
-
-	m_Attachments[m_ColorAttachmentIndex] = colorAttachment;
-	m_Attachments[m_DepthAttachmentIndex] = depthAttachment;
-
-	createRenderPass(renderBackend);
-	createShaders(renderBackend);
-	createGraphicsPipeline(renderBackend, m_RenderPassDesc, descriptorSetLayouts);
+	createGraphicsPipeline(renderBackend, m_RenderPassDesc, descriptorSetLayouts, pushConstantRanges);
 
 	m_bInitSuccess = true;
 }
@@ -143,7 +125,7 @@ void ForwardRenderer::createShaders(RenderBackend& renderBackend)
 	m_bShadersCreated = true;
 }
 
-void ForwardRenderer::createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, std::span<DescriptorSetLayout> descriptorSetLayouts)
+void ForwardRenderer::createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, std::span<DescriptorSetLayout> descriptorSetLayouts, std::span<PushConstantRange> pushConstantRanges)
 {
 	ENGINE_ASSERT(m_bShadersCreated);
 
@@ -153,6 +135,7 @@ void ForwardRenderer::createGraphicsPipeline(RenderBackend& renderBackend, const
 	m_GraphicsPipeline.desc.VS = m_VertexShader.gfxApiResourceHandle;
 	m_GraphicsPipeline.desc.FS = m_FragmentShader.gfxApiResourceHandle;
 	m_GraphicsPipeline.desc.descriptorSetLayouts = descriptorSetLayouts;
+	m_GraphicsPipeline.desc.pushConstantRanges = pushConstantRanges;
 
 	renderBackend.createGraphicsPipeline(m_GraphicsPipeline, m_RenderPassDesc);
 

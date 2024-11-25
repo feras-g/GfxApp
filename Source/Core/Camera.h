@@ -4,8 +4,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <Core/CameraController.h>
 #include <Core/Graphics/GraphicsResources.hpp>
-
-class RenderBackend;
+#include <Core/Graphics/Components/RenderBackend.h>
 
 class Camera
 {
@@ -17,7 +16,6 @@ public:
 	void update(float deltaTime);
 	void displayUI();
 	void setAspectRatio(float aspectRatio);
-	void createGPUBuffer(RenderBackend* pRenderBackend);
 
 	void rotate(glm::vec2 mouseClickPos);
 	void pan(glm::vec2 offset);
@@ -27,14 +25,12 @@ public:
 	void setIsFirstMouseMiddleClick(bool value) { m_isFirstMiddleMouseClick = value; };
 	void setIsFirstMouseRightClick(bool value) { m_isFirstRightClickMouse = value; };
 
-	const glm::mat4& getView() { return shaderInfo.view; }
-	const glm::mat4& getProjection() { return shaderInfo.projection; }
+	const glm::mat4& getView() { return  m_CameraCPUData.view; }
+	const glm::mat4& getProjection() { return  m_CameraCPUData.projection; }
 
 	friend class ICameraController;
 
 	OrbitCameraController controller;
-
-	Buffer ubo;
 
 protected:
 	bool m_ProjectionNeedsUpdate = true;
@@ -47,12 +43,11 @@ protected:
 	glm::vec3 m_Target{ 0.0f, 0.0f, -1.0f };
 	glm::vec3 m_Up{ 0.0f, 1.0f, 0.0f };
 
-	struct ShaderInfo
+	struct CameraCPUData
 	{
 		glm::mat4 view = glm::identity<glm::mat4>();
 		glm::mat4 projection = glm::identity<glm::mat4>();
-	} shaderInfo;
-
+	} m_CameraCPUData;
 
 	bool m_isFirstLeftMouseClick = true;
 	glm::vec2 m_LastLeftMouseClickPos;

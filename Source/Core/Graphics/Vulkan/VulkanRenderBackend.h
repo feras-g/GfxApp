@@ -48,7 +48,8 @@ public:
     virtual void setViewports(uint32_t viewportCount, const ViewportDesc viewportDescs[MAX_VIEWPORTS]) final override;
     virtual void setScissors(uint32_t scissorCount, const Rect scissorDescs[MAX_SCISSORS]) final override;
     virtual void setPolygonMode(PolygonMode polygonMode) final override;
-    
+    virtual void pushConstants(const CommandBuffer& cmdBuffer, const GraphicsPipeline& pipeline, ShaderStage shaderStage, uint32_t offsetPushConstantRange, uint32_t sizePushConstantRange, void* pushConstantDataPtr) final override;
+
     /* Instant submit commands */
     void beginSingleUseCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily) final override;
     void submitSingleUseCommandBuffer(CommandBuffer cmdBuffer, QueueFamily queueFamily) final override;
@@ -113,7 +114,7 @@ protected:
      */
     bool createVulkanFrames();
 	std::array<Frame, RenderBackend::NUM_FRAMES_IN_FLIGHT> m_frames;
-    constexpr Frame& getCurrentFrame() { return m_frames[m_frameIndex]; };
+    constexpr Frame& getCurrentFrame() { return m_frames[m_CurrentFrameIndex]; };
 
     /* Holds the handles of all created vulkan graphics resources */
     ResourceManager<VulkanTexture> m_textureManager;
@@ -263,24 +264,24 @@ static constexpr VkShaderStageFlagBits ConvertShaderStage(ShaderStage shaderStag
     return VK_SHADER_STAGE_ALL;
 }
 
-static constexpr VkShaderStageFlags ConvertShaderStageFlags(ShaderStageFlag shaderStage)
+static constexpr VkShaderStageFlags ConvertShaderStageFlags(ShaderStage shaderStages)
 {
-    uint32_t shaderStages = 0;
+    uint32_t vkShaderStages = 0;
 
-    if ((shaderStage & ShaderStageFlag::SHADER_STAGE_VERTEX) == ShaderStageFlag::SHADER_STAGE_VERTEX)
+    if (((unsigned)shaderStages & ShaderStageFlag::SHADER_STAGE_VERTEX) == ShaderStageFlag::SHADER_STAGE_VERTEX)
     {
-        shaderStages |= VK_SHADER_STAGE_VERTEX_BIT;
+        vkShaderStages |= VK_SHADER_STAGE_VERTEX_BIT;
     }
-    if ((shaderStage & ShaderStageFlag::SHADER_STAGE_FRAGMENT) == ShaderStageFlag::SHADER_STAGE_FRAGMENT)
+    if (((unsigned)shaderStages & ShaderStageFlag::SHADER_STAGE_FRAGMENT) == ShaderStageFlag::SHADER_STAGE_FRAGMENT)
     {
-        shaderStages |= VK_SHADER_STAGE_FRAGMENT_BIT;
+        vkShaderStages |= VK_SHADER_STAGE_FRAGMENT_BIT;
     }
-    if ((shaderStage & ShaderStageFlag::SHADER_STAGE_COMPUTE) == ShaderStageFlag::SHADER_STAGE_COMPUTE)
+    if (((unsigned)shaderStages & ShaderStageFlag::SHADER_STAGE_COMPUTE) == ShaderStageFlag::SHADER_STAGE_COMPUTE)
     {
-        shaderStages |= VK_SHADER_STAGE_COMPUTE_BIT;
+        vkShaderStages |= VK_SHADER_STAGE_COMPUTE_BIT;
     }
 
-    return static_cast<VkShaderStageFlagBits>(shaderStages);
+    return static_cast<VkShaderStageFlagBits>(vkShaderStages);
 }
 
 static constexpr VkCullModeFlags ConvertCullMode(CullMode cullMode)

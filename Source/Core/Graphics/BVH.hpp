@@ -22,10 +22,9 @@ public:
 	/*
 	 *	Builds the BVH
 	 * 
-	 *	@param triangleIds The indices of the mesh' triangles, that will be modified by the BVH building step, reordering them
-	 *	@param triangleData The mesh' triangle data, not modifiable
+	 *	@param triangles The mesh' triangles as triplet of vertex positions, not modifiable
 	 */
-	void build(std::span<uint32_t> triangleIds, std::span<const Triangle> triangleData);
+	void build(std::span<const Triangle> triangles);
 protected:
 	uint32_t m_nodesInitialized = 0;
 	void updateNodeBounds(uint32_t nodeIdx, std::span<uint32_t> triangleIds, std::span<const Triangle> triangleData);

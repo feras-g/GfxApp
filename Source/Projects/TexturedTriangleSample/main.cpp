@@ -72,7 +72,7 @@ void TexturedTriangleSample::sampleInit()
 			.bindingNumber = 0,
 			.descriptorCount = 1,
 			.descriptorType = DescriptorType::UNIFORM_BUFFER,
-			.shaderStages = ShaderStageFlag::SHADER_STAGE_VERTEX,
+			.shaderStages = ShaderStage::SHADER_STAGE_VERTEX,
 			.bufferDescriptorData
 			{
 				{ m_Camera.ubo.gfxApiResourceHandle, 0, m_Camera.ubo.desc.sizeBytes }
@@ -85,7 +85,7 @@ void TexturedTriangleSample::sampleInit()
 			.bindingNumber = 1,
 			.descriptorCount = 1,
 			.descriptorType = DescriptorType::COMBINED_IMAGE_SAMPLER,
-			.shaderStages = ShaderStageFlag::SHADER_STAGE_FRAGMENT,
+			.shaderStages = ShaderStage::SHADER_STAGE_FRAGMENT,
 			.imageDescriptorData
 			{
 				{ m_Texture.gfxApiResourceHandle, ImageLayout::SHADER_READ_ONLY }

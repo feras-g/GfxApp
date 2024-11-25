@@ -18,12 +18,13 @@
 
 #include <Core/Graphics/Components/RenderBackend.h>
 #include <Core/Graphics/Renderers/DebugMeshes.hpp>
+#include <Core/Graphics/Mesh.h>
 
 const std::string modelBaseFolder = GenericUtils::getWorkingDirectoryPath() + "/Assets/Models/";
 
 static std::unordered_set<cgltf_material*> gltfMaterials;
 
-/* Additional information about a gltf textures gathered from processing the different gltf node : which format, sampler to use etc ... */
+/* Additional information about a cgltf_texture gathered from processing the different gltf nodes : which format, sampler to use etc ... */
 struct GltfTextureInfo
 {
 	size_t id = 0;
@@ -58,16 +59,12 @@ struct GltfTextureInfo
 };
 
 /* Maps a texture pointer to an index in the array of API texture objects created */
-static std::unordered_map<cgltf_texture*, GltfTextureInfo> gltfTextureInfos;
-static std::unordered_map<cgltf_material*, Material> gltfMaterialInfos;
-
+static std::unordered_map<cgltf_texture*, GltfTextureInfo> s_cgltfTextureToTextureInfo;
+static std::unordered_map<cgltf_material*, Material> s_cgltfMaterialToMaterial; // Maps a cgltf_material pointer to the create Material object (useful to avoid create multiple time the same material)
+static std::unordered_map<cgltf_material*, size_t> s_cgltfMaterialToMaterialId;
 
 /* The image files */
 static std::vector<Image> images;
-
-/* The API texture objects */
-static std::vector<Texture> apiTextures;
-static std::vector<Material> materials;
 
 static NodeType findNodeType(const cgltf_node& node)
 {
@@ -80,10 +77,12 @@ static NodeType findNodeType(const cgltf_node& node)
 	return NodeType(NodeType::Value::UNKNOWN);
 }
 
-static void processMeshNode(GLTFModel& gltfModel, Node& node, glm::mat4& modelMatrix, const cgltf_mesh& meshNode)
+static void processMeshNode(GLTFScene& gltfScene, GLTFNode& node, glm::mat4& modelMatrix, const cgltf_mesh& meshNode)
 {
 	node.setName(meshNode.name);
 	LOG_INFO("{} Node : {}", node.type().toString(), node.name());
+
+	const bool flipY = gltfScene.loadFlipY();
 
 	/* GLTF Primitive */
 	node.mesh.primitives.resize(meshNode.primitives_count);
@@ -94,7 +93,7 @@ static void processMeshNode(GLTFModel& gltfModel, Node& node, glm::mat4& modelMa
 		const size_t triangleOffset = node.mesh.meshData.triangles.size();
 
 		/* Primitive information */
-		PrimitiveNode primitive;
+		GLTFPrimitive primitive;
 
 		if (cgltfPrimitive.indices)
 		{
@@ -126,7 +125,6 @@ static void processMeshNode(GLTFModel& gltfModel, Node& node, glm::mat4& modelMa
 		}
 
 		/* Vertex data */
-		const int flipY = gltfModel.loadFlipY();
 		primitive.firstVertex = vertexOffset;
 		primitive.vertexCount = cgltfPrimitive.attributes[0].data->count;
 		node.mesh.meshData.vertices.resize(node.mesh.meshData.vertices.size() + primitive.vertexCount);
@@ -198,7 +196,7 @@ static void processMeshNode(GLTFModel& gltfModel, Node& node, glm::mat4& modelMa
 		}
 
 		const glm::vec3 primitiveAABBCenter = (primitive.aabb.pMin + primitive.aabb.pMax) * 0.5f;
-		const glm::vec3 primitiveAABBExtent = primitive.aabb.pMax - primitive.aabb.pMin;
+		const glm::vec3 primitiveAABBExtent =  primitive.aabb.pMax - primitive.aabb.pMin;
 
 		/* Debug mesh for this primitive's bounding box */
 		glm::mat4 m = glm::translate(glm::identity<glm::mat4>(), primitiveAABBCenter);
@@ -208,7 +206,7 @@ static void processMeshNode(GLTFModel& gltfModel, Node& node, glm::mat4& modelMa
 		/* Material should already be loaded before calling processMeshNode() */
 		if (cgltfPrimitive.material)
 		{
-			primitive.material = &gltfMaterialInfos.at(cgltfPrimitive.material);
+			primitive.materialId = s_cgltfMaterialToMaterialId.at(cgltfPrimitive.material);
 		}
 		else
 		{
@@ -220,7 +218,7 @@ static void processMeshNode(GLTFModel& gltfModel, Node& node, glm::mat4& modelMa
 }
 
 /* Dispatches to the node-specialized processing function */
-static void process(GLTFModel& model, Node& node, const cgltf_node& cgltfNode)
+static void process(GLTFScene& model, GLTFNode& node, const cgltf_node& cgltfNode)
 {
 	glm::mat4 modelMatrix;
 	cgltf_node_transform_world(&cgltfNode, glm::value_ptr(modelMatrix));
@@ -259,14 +257,14 @@ static void process(GLTFModel& model, Node& node, const cgltf_node& cgltfNode)
 	}
 }
 
-static void traverse(GLTFModel& model, const cgltf_node& cgltfNode)
+static void traverse(GLTFScene& model, const cgltf_node& cgltfNode)
 {
-	Node node = Node(findNodeType(cgltfNode));
+	GLTFNode node = GLTFNode(findNodeType(cgltfNode));
 
 	process(model, node, cgltfNode);
 
 	model.nodes.push_back(node);
-	
+
 	for (size_t i = 0; i < cgltfNode.children_count; i++)
 	{
 		traverse(model, *cgltfNode.children[i]);
@@ -284,7 +282,7 @@ static void loadImagesAsync(RenderBackend& renderBackend, std::string textureDir
 	images.resize(texturesCount);
 	for (uint32_t i = 0; i < texturesCount; i++)
 	{
-		gltfTextureInfos[&textures[i]].id = i;
+		s_cgltfTextureToTextureInfo[&textures[i]].id = i;
 		std::future<void> f = std::async(std::launch::async, &Image::loadFromFile, std::ref(images[i]), textureDirectory + textures[i].image->uri);
 		futuresLoadImages.push_back(std::move(f));
 	}
@@ -304,89 +302,118 @@ static void loadImagesAsync(RenderBackend& renderBackend, std::string textureDir
 	LOG_INFO("Load images took {} s", end - start);
 }
 
-static void loadMaterials(cgltf_material* gltfMaterials, size_t gltfMaterialCount)
+static void createMeshes(RenderBackend& renderBackend, std::span<GLTFNode> nodes)
 {
-	// gltf material to Material
-	for (size_t i = 0; i < gltfMaterialCount; i++)
+	// Sequential
+	for (GLTFNode& node : nodes)
 	{
-		Material material;
-		cgltf_material* gltfMaterial = &gltfMaterials[i];
-
-		if(gltfMaterial->has_pbr_metallic_roughness)
+		if (node.type() == NodeType::Value::MESH)
 		{
-			/* Material may not have textures; only colors for example */
-			if (gltfMaterial->pbr_metallic_roughness.base_color_texture.texture)
-			{
-				material.textureIds.baseColorTexId = gltfTextureInfos.at(gltfMaterial->pbr_metallic_roughness.base_color_texture.texture).id;
-				gltfTextureInfos.at(gltfMaterial->pbr_metallic_roughness.base_color_texture.texture).textureType = GltfTextureInfo::TextureType::BASE_COLOR;
-			}
-
-			if (gltfMaterial->pbr_metallic_roughness.metallic_roughness_texture.texture)
-			{
-				material.textureIds.metallicRoughnessTexId = gltfTextureInfos.at(gltfMaterial->pbr_metallic_roughness.metallic_roughness_texture.texture).id;
-				gltfTextureInfos.at(gltfMaterial->pbr_metallic_roughness.metallic_roughness_texture.texture).textureType = GltfTextureInfo::TextureType::METALLIC_ROUGHNESS;
-			}
-
-			gltfMaterial->pbr_metallic_roughness.base_color_factor;
-			gltfMaterial->pbr_metallic_roughness.metallic_factor;
-			gltfMaterial->pbr_metallic_roughness.roughness_factor;
+			node.mesh.meshObject.createFromData<Vertex_PosNormalTexCoord::Element>(renderBackend, node.mesh.meshData.vertices, node.mesh.meshData.indices, node.mesh.meshData.triangles);
 		}
-		else if (gltfMaterial->has_pbr_specular_glossiness)
-		{
-			LOG_DEBUG("");
-		}
-
-		if (gltfMaterial->emissive_texture.texture)
-		{
-			material.textureIds.emissiveTexId = gltfTextureInfos.at(gltfMaterial->emissive_texture.texture).id;
-			gltfTextureInfos.at(gltfMaterial->emissive_texture.texture).textureType = GltfTextureInfo::TextureType::EMISSIVE;
-		}
-
-		if (gltfMaterial->normal_texture.texture)
-		{
-			material.textureIds.normalTexId = gltfTextureInfos.at(gltfMaterial->normal_texture.texture).id;
-			gltfTextureInfos.at(gltfMaterial->normal_texture.texture).textureType = GltfTextureInfo::TextureType::NORMAL;
-		}
-
-		material.emissiveColor[0] = gltfMaterial->emissive_factor[0];
-		material.emissiveColor[1] = gltfMaterial->emissive_factor[1];
-		material.emissiveColor[2] = gltfMaterial->emissive_factor[2];
-		material.emissiveStrength = static_cast<float>(gltfMaterial->emissive_strength.emissive_strength);
-
-		/* Other material properties */
-		material.unlit = gltfMaterial->unlit;
-		material.doubleSided = gltfMaterial->double_sided;
-
-		gltfMaterialInfos[gltfMaterial] = material;
 	}
+ 
+	// ASYNC 
+	//std::vector<std::future<void>> futuresCreateMesh;
+
+	//for (Node& node : nodes)
+	//{
+	//	if (node.type() == NodeType::Value::MESH)
+	//	{
+	//		std::future<void> f = std::async(std::launch::async, &Mesh::createFromData<Vertex_PosNormalTexCoord::Element>, std::ref(node.mesh.meshObject), std::ref(renderBackend), node.mesh.meshData.vertices, node.mesh.meshData.indices, node.mesh.meshData.triangles);
+	//		futuresCreateMesh.push_back(std::move(f));
+	//	}
+	//}
+
+	//for (std::future<void>& f : futuresCreateMesh)
+	//{
+	//	f.get();
+	//}
 }
 
-static void createTextures(RenderBackend& renderBackend, cgltf_texture* gltfTextures, uint32_t textureCount)
+
+void GLTFScene::createTextures(RenderBackend& renderBackend, cgltf_texture* gltfTextures, uint32_t textureCount)
 {
 	// Create the API texture objects
 	// Must be called after all GLTF materials have been processed
-	apiTextures.resize(textureCount);
-	for (size_t i = 0; i < apiTextures.size(); i++)
+	textures.resize(textureCount);
+	for (size_t i = 0; i < textures.size(); i++)
 	{
-		apiTextures[i].desc =
+		textures[i].desc =
 		{
 			.width = (uint32_t)images[i].imageInfo.width,
 			.height = (uint32_t)images[i].imageInfo.height,
-			.format = gltfTextureInfos.at(&gltfTextures[i]).GetFormat(),
+			.format = s_cgltfTextureToTextureInfo.at(&gltfTextures[i]).GetFormat(),
 			.imageLayout = ImageLayout::UNDEFINED,
 			.imageAspect = ImageAspect::ASPECT_COLOR,
 			.imageType = ImageType::TEXTURE_2D,
 			.imageUsage = ImageUsage::USAGE_SAMPLED
 		};
 
-		renderBackend.createTexture(apiTextures[i], images[i].getDataPtr(), images[i].getSizeBytes());
+		renderBackend.createTexture(textures[i], images[i].getDataPtr(), images[i].getSizeBytes());
 	}
 }
 
-
-void GLTFModel::createFromFile(RenderBackend& renderBackend, const char* filename, GltfLoadOption loadOptions)
+void GLTFScene::createDescriptorSet(RenderBackend& renderBackend)
 {
-	if ((loadOptions & GltfLoadOption::LOAD_OPTION_FLIP_Y_COORD) == GltfLoadOption::LOAD_OPTION_FLIP_Y_COORD)
+	/* Scene materials */
+	DescriptorBinding materialDataBinding;
+	materialDataBinding.debugName = "Mesh Materials Storage Buffer Binding";
+	materialDataBinding.bindingNumber = 0;
+	materialDataBinding.descriptorCount = 1;
+	materialDataBinding.descriptorType = DescriptorType::STORAGE_BUFFER;
+	materialDataBinding.shaderStages = ShaderStage::SHADER_STAGE_FRAGMENT;
+
+	/* Scene textures */
+	DescriptorBinding textureDataBinding;
+	textureDataBinding.debugName = "(Bindless) Textures Descriptor Array Binding";
+	textureDataBinding.bindingNumber = 1;
+	textureDataBinding.descriptorCount = textures.size();
+	textureDataBinding.descriptorType = DescriptorType::COMBINED_IMAGE_SAMPLER;
+	textureDataBinding.shaderStages = ShaderStage::SHADER_STAGE_FRAGMENT;
+
+	m_SceneDescriptorSetLayout.bindings =
+	{
+		materialDataBinding,
+		textureDataBinding,
+	};
+
+	renderBackend.createDescriptorSetLayout(m_SceneDescriptorSetLayout);
+
+	/* Create scene materials buffer */
+	size_t materialCount = materials.empty() ? 1 : materials.size();
+	m_MaterialsGPUBuffer.debugName = "Scene Materials Storage Buffer";
+	m_MaterialsGPUBuffer.desc.usageFlags = BufferDesc::Usage::STORAGE_BUFFER;
+	m_MaterialsGPUBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_DEVICE_LOCAL;
+	m_MaterialsGPUBuffer.desc.sizeBytes = sizeof(Material) * materialCount;
+
+	if (materials.empty())
+	{
+		renderBackend.createBuffer(m_MaterialsGPUBuffer, &m_FallbackMaterial, sizeof(Material));
+	}
+	else
+	{
+		renderBackend.createBuffer(m_MaterialsGPUBuffer, materials.data(), sizeof(Material) * materialCount);
+	}
+	
+
+	m_SceneDescriptorSet.desc.layout = m_SceneDescriptorSetLayout;
+	m_SceneDescriptorSet.desc.layout.bindings[0].bufferDescriptorData = { { m_MaterialsGPUBuffer.gfxApiResourceHandle, 0, m_MaterialsGPUBuffer.desc.sizeBytes } };
+
+	/* Update scene textures descriptor array */
+	m_SceneDescriptorSet.desc.layout.bindings[1].imageDescriptorData.resize(textures.size());
+	for (size_t i = 0; i < textures.size(); i++)
+	{
+		m_SceneDescriptorSet.desc.layout.bindings[1].imageDescriptorData[i].imageHandle = textures[i].gfxApiResourceHandle;
+		m_SceneDescriptorSet.desc.layout.bindings[1].imageDescriptorData[i].imageLayout = ImageLayout::SHADER_READ_ONLY;
+	}
+
+	renderBackend.createDescriptorSet(m_SceneDescriptorSet);
+}
+
+void GLTFScene::createFromFile(RenderBackend& renderBackend, const char* filename, GLTFLoadOption loadOptions)
+{
+	if ((loadOptions & GLTFLoadOption::LOAD_OPTION_FLIP_Y_COORD) == GLTFLoadOption::LOAD_OPTION_FLIP_Y_COORD)
 	{
 		m_FlipY = true;
 	}
@@ -394,7 +421,7 @@ void GLTFModel::createFromFile(RenderBackend& renderBackend, const char* filenam
 	/* Absolute path containing the model name */
 	std::string fullAbsolutePath = modelBaseFolder + filename;
 	/* Absolute Path of the working directory of the model file */
-	std::string workingDirAbsolutePath = fullAbsolutePath.substr(0, fullAbsolutePath.find_last_of("/")+1);
+	m_ModelWorkingDirAbsPath = fullAbsolutePath.substr(0, fullAbsolutePath.find_last_of("/")+1);
 
 	cgltf_options options = { 0 };
 	cgltf_data* data = nullptr;
@@ -407,11 +434,12 @@ void GLTFModel::createFromFile(RenderBackend& renderBackend, const char* filenam
 		LOG_DEBUG("=== GLTF MODEL DEBUG INFO ===");
 
 		/* Load images async */
-		loadImagesAsync(renderBackend, workingDirAbsolutePath, data->textures, data->textures_count);
-		loadMaterials(data->materials, data->materials_count);
+		loadImagesAsync(renderBackend, m_ModelWorkingDirAbsPath, data->textures, data->textures_count);
 
 		/* 3. Create API objects (Textures, Descriptor sets ...) */
+		createMaterials(renderBackend, data->materials, data->materials_count);
 		createTextures(renderBackend, data->textures, data->textures_count);
+		createDescriptorSet(renderBackend);
 
 		LOG_DEBUG("{} materials", gltfMaterials.size());
 		for (auto elt : gltfMaterials)
@@ -432,37 +460,102 @@ void GLTFModel::createFromFile(RenderBackend& renderBackend, const char* filenam
 
 		cgltf_free(data);
 	}
-
-	for (Node& node : nodes)
+	else
 	{
-		if (node.type() == NodeType::Value::MESH)
-		{
-			getOrCreateMesh(node.mesh, renderBackend);
-		}
+		LOG_ERROR("[GLTFModel::createFromFile] Could not parse file : {} (error : {})", fullAbsolutePath, (int)result);
 	}
+
+	createMeshes(renderBackend, nodes);
 }
 
-void GLTFModel::draw(RenderBackend& renderBackend, const GraphicsPipeline& pipeline,CommandBuffer cmdBuffer)
+void GLTFScene::draw(RenderBackend& renderBackend, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer)
 {
-	for (Node& node : nodes)
+	/*
+		Descriptor Set 0 : Per Frame info (current frame camera view, projection etc..)
+		Descriptor Set 1 : Per Mesh info (current mesh instance info etc..)
+		Descriptor Set 2 : Per Scene info (current scene materials, textures etc ..)
+	*/
+
+	/* Bind global descriptor set for materials, textures that will be indexed into by the different primitives */
+	renderBackend.bindDescriptorSet(cmdBuffer, 2, pipeline, m_SceneDescriptorSet);
+
+	for (GLTFNode& node : nodes)
 	{
 		if (node.type() == NodeType::Value::MESH)
 		{
 			renderBackend.bindDescriptorSet(cmdBuffer, 1, pipeline, node.mesh.meshObject.getDescriptorSet());
 			renderBackend.bindVertexBuffer(cmdBuffer, node.mesh.meshObject.getVertexBuffer());
 			renderBackend.bindIndexBuffer(cmdBuffer, node.mesh.meshObject.getIndexBuffer());
-			for (PrimitiveNode& primitive : node.mesh.primitives)
+
+			for (GLTFPrimitive& primitive : node.mesh.primitives)
 			{
+				GLTFPrimitive::PushConstant primitivePushConstant;
+				primitivePushConstant.materialId = primitive.materialId;
+
+				// push constant materialID
+				renderBackend.pushConstants(cmdBuffer, pipeline, ShaderStage::SHADER_STAGE_FRAGMENT, 0, sizeof(GLTFPrimitive::PushConstant), &primitivePushConstant);
 				renderBackend.drawIndexed(primitive.indexCount, node.mesh.meshObject.getInstanceCount(), primitive.firstIndex, 0);
 			}
 		}
 	}
 }
 
-void GLTFModel::getOrCreateMesh(MeshNode& meshNode, RenderBackend& renderBackend)
+void GLTFScene::createMaterials(RenderBackend& renderBackend, cgltf_material* cgltfMaterials, size_t cgltfMaterialsCount)
 {
-	if (isMeshCreated == false)
+	materials.resize(cgltfMaterialsCount);
+
+	for (size_t materialId = 0; materialId < cgltfMaterialsCount; materialId++)
 	{
-		meshNode.meshObject.createFromData<Vertex_PosNormalTexCoord::Element>(renderBackend, meshNode.meshData.vertices, meshNode.meshData.indices, meshNode.meshData.triangles);
+		Material& material = materials[materialId];
+
+		cgltf_material * const gltfMaterial = &cgltfMaterials[materialId];
+
+		if (gltfMaterial->has_pbr_metallic_roughness)
+		{
+			/* Material may not have textures; only colors for example */
+			if (gltfMaterial->pbr_metallic_roughness.base_color_texture.texture)
+			{
+				material.baseColorTexId = s_cgltfTextureToTextureInfo.at(gltfMaterial->pbr_metallic_roughness.base_color_texture.texture).id;
+				s_cgltfTextureToTextureInfo.at(gltfMaterial->pbr_metallic_roughness.base_color_texture.texture).textureType = GltfTextureInfo::TextureType::BASE_COLOR;
+			}
+
+			if (gltfMaterial->pbr_metallic_roughness.metallic_roughness_texture.texture)
+			{
+				material.metallicRoughnessTexId = s_cgltfTextureToTextureInfo.at(gltfMaterial->pbr_metallic_roughness.metallic_roughness_texture.texture).id;
+				s_cgltfTextureToTextureInfo.at(gltfMaterial->pbr_metallic_roughness.metallic_roughness_texture.texture).textureType = GltfTextureInfo::TextureType::METALLIC_ROUGHNESS;
+			}
+
+			gltfMaterial->pbr_metallic_roughness.base_color_factor;
+			gltfMaterial->pbr_metallic_roughness.metallic_factor;
+			gltfMaterial->pbr_metallic_roughness.roughness_factor;
+		}
+		else if (gltfMaterial->has_pbr_specular_glossiness)
+		{
+			LOG_DEBUG("");
+		}
+
+		if (gltfMaterial->emissive_texture.texture)
+		{
+			material.emissiveTexId = s_cgltfTextureToTextureInfo.at(gltfMaterial->emissive_texture.texture).id;
+			s_cgltfTextureToTextureInfo.at(gltfMaterial->emissive_texture.texture).textureType = GltfTextureInfo::TextureType::EMISSIVE;
+		}
+
+		if (gltfMaterial->normal_texture.texture)
+		{
+			material.normalTexId = s_cgltfTextureToTextureInfo.at(gltfMaterial->normal_texture.texture).id;
+			s_cgltfTextureToTextureInfo.at(gltfMaterial->normal_texture.texture).textureType = GltfTextureInfo::TextureType::NORMAL;
+		}
+
+		//material.emissiveColor[0] = gltfMaterial->emissive_factor[0];
+		//material.emissiveColor[1] = gltfMaterial->emissive_factor[1];
+		//material.emissiveColor[2] = gltfMaterial->emissive_factor[2];
+		//material.emissiveStrength = static_cast<float>(gltfMaterial->emissive_strength.emissive_strength);
+
+		///* Other material properties */
+		//material.unlit = gltfMaterial->unlit;
+		//material.doubleSided = gltfMaterial->double_sided;
+
+		s_cgltfMaterialToMaterial[gltfMaterial] = material;
+		s_cgltfMaterialToMaterialId[gltfMaterial] = materialId;
 	}
 }

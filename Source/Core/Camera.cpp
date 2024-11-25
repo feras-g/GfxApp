@@ -10,14 +10,14 @@
 Camera::Camera(glm::vec3 pos, glm::vec3 target, glm::vec3 up, float fovDegrees, float aspectRatio, float zNear, float zFar)
 	: m_Pos(pos), m_Target(target), m_Up(up), m_fovDegrees(fovDegrees), m_AspectRatio(aspectRatio), m_zNear(zNear), m_zFar(zFar), m_ProjectionNeedsUpdate(true)
 {
-	shaderInfo.view = glm::lookAt(m_Pos, m_Target, m_Up);
-	shaderInfo.projection = glm::perspective(glm::radians(fovDegrees), m_AspectRatio, 0.1f, 100.0f);
+	m_CameraCPUData.view = glm::lookAt(m_Pos, m_Target, m_Up);
+	m_CameraCPUData.projection = glm::perspective(glm::radians(fovDegrees), m_AspectRatio, 0.1f, 100.0f);
 }
 
 void Camera::init(float fovDegrees, float aspectRatio, float zNear, float zFar)
 {
-	shaderInfo.view = glm::lookAt(m_Pos, m_Target, m_Up);
-	shaderInfo.projection = glm::perspective(glm::radians(fovDegrees), m_AspectRatio, zNear, zFar);
+	m_CameraCPUData.view = glm::lookAt(m_Pos, m_Target, m_Up);
+	m_CameraCPUData.projection = glm::perspective(glm::radians(fovDegrees), m_AspectRatio, zNear, zFar);
 	m_fovDegrees = fovDegrees;
 	m_AspectRatio = aspectRatio;
 	m_zNear = glm::min(0.01f, zNear); 
@@ -40,13 +40,11 @@ void Camera::update(float deltaTime)
 	if (input.isKeyDown(EngineKey_DownArrow))
 	{
 		controller.rotate(0.0f, glm::radians(rotationAmount));
-		
 	}
 
 	if (input.isKeyDown(EngineKey_RightArrow))
 	{
 		controller.rotate(glm::radians(-rotationAmount), 0.0f);
-		
 	}
 
 	if (input.isKeyDown(EngineKey_LeftArrow))
@@ -64,26 +62,8 @@ void Camera::update(float deltaTime)
 		controller.zoom(-translationAmount);
 	}
 
-	bool updateUbo = false;
-	if (controller.isUpdated())
-	{
-		shaderInfo.view = glm::lookAt(controller.getPosition(), controller.getCenter(), { 0.0f, 1.0f, 0.0f });
-		updateUbo = true;
-	}
-
-	if (m_ProjectionNeedsUpdate)
-	{
-		shaderInfo.projection = glm::perspective(glm::radians(m_fovDegrees), m_AspectRatio, m_zNear, m_zFar);
-		m_ProjectionNeedsUpdate = false;
-		updateUbo = true;
-	}
-
-	if (updateUbo)
-	{
-		memcpy(ubo.mapPtr, &shaderInfo, sizeof(Camera::ShaderInfo));
-		updateUbo = false;
-	}
-
+	m_CameraCPUData.view = glm::lookAt(controller.getPosition(), controller.getCenter(), { 0.0f, 1.0f, 0.0f });
+	m_CameraCPUData.projection = glm::perspective(glm::radians(m_fovDegrees), m_AspectRatio, m_zNear, m_zFar);
 }
 
 void Camera::displayUI()
@@ -94,29 +74,17 @@ void Camera::displayUI()
 	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("zNear", m_zNear);
 	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("zFar", m_zFar);
 
-	EngineImGui::printColumMajorMat4x4(glm::value_ptr(shaderInfo.projection));
+	EngineImGui::printColumMajorMat4x4(glm::value_ptr(m_CameraCPUData.projection));
 
 	EngineImGui::separatorText("View Matrix Parameters");
 	m_ProjectionNeedsUpdate |= controller.displayUI();
-	EngineImGui::printColumMajorMat4x4(glm::value_ptr(shaderInfo.view), "Right Vector", "Up Vector", "Forward Vector", "World Space Position");
+	EngineImGui::printColumMajorMat4x4(glm::value_ptr(m_CameraCPUData.view), "Right Vector", "Up Vector", "Forward Vector", "World Space Position");
 }
 
 void Camera::setAspectRatio(float aspectRatio)
 {
 	this->m_AspectRatio = aspectRatio;
 	m_ProjectionNeedsUpdate = true;
-}
-
-void Camera::createGPUBuffer(RenderBackend* pRenderBackend)
-{
-	ENGINE_ASSERT(pRenderBackend);
-
-	ubo.debugName = "CameraInfo UBO";
-	ubo.desc.usageFlags = BufferDesc::Usage::UNIFORM_BUFFER;
-	ubo.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
-	ubo.desc.sizeBytes = sizeof(shaderInfo);
-
-	pRenderBackend->createBuffer(ubo, &shaderInfo, sizeof(shaderInfo));
 }
 
 void Camera::rotate(glm::vec2 mouseClickPos)

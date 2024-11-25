@@ -6,6 +6,7 @@
 #include <Core/Graphics/Renderers/ForwardRenderer.hpp>
 #include <Core/Graphics/Renderers/DebugMeshes.hpp>
 #include <Core/Util/Utils.h>
+#include <Core/Graphics/FrameData.hpp>
 
 static constexpr uint32_t renderWidth = 1280;
 static constexpr uint32_t renderHeight = 720;
@@ -23,16 +24,24 @@ public:
 	void displayUI();
 	void cleanup() override;
 protected:
-	GLTFModel m_GltfModel;
+	GLTFScene m_GltfModel;
 	
 	Shader m_VS;
 	Shader m_FS;
 
 	ForwardRenderer m_ForwardRenderer;
-	DescriptorSet frameDescriptorSet;
+	std::vector<DescriptorSet> m_FrameDescriptorSet;
+
+	DescriptorSetLayout m_FrameDescriptorSetLayout;
+
 	DebugLineRenderer m_DebugMeshRenderer;
 
 	bool m_IsViewportHovered = false;
+
+	FrameData m_FrameData;
+
+	void createFrameData();
+	void updateFrameData();
 };
 
 void GltfSample::sampleInit()
@@ -41,27 +50,34 @@ void GltfSample::sampleInit()
 	printf("Initializing GltfSample\n");
 	DebugMeshes::init(*pRenderBackend);
 
-	m_GltfModel.createFromFile(*pRenderBackend, "sponza-gltf-pbr/sponza.glb", GltfLoadOption::LOAD_OPTION_FLIP_Y_COORD);
+	createFrameData();
 
-	// Frame Descriptor Set
-	frameDescriptorSet.desc.layout.bindings.push_back
-	(
+	m_GltfModel.createFromFile(*pRenderBackend, "pica_pica_robot/scene.gltf", GLTFLoadOption::LOAD_OPTION_FLIP_Y_COORD);
+	
+	/* Create a descriptor set for data constant in a frame */
+	for (size_t frameIdx = 0; frameIdx < RenderBackend::NUM_FRAMES_IN_FLIGHT; frameIdx++)
+	{
+		m_FrameDescriptorSet.push_back(DescriptorSet());
+		m_FrameDescriptorSet.back().desc.layout.bindings = 
 		{
-			.debugName = "Descriptor Binding : Camera UBO",
-			.bindingNumber = 0,
-			.descriptorCount = 1,
-			.descriptorType = DescriptorType::UNIFORM_BUFFER,
-			.shaderStages = ShaderStageFlag::SHADER_STAGE_VERTEX,
-			.bufferDescriptorData
-			{
-				{ m_Camera.ubo.gfxApiResourceHandle, 0, m_Camera.ubo.desc.sizeBytes }
-			}
-		}
-	);
-	pRenderBackend->createDescriptorSet(frameDescriptorSet);
+			{ "Descriptor Binding : Camera UBO", 0, 1, DescriptorType::UNIFORM_BUFFER , ShaderStage::SHADER_STAGE_VERTEX, { { m_FrameData.GPUData.uniformBuffer.gfxApiResourceHandle, 0, m_FrameData.GPUData.uniformBuffer.desc.sizeBytes }} }
+		};
+		pRenderBackend->createDescriptorSet(m_FrameDescriptorSet.back());
+	}
 
-	std::array<DescriptorSetLayout, 2> descriptorSetLayouts = { frameDescriptorSet.desc.layout,	m_GltfModel.mesh.getOrCreateDescriptorSetLayout(*pRenderBackend) };
-	m_ForwardRenderer.init(*pRenderBackend, descriptorSetLayouts, renderWidth, renderHeight);
+	std::array<DescriptorSetLayout, 3> descriptorSetLayouts = 
+	{ 
+		m_FrameDescriptorSet[0].desc.layout,
+		Mesh::getOrCreateDescriptorSetLayout(*pRenderBackend),
+		m_GltfModel.getDescriptorSetLayout(),
+	};
+
+	std::array<PushConstantRange, 1> pushConstantRanges =
+	{
+		GLTFPrimitive::pushConstantRange
+	};
+
+	m_ForwardRenderer.init(*pRenderBackend, renderWidth, renderHeight, descriptorSetLayouts, pushConstantRanges);
 
 	m_DebugMeshRenderer.init(*pRenderBackend, descriptorSetLayouts, m_ForwardRenderer.getColorAttachment(), m_ForwardRenderer.getDepthAttachment());
 	m_Camera.setAspectRatio(renderAspectRatio);
@@ -75,6 +91,7 @@ void GltfSample::update(float dt)
 	InputManager& input = InputManager::getInstance();
 	displayUI();
 	m_ForwardRenderer.displayUI();
+	m_Camera.update(dt);
 }
 
 void GltfSample::render()
@@ -82,23 +99,28 @@ void GltfSample::render()
 	RenderBackend& renderBackend = *pRenderBackend;
 
 	CommandBuffer cmdBuffer;
+
 	pRenderBackend->beginFrameCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
+
+	updateFrameData();
 
 	/* Render to offscreen buffers */
 	{
 		m_ForwardRenderer.bindPipeline(renderBackend, cmdBuffer);
-		pRenderBackend->bindDescriptorSet(cmdBuffer, 0, m_ForwardRenderer.getGraphicsPipeline(), frameDescriptorSet);
-		pRenderBackend->bindDescriptorSet(cmdBuffer, 1, m_ForwardRenderer.getGraphicsPipeline(), m_GltfModel.mesh.getDescriptorSet());
+		pRenderBackend->bindDescriptorSet(cmdBuffer, 0, m_ForwardRenderer.getGraphicsPipeline(), m_FrameDescriptorSet[pRenderBackend->getCurrentFrameIndex()]);
 		pRenderBackend->setPolygonMode(PolygonMode::FILL);
 		m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
-		m_GltfModel.draw(renderBackend, cmdBuffer);
+
+		m_GltfModel.draw(renderBackend, m_ForwardRenderer.getGraphicsPipeline(), cmdBuffer);
+
 		m_ForwardRenderer.endRenderPass(renderBackend, cmdBuffer);
 
 		{
 			/* Draw debug meshes */
 			m_DebugMeshRenderer.bindPipeline(renderBackend, cmdBuffer);
 			m_DebugMeshRenderer.beginRenderPass(renderBackend, cmdBuffer);
-			pRenderBackend->bindDescriptorSet(cmdBuffer, 1, m_ForwardRenderer.getGraphicsPipeline(), DebugMeshes::getMesh(DebugMeshes::CUBE).getDescriptorSet());
+			pRenderBackend->bindDescriptorSet(cmdBuffer, 0, m_DebugMeshRenderer.getGraphicsPipeline(), m_FrameDescriptorSet[pRenderBackend->getCurrentFrameIndex()]);
+			pRenderBackend->bindDescriptorSet(cmdBuffer, 1, m_DebugMeshRenderer.getGraphicsPipeline(), DebugMeshes::getMesh(DebugMeshes::CUBE).getDescriptorSet());
 			DebugMeshes::draw(DebugMeshes::CUBE, renderBackend, cmdBuffer);
 			m_DebugMeshRenderer.endRenderPass(renderBackend, cmdBuffer);
 		}
@@ -170,6 +192,23 @@ void GltfSample::displayUI()
 void GltfSample::cleanup()
 {
 	EngineImGui::cleanup();
+}
+
+void GltfSample::createFrameData()
+{
+	m_FrameData.GPUData.uniformBuffer.desc.usageFlags = BufferDesc::UNIFORM_BUFFER;
+	m_FrameData.GPUData.uniformBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
+	m_FrameData.GPUData.uniformBuffer.desc.sizeBytes = sizeof(FrameData::CPUData);
+	pRenderBackend->createBuffer(m_FrameData.GPUData.uniformBuffer, &m_FrameData.CPUData, sizeof(FrameData::CPUData));
+}
+
+void GltfSample::updateFrameData()
+{
+	m_FrameData.CPUData.viewProjection = m_Camera.getProjection() * m_Camera.getView();
+	m_FrameData.CPUData.viewInv = glm::inverse(m_Camera.getView());
+	m_FrameData.CPUData.projectionInv = glm::inverse(m_Camera.getProjection());
+	m_FrameData.CPUData.dt = Timer::getTime();
+	memcpy(m_FrameData.GPUData.uniformBuffer.mapPtr, &m_FrameData.CPUData, sizeof(m_FrameData.CPUData));
 }
 
 int main()

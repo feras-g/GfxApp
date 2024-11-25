@@ -19,14 +19,12 @@ class RenderBackend
 {
 public:
 	const char* debugName = "Unknown API";
-
 	/*
 	 *	 Pipeling frames allows the GPU and CPU to still have work to perform
 	 *   when either one finishes early, avoiding idle times. Recommanded number of frames in flight is 2.
 	 *   This number is NOT linked to the number of swapchain images.
 	 */
 	static constexpr uint32_t NUM_FRAMES_IN_FLIGHT = 2;
-
 public:
 	virtual bool init() = 0;
 	virtual void cleanup() = 0;
@@ -45,6 +43,7 @@ public:
 	Format getSwapchainFormat() { if (prevSwapchain) { return prevSwapchain->desc.format; } else { return Format::NONE; } }
 	constexpr uint32_t getSwapchainWidth() { if (prevSwapchain) { return prevSwapchain->desc.width; } return 0; }
 	constexpr uint32_t getSwapchainHeight() { if (prevSwapchain) { return prevSwapchain->desc.height; } return 0; }
+	constexpr uint32_t getCurrentFrameIndex() { return m_CurrentFrameIndex; }
 
 	virtual void bindVertexBuffer(const CommandBuffer& cmdBuffer, const Buffer& vertexBuffer) = 0;
 	virtual void bindIndexBuffer(const CommandBuffer& cmdBuffer, const Buffer& indexBuffer) = 0;
@@ -65,9 +64,9 @@ public:
 	/* Pipeline state setting commands */
 	virtual void setViewports(uint32_t viewportCount, const ViewportDesc viewportDescs[MAX_VIEWPORTS]) = 0;
 	virtual void setScissors(uint32_t scissorCount, const Rect scissorDescs[MAX_SCISSORS]) = 0;
-
 	/* Modifies the rasterizer state */
 	virtual void setPolygonMode(PolygonMode polygonMode) = 0;
+	virtual void pushConstants(const CommandBuffer& cmdBuffer, const GraphicsPipeline& pipeline, ShaderStage shaderStage, uint32_t offsetPushConstantRange, uint32_t sizePushConstantRange, void* pushConstantDataPtr) = 0;
 
 	/* Creates a swapchain
 	 *
@@ -157,5 +156,5 @@ public:
 
 protected:
 	ResouceDeletionQueue m_deletionQueue;
-	uint32_t m_frameIndex = 0;
+	uint32_t m_CurrentFrameIndex = 0;
 };

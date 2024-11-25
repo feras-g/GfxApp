@@ -189,7 +189,7 @@ void PostFXSample::createShaders()
 			.bindingNumber = 0,
 			.descriptorCount = 1,
 			.descriptorType = DescriptorType::STORAGE_IMAGE,
-			.shaderStages = ShaderStageFlag::SHADER_STAGE_COMPUTE,
+			.shaderStages = ShaderStage::SHADER_STAGE_COMPUTE,
 			.imageDescriptorData
 			{
 				{ m_Input.gfxApiResourceHandle, ImageLayout::GENERAL }
@@ -201,7 +201,7 @@ void PostFXSample::createShaders()
 			.bindingNumber = 1,
 			.descriptorCount = 1,
 			.descriptorType = DescriptorType::STORAGE_IMAGE,
-			.shaderStages = ShaderStageFlag::SHADER_STAGE_COMPUTE,
+			.shaderStages = ShaderStage::SHADER_STAGE_COMPUTE,
 			.imageDescriptorData
 			{
 				{ m_Output.gfxApiResourceHandle, ImageLayout::GENERAL }
@@ -230,7 +230,7 @@ void PostFXSample::createFullscreenPass()
 			.bindingNumber = 0,
 			.descriptorCount = 1,
 			.descriptorType = DescriptorType::COMBINED_IMAGE_SAMPLER,
-			.shaderStages = ShaderStageFlag::SHADER_STAGE_FRAGMENT,
+			.shaderStages = ShaderStage::SHADER_STAGE_FRAGMENT,
 			.imageDescriptorData
 			{
 				{ m_Input.gfxApiResourceHandle, ImageLayout::GENERAL }

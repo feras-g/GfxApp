@@ -48,7 +48,9 @@ static const void ASSERT_INTERNAL(const char* functionName, const char* errorMes
 	ENGINE_DEBUG_BREAK();				\
 
 #else
+	#define ASSERT_INTERNAL(a,b)
 	#define ENGINE_ASSERT(p)
 	#define ENGINE_ASSERT_NOT_IMPLEMENTED()
+	#define ENGINE_ASSERT_MSG(a, b)
 #endif // ENGINE_DEBUG_BUILD
 

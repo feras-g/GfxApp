@@ -1,4 +1,4 @@
-#define kMaxInstancesPerMesh 1024
+#define kMaxInstancesPerMesh 262144
 
 struct VSInput
 {
@@ -8,19 +8,21 @@ struct VSInput
 	uint instanceId : SV_InstanceID;
 };
 
-struct CameraInfo
+struct FrameInfo
 {
-	float4x4 view;
-	float4x4 projection;
+    float4x4 viewProjection;
+    float4x4 viewInv;
+    float4x4 projectionInv;
+	float dt;
 };
 
-struct MeshInfo
+struct InstanceInfo
 {
 	float4x4 model;
 };
 
-cbuffer uboCameraInfo : register(b0, space0) { CameraInfo uboCameraInfo; }
-StructuredBuffer<MeshInfo> uboMeshInfo : register(t0, space1);
+cbuffer frameInfo : register(b0, space0) { FrameInfo frameInfo; }
+StructuredBuffer<InstanceInfo> instanceBuffer : register(t0, space1);
 
 struct VSOutput
 {
@@ -33,9 +35,9 @@ struct VSOutput
 VSOutput main(VSInput input)
 {
 	VSOutput output = (VSOutput)0;
-	output.Pos = mul(uboCameraInfo.projection, mul(uboCameraInfo.view, mul(uboMeshInfo[input.instanceId].model, float4(input.Pos.xyz, 1.0))));
+	output.Pos = mul(frameInfo.viewProjection, mul(instanceBuffer[input.instanceId].model, float4(input.Pos.xyz, 1.0)));
 	output.Normal = input.Normal;
 	output.TexCoord = input.TexCoord;
-	output.PosWS = mul(uboMeshInfo[input.instanceId].model, float4(input.Pos.xyz, 1.0));
+	output.PosWS = mul(instanceBuffer[input.instanceId].model, float4(input.Pos.xyz, 1.0));
 	return output;
 }

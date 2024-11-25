@@ -19,29 +19,34 @@ DescriptorSet& Mesh::getDescriptorSet()
 
 void Mesh::addInstance(glm::mat4 modelInstance)
 {
-	if (m_InstanceCount + 1 < kMaxInstancesPerMesh)
+	if (m_InstanceCount + 1 < m_MaxInstanceCount)
 	{
 		m_InstanceCount += 1;
-		shaderInfo.model[m_InstanceCount - 1] = modelInstance;
-		memcpy(m_ShaderInfoGPUBuffer.mapPtr, shaderInfo.model.data(), sizeof(shaderInfo));
+		instanceInfo.model[m_InstanceCount - 1] = modelInstance;
 	}
+}
+
+void Mesh::updateGPUInstanceBuffer()
+{
+	memcpy(m_MeshInstanceDataGPUBuffer.mapPtr, instanceInfo.model.data(), instanceInfo.sizeInBytes());
 }
 
 DescriptorSetLayout& Mesh::getOrCreateDescriptorSetLayout(RenderBackend& renderBackend)
 {
 	if (not s_MeshDescriptorSetLayout.gfxApiResourceHandle.isValid())
 	{
-		DescriptorBinding m_MeshInfoDescriptorBinding;
+		DescriptorBinding storageBufferBinding;
+		storageBufferBinding.descriptorCount = 1;
+		storageBufferBinding.descriptorType = DescriptorType::STORAGE_BUFFER;
+		storageBufferBinding.shaderStages = ShaderStage::SHADER_STAGE_VERTEX;
 
-		m_MeshInfoDescriptorBinding.debugName = "Descriptor Binding : Mesh Info UBO";
-		m_MeshInfoDescriptorBinding.descriptorCount = 1;
-		m_MeshInfoDescriptorBinding.descriptorType = DescriptorType::STORAGE_BUFFER;
-		m_MeshInfoDescriptorBinding.shaderStages = ShaderStageFlag::SHADER_STAGE_VERTEX;
-		m_MeshInfoDescriptorBinding.bufferDescriptorData = { { m_ShaderInfoGPUBuffer.gfxApiResourceHandle, 0, m_ShaderInfoGPUBuffer.desc.sizeBytes } };
+		DescriptorBinding instanceDataBinding = storageBufferBinding;
+		instanceDataBinding.debugName = "Mesh Instances Storage Buffer Binding";
+		instanceDataBinding.bindingNumber = INSTANCE_BUFFER_BINDING;
 
 		s_MeshDescriptorSetLayout.bindings =
 		{
-			m_MeshInfoDescriptorBinding
+			instanceDataBinding,
 		};
 
 		renderBackend.createDescriptorSetLayout(s_MeshDescriptorSetLayout);

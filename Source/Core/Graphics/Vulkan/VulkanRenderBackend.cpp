@@ -18,7 +18,7 @@ bool VulkanRenderBackend::init()
 	// TODO : REMOVE
 	SamplerDesc linearSampler;
 	linearSampler.minFilter = linearSampler.magFilter = linearSampler.mipFilter = TexelFilter::LINEAR;
-	linearSampler.addressModeU = linearSampler.addressModeV = linearSampler.addressModeW = SamplerAddressMode::CLAMP_TO_EDGE;
+	linearSampler.addressModeU = linearSampler.addressModeV = linearSampler.addressModeW = SamplerAddressMode::REPEAT;
 	linearSampler.enableAnisotropy = false;
 	ResourceHandle samplerHandle = createVulkanSampler(linearSampler);
 	tempSampler = m_samplerManager.getPtrToResource(samplerHandle)->sampler;
@@ -215,7 +215,7 @@ void VulkanRenderBackend::createTexture(Texture& texture, void* initialData, siz
 	texture.desc.imageUsage = static_cast<ImageUsage>(texture.desc.imageUsage | ImageUsage::USAGE_TRANSFER_DST);
 	
 	texture.gfxApiResourceHandle = createVulkanTexture(texture.desc);
-	LOG_INFO("Handle : {}", texture.gfxApiResourceHandle.getHandle());
+	LOG_INFO("Texture Handle : {}", texture.gfxApiResourceHandle.getHandle());
 
 	VulkanTexture * pVulkanTexture = m_textureManager.getPtrToResource(texture.gfxApiResourceHandle);
 	ENGINE_ASSERT(pVulkanTexture);
@@ -430,14 +430,19 @@ ResourceHandle VulkanRenderBackend::createVulkanGraphicsPipeline(const GraphicsP
 		vkDescriptorSetLayouts.push_back(m_descriptorSetLayoutManager.getPtrToResource(descriptorSetLayoutWrapper.gfxApiResourceHandle)->descriptorSetLayout);
 	}
 
+	std::vector<VkPushConstantRange> vkPushConstantRanges;
+	for (PushConstantRange& r : desc.pushConstantRanges)
+	{
+		vkPushConstantRanges.emplace_back(VkPushConstantRange{ ConvertShaderStageFlags(r.shaderStage), r.offset, r.size });
+	}
+
 	VkPipelineLayoutCreateInfo pipelineLayoutInfo =
 	{
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
 		.setLayoutCount = static_cast<uint32_t>(vkDescriptorSetLayouts.size()),
 		.pSetLayouts = vkDescriptorSetLayouts.data(),
-		// TODO
-		//.pushConstantRangeCount = 
-		//.pushConstantRangeCount = 
+		.pushConstantRangeCount = (uint32_t)vkPushConstantRanges.size(),
+		.pPushConstantRanges = vkPushConstantRanges.data()
 	};
 	
 	ENGINE_ASSERT(VK_SUCCESS == vkCreatePipelineLayout(m_VulkanContext.device, &pipelineLayoutInfo, nullptr, &vkGraphicsPipeline.pipelineLayout));
@@ -1003,7 +1008,7 @@ void VulkanRenderBackend::submitFrameCommandBuffer(QueueFamily queueFamily)
 		presentSwapchainImage();
 	}
 
-	m_frameIndex = (m_frameIndex + 1) % NUM_FRAMES_IN_FLIGHT;
+	m_CurrentFrameIndex = (m_CurrentFrameIndex + 1) % NUM_FRAMES_IN_FLIGHT;
 }
 
 void VulkanRenderBackend::acquireNextSwapchainImage()
@@ -1391,6 +1396,17 @@ void VulkanRenderBackend::setScissors(uint32_t scissorCount, const Rect scissorD
 void VulkanRenderBackend::setPolygonMode(PolygonMode polygonMode)
 {
 	m_VulkanContext.fpCmdSetPolygonModeEXT(getCurrentFrame().cmdBuffer[QueueFamily::QF_GRAPHICS], ConvertPolygonMode(polygonMode));
+}
+
+void VulkanRenderBackend::pushConstants(const CommandBuffer& cmdBuffer, const GraphicsPipeline& pipeline, ShaderStage shaderStages, uint32_t offsetPushConstantRange, uint32_t sizePushConstantRange, void* pushConstantDataPtr)
+{
+	const VkCommandBuffer* pVkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.gfxApiObjectPtr);
+	ENGINE_ASSERT(pVkCmdBuffer);
+
+	VulkanGraphicsPipeline* pVulkanGfxPipeline = m_graphicsPipelineManager.getPtrToResource(pipeline.gfxApiResourceHandle);
+	ENGINE_ASSERT(pVulkanGfxPipeline);
+
+	vkCmdPushConstants(*pVkCmdBuffer, pVulkanGfxPipeline->pipelineLayout, ConvertShaderStageFlags(shaderStages), offsetPushConstantRange, sizePushConstantRange, pushConstantDataPtr);
 }
 
 VulkanContext VulkanRenderBackend::getVulkanContext()

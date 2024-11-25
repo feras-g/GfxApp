@@ -1,25 +1,40 @@
 #include "BVH.hpp"
 
+#include <algorithm>
+
 #include <glm/glm.hpp>
 
 #include <Core/Graphics/Renderers/DebugMeshes.hpp>
+#include <Core/Util/Logger.h>
+#include <Core/Util/Timer.h>
 
-static constexpr uint32_t kTriangleCountThreshold = 2096;
-
-void BVH::build(std::span<uint32_t> triangleIds, std::span<const Triangle> triangleData)
+void BVH::build(std::span<const Triangle> triangles)
 {
+	double startBvhBuild = Timer::getTime();
 	/* We have at most 2*N-1 nodes in the BVH */
-	m_bvhNodes.resize(2 * triangleData.size() - 1);
+	m_bvhNodes.resize(2 * triangles.size() - 1);
+
+	/* Initialize a sorted list of triangle indices, that will be reordered by the bvh build depending on a heuristic */
+	std::vector<uint32_t> triangleIndices(triangles.size());
+	for (size_t i = 0; i < triangles.size(); i++)
+	{
+		triangleIndices[i] = i;
+	}
 
 	/* All triangles are assigned to the root node at the beginning */
 	m_bvhNodes[0].leftChild = 0;
 	m_bvhNodes[0].firstTriangle = 0;
-	m_bvhNodes[0].triangleCount = triangleData.size();
+	m_bvhNodes[0].triangleCount = triangles.size();
 	m_nodesInitialized++;
 
-	updateNodeBounds(0, triangleIds, triangleData);
-	subdivide(0, triangleIds, triangleData);
+	updateNodeBounds(0, triangleIndices, triangles);
+	subdivide(0, triangleIndices, triangles);
+	double endBvhBuild = Timer::getTime();
 
+	LOG_INFO("BVH : build took {} s ({} nodes initialized)", endBvhBuild - startBvhBuild, m_nodesInitialized);
+
+	/* Debug meshes */
+	double startAddBvhDebugMeshes = Timer::getTime();
 	for (size_t i = 0; i < m_nodesInitialized; i++)
 	{
 		BVHNode& node = m_bvhNodes[i];
@@ -28,11 +43,8 @@ void BVH::build(std::span<uint32_t> triangleIds, std::span<const Triangle> trian
 		DebugMeshes::addDebugCube(m);
 	}
 	DebugMeshes::getMesh(DebugMeshes::CUBE).updateGPUInstanceBuffer();
-}
-
-glm::vec3 myMin(glm::vec3 a, glm::vec3 b)
-{
-	return glm::vec3(std::min(a.x, b.x), std::min(a.y, b.y), std::min(a.z, b.z));
+	double endAddBvhDebugMeshes = Timer::getTime();
+	LOG_INFO("BVH : adding debug meshes took {} s", endAddBvhDebugMeshes - startAddBvhDebugMeshes);
 }
 
 void BVH::updateNodeBounds(uint32_t nodeIdx, std::span<uint32_t> triangleIds, std::span<const Triangle> triangleData)

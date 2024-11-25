@@ -6,10 +6,7 @@ class ForwardRenderer : public BaseRenderer
 {
 public:
 	ForwardRenderer() = default;
-	virtual void init(RenderBackend& renderBackend, std::span<DescriptorSetLayout> descriptorSetLayouts, uint32_t renderWidth, uint32_t renderHeight) final override;
-	
-	/* Render to the provided attachments instead of creating them */
-	void init(RenderBackend& renderBackend, std::span<DescriptorSetLayout> descriptorSetLayouts, RenderPassAttachment colorAttachment, RenderPassAttachment depthAttachment);
+	void init(RenderBackend& renderBackend, uint32_t renderWidth, uint32_t renderHeight, std::span<DescriptorSetLayout> descriptorSetLayouts, std::span<PushConstantRange> pushConstantRanges);
 
 	virtual void beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) final override;
 	virtual void endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) final override;
@@ -29,7 +26,7 @@ protected:
 	virtual void createRenderPass(RenderBackend& renderBackend) final override;
 
 	virtual void createShaders(RenderBackend& renderBackend) final override;
-	virtual void createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, std::span<DescriptorSetLayout> descriptorSetLayouts) final override;
+	virtual void createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, std::span<DescriptorSetLayout> descriptorSetLayouts, std::span<PushConstantRange> pushConstantRanges) final override;
 
 	const uint32_t m_ColorAttachmentIndex = 0;
 	const uint32_t m_DepthAttachmentIndex = 1;

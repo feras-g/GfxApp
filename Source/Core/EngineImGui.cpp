@@ -142,7 +142,7 @@ void EngineImGui::image(const Texture& texture, const char* name)
         m_Textures.insert({ texture.gfxApiResourceHandle, ImGui_ImplVulkan_AddTexture(vkBackend->tempSampler, pVulkanTexture->imageView, pVulkanTexture->imageLayout) });
 #endif
     }
-    ImGui::Image(m_Textures[texture.gfxApiResourceHandle], ImVec2{ (float)texture.desc.width, (float)texture.desc.height });
+    ImGui::Image(m_Textures[texture.gfxApiResourceHandle], ImVec2{ std::max((float)texture.desc.width, ImGui::GetWindowSize().x), std::max((float)texture.desc.height, ImGui::GetWindowSize().y)});
     ImGui::SameLine();
 }
 

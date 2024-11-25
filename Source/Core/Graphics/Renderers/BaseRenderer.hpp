@@ -24,7 +24,8 @@ protected:
 	virtual void createAttachments(RenderBackend& renderBackend) {};
 	virtual void createRenderPass(RenderBackend& renderBackend) = 0;
 	virtual void createShaders(RenderBackend& renderBackend) {};
-	virtual void createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, std::span<DescriptorSetLayout> descriptorSetLayouts) = 0;
+	virtual void createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, std::span<DescriptorSetLayout> descriptorSetLayouts) {};
+	virtual void createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, std::span<DescriptorSetLayout> descriptorSetLayouts, std::span<PushConstantRange> pushConstantRanges) {};
 
 	bool m_bAttachmentsCreated = false;
 	bool m_bRenderPassCreated = false;

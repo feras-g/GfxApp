@@ -56,11 +56,13 @@ void DebugMeshes::draw(DebugMeshType type, RenderBackend& renderBackend, Command
 	renderBackend.setPolygonMode(PolygonMode::LINE);
 	renderBackend.bindVertexBuffer(cmdBuffer, m_DebugMeshes[type].getVertexBuffer());
     renderBackend.bindIndexBuffer(cmdBuffer, m_DebugMeshes[type].getIndexBuffer());
-	renderBackend.drawIndexed(m_DebugMeshes[type].getIndexCount(), m_DebugMeshes[type].getInstanceCount(), 0, 0);
+	renderBackend.drawIndexed(m_DebugMeshes[type].getIndexCount(), m_DebugMeshes[type].getInstanceCount(), 0, 1);
 }
 
 void DebugMeshes::createDebugMeshes(RenderBackend& renderBackend)
 {
+    static constexpr int maxCubeInstances = 512*512;
+    m_DebugMeshes[DebugMeshType::CUBE] = Mesh(maxCubeInstances);
     m_DebugMeshes[DebugMeshType::CUBE].createFromData<Vertex_PosOnly::Element>(renderBackend, UnitCube::vertices, UnitCube::lineList, {});
 }
 
