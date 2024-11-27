@@ -343,7 +343,7 @@ struct GraphicsPipeline : GraphicsApiResource
 struct ComputePipelineDesc
 {
 	ResourceHandle CS;
-	std::span<DescriptorSetLayout> descriptorSetLayouts;
+	std::vector<DescriptorSetLayout> descriptorSetLayouts;
 };
 
 struct ComputePipeline : GraphicsApiResource
