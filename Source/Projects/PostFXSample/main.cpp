@@ -15,27 +15,6 @@
 // Size of a workgroup in each dimension X, Y
 constexpr uint32_t POSTFX_WORKGROUP_DIMENSION = 8;
 
-struct ColorRGBA8
-{
-	/* 32-bit color */
-	uint8_t R = 0;
-	uint8_t G = 0;
-	uint8_t B = 0;
-	uint8_t A = 0;
-
-	static constexpr ColorRGBA8 RED() { return ColorRGBA8(255, 0, 0, 255); }
-	static constexpr ColorRGBA8 GREEN() { return ColorRGBA8(0, 255, 0, 255); }
-	static constexpr ColorRGBA8 BLUE() { return ColorRGBA8(0, 0, 255, 255); }
-	static constexpr ColorRGBA8 BLACK() { return ColorRGBA8(0, 0, 0, 255); }
-	static constexpr ColorRGBA8 WHITE() { return ColorRGBA8(255, 255, 255, 255); }
-	static constexpr ColorRGBA8 MAGENTA() { return ColorRGBA8(255, 0, 255, 255); }
-};
-
-static uint32_t to1D(uint32_t x, uint32_t y, uint32_t width)
-{
-	return (y * width + x);
-}
-
 class PostFXSample : public BaseSampleApp
 {
 public:
@@ -45,69 +24,81 @@ public:
 	void cleanup() override;
 
 	void createTextures();
-	void createShaders();
+	void initComputeTechniques();			// Compute
+	void initFullscreenQuadTechniques();	// Rasterization
 
-	enum class Techniques
+	struct TechniqueConfig
+	{
+		glm::uvec3 numWorkGroups{ POSTFX_WORKGROUP_DIMENSION, POSTFX_WORKGROUP_DIMENSION, 1 };
+		Shader shader;
+		ComputePipeline pipeline;
+	};
+
+	enum class TechniqueType
 	{
 		PARALLEL_REDUCTION, // https://nyorain.github.io/mipmap-compute-shader.html
-		//BLUR,
-		//BLOOM,
 		COUNT,
 	};
 
 	/*
-		Dispatches the compute sha	der corresponding to the postFX technique
+		Dispatches a compute shader corresponding to the postFX technique
 	*/
-	void dispatchComputeShader(Techniques technique);
+	void dispatchComputeTechnique(const TechniqueConfig& config);
 	
 	/* Fullscreen FX */
 	FullscreenPass m_FullscreenPass;
-	void createFullscreenPass();
-	void doFullscreenPass(CommandBuffer cmdBuffer);
+	void renderFullscreenQuadTechniques(CommandBuffer cmdBuffer);
 
 protected:
-	Image m_InputImageData;
-	Texture m_Input;
-	Texture m_Output;
+	Image m_InputImage;
+	Texture m_InputTex;
+	Texture m_OutputTex;
 
-	std::array<Shader, (size_t)Techniques::COUNT> m_Shaders;
-	std::array<ComputePipeline, (size_t)Techniques::COUNT> m_Pipelines;
-
-	std::array<const char*, (size_t)Techniques::COUNT> m_TechniquesNames
+	std::array<const char*, (size_t)TechniqueType::COUNT> m_TechniqueNames
 	{
-		"PARALLEL_REDUCTION",
-		//"BLUR",
-		//"BLOOM"
+		"PARALLEL REDUCTION",
 	};
+
+	std::array<TechniqueConfig, (size_t)TechniqueType::COUNT> m_TechniqueConfigs;
 
 	Shader m_ShaderFullscreenIdentity;
 
-	DescriptorSet m_DescriptorSet;
+	int m_CurrentTechnique = 0;
+
+	/* Contains the input and output texture descriptors */
+	DescriptorSet m_CommonComputeShaderDescriptorSet;
+	DescriptorSet m_DescriptorSetFullscreenPass;
 };
 
 void PostFXSample::sampleInit()
 {
 	EngineImGui::init(App::pWindow->getHandle(), App::pRenderBackend.get());
 	createTextures();
-	createShaders();
-	createFullscreenPass();
+	initComputeTechniques();
+	initFullscreenQuadTechniques();
 	LOG_INFO("Initialized PostFXSample");
 }
 
 void PostFXSample::update(float dt)
 {
 	EngineImGui::update(dt);
-	EngineImGui::beginWindow("PostFX Viewer");
-	EngineImGui::image(m_Input, "Input");
-	EngineImGui::image(m_Output, "Output");
+	EngineImGui::beginWindow(m_TechniqueNames[m_CurrentTechnique]);
+
+	EngineImGui::text("Input Image Size : ");
+	EngineImGui::image(m_InputTex, "Input");
+
+	EngineImGui::text("Output Image Size : ");
+	EngineImGui::image(m_OutputTex, "Output");
 	EngineImGui::endWindow();
 
+
 	EngineImGui::beginWindow("PostFX");
-	int currentTechnique = EngineImGui::listBox("PostFX Techniques", m_TechniquesNames.data(), m_TechniquesNames.size());
+	m_CurrentTechnique = EngineImGui::listBox("PostFX Techniques", m_TechniqueNames.data(), m_TechniqueNames.size());
 	if (EngineImGui::button("Dispatch"))
 	{
-		LOG_INFO("Dispatching {}", m_TechniquesNames[currentTechnique]);
-		dispatchComputeShader(static_cast<Techniques>(currentTechnique));
+		LOG_INFO("Dispatching {}", m_TechniqueNames[m_CurrentTechnique]);
+		const TechniqueConfig& config = m_TechniqueConfigs[(size_t)m_CurrentTechnique];
+		dispatchComputeTechnique(config);
 	}
 
 	const char* const compileStatusFailed = "LAST COMPILE UNSUCCESSFUL";
@@ -126,10 +117,10 @@ void PostFXSample::update(float dt)
 
 	if (EngineImGui::button("Recompile"))
 	{
-		LOG_INFO("Recompiling {}", m_TechniquesNames[currentTechnique]);
+		LOG_INFO("Recompiling {}", m_TechniqueNames[m_CurrentTechnique]);
 
-		lastCompileSuccessful = pRenderBackend->recompileShader(m_Shaders[currentTechnique]);
-		pRenderBackend->createComputePipeline(m_Pipelines[currentTechnique]);
+		lastCompileSuccessful = pRenderBackend->recompileShader(m_TechniqueConfigs[m_CurrentTechnique].shader);
+		pRenderBackend->createComputePipeline(m_TechniqueConfigs[m_CurrentTechnique].pipeline);
 	}
 
 	EngineImGui::endWindow();
@@ -146,10 +137,6 @@ void PostFXSample::render()
 	pRenderBackend->beginRenderPassSwapchain();
 	EngineImGui::render(cmdBuffer);
 	pRenderBackend->endRenderPass();
-
-	pRenderBackend->setPolygonMode(PolygonMode::FILL);
-	doFullscreenPass(cmdBuffer);
-
 	pRenderBackend->submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
 
@@ -163,27 +150,30 @@ void PostFXSample::cleanup()
 void PostFXSample::createTextures()
 {
 	// Input
-	m_InputImageData.loadFromFile(GenericUtils::getWorkingDirectoryPath() + "/Assets/Images/2x1_rgb.png");
-	m_Input.debugName = "PostFX Input";
-	m_Input.desc.format = Format::R8G8B8A8_UNORM;
-	m_Input.desc.width = m_InputImageData.imageInfo.width;
-	m_Input.desc.height = m_InputImageData.imageInfo.height;
-	m_Input.desc.imageAspect = ImageAspect::ASPECT_COLOR;
-	m_Input.desc.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_STORAGE | ImageUsage::USAGE_SAMPLED);
-	pRenderBackend->createTexture(m_Input, m_InputImageData.getDataPtr(), m_InputImageData.getSizeBytes());
+	m_InputImage.loadFromFile(GenericUtils::getWorkingDirectoryPath() + "/Assets/Images/1024x1024_sponza_curtain.jpg");
+	m_InputTex.debugName = "PostFX Input";
+	m_InputTex.desc.format = Format::R8G8B8A8_UNORM;
+	m_InputTex.desc.width = m_InputImage.imageInfo.width;
+	m_InputTex.desc.height = m_InputImage.imageInfo.height;
+	m_InputTex.desc.imageAspect = ImageAspect::ASPECT_COLOR;
+	m_InputTex.desc.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_STORAGE | ImageUsage::USAGE_SAMPLED);
+	m_InputTex.desc.imageLayout = ImageLayout::UNDEFINED;
+	pRenderBackend->createTexture(m_InputTex, m_InputImage.getDataPtr(), m_InputImage.getSizeBytes());
 
 	// Ouput
-	m_Output.debugName = "PostFX Output";
-	m_Output.desc = m_Input.desc;
-	m_Output.desc.width = m_InputImageData.imageInfo.width / (POSTFX_WORKGROUP_DIMENSION * 2);
-	m_Output.desc.height = m_InputImageData.imageInfo.height / (POSTFX_WORKGROUP_DIMENSION * 2);
-	m_Output.desc.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_STORAGE | ImageUsage::USAGE_SAMPLED);
-	pRenderBackend->createTexture(m_Output, nullptr, 0);
+	m_OutputTex.debugName = "PostFX Output";
+	m_OutputTex.desc = m_InputTex.desc;
+	m_OutputTex.desc.width = m_InputImage.imageInfo.width;
+	m_OutputTex.desc.height = m_InputImage.imageInfo.height;
+	m_OutputTex.desc.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_STORAGE | ImageUsage::USAGE_SAMPLED);
+	m_OutputTex.desc.imageLayout = ImageLayout::UNDEFINED;
+	pRenderBackend->createTexture(m_OutputTex, nullptr, 0);
 }
 
-void PostFXSample::createShaders()
+void PostFXSample::initComputeTechniques()
 {
-	m_DescriptorSet.desc.layout.bindings.push_back(
+	/* Common to every compute shader technique */
+	m_CommonComputeShaderDescriptorSet.desc.layout.bindings.push_back(
 		{
 			.debugName = "Descriptor Binding : Input Combined Image Sample",
 			.bindingNumber = 0,
@@ -192,10 +182,10 @@ void PostFXSample::createShaders()
 			.shaderStages = ShaderStage::SHADER_STAGE_COMPUTE,
 			.imageDescriptorData
 			{
-				{ m_Input.gfxApiResourceHandle, ImageLayout::GENERAL }
+				{ m_InputTex.gfxApiResourceHandle, ImageLayout::GENERAL }
 			}
 		});
-	m_DescriptorSet.desc.layout.bindings.push_back(
+	m_CommonComputeShaderDescriptorSet.desc.layout.bindings.push_back(
 		{
 			.debugName = "Descriptor Binding : Output Storage Image",
 			.bindingNumber = 1,
@@ -204,27 +194,33 @@ void PostFXSample::createShaders()
 			.shaderStages = ShaderStage::SHADER_STAGE_COMPUTE,
 			.imageDescriptorData
 			{
-				{ m_Output.gfxApiResourceHandle, ImageLayout::GENERAL }
+				{ m_OutputTex.gfxApiResourceHandle, ImageLayout::GENERAL }
 			}
 		});
-	pRenderBackend->createDescriptorSet(m_DescriptorSet);
-	m_Shaders[(size_t)Techniques::PARALLEL_REDUCTION].desc.stage = ShaderStage::SHADER_STAGE_COMPUTE;
-	m_Shaders[(size_t)Techniques::PARALLEL_REDUCTION].desc.shaderFilename = "ParallelReduction.comp.hlsl";
-	pRenderBackend->createShader(m_Shaders[(size_t)Techniques::PARALLEL_REDUCTION]);
+	pRenderBackend->createDescriptorSet(m_CommonComputeShaderDescriptorSet);
 
-	ComputePipeline& pipeline = m_Pipelines[(size_t)Techniques::PARALLEL_REDUCTION];
-	pipeline.debugName = "Parallel Reduction";
-	pipeline.desc.CS = m_Shaders[(size_t)Techniques::PARALLEL_REDUCTION].gfxApiResourceHandle;
 
-	std::array<DescriptorSetLayout, 1> descriptorSetLayouts = { m_DescriptorSet.desc.layout };
-	pipeline.desc.descriptorSetLayouts = descriptorSetLayouts;
-	pRenderBackend->createComputePipeline(pipeline);
+	/* Initialize each compute shader technique (shaders, pipelines) */
+	
+	{
+		m_TechniqueConfigs[(size_t)TechniqueType::PARALLEL_REDUCTION].numWorkGroups = {m_InputImage.imageInfo.width / POSTFX_WORKGROUP_DIMENSION, m_InputImage.imageInfo.height / POSTFX_WORKGROUP_DIMENSION,1};
+		m_TechniqueConfigs[(size_t)TechniqueType::PARALLEL_REDUCTION].shader.desc.stage = ShaderStage::SHADER_STAGE_COMPUTE;
+		m_TechniqueConfigs[(size_t)TechniqueType::PARALLEL_REDUCTION].shader.desc.shaderFilename = "ParallelReduction.comp.hlsl";
+		pRenderBackend->createShader(m_TechniqueConfigs[(size_t)TechniqueType::PARALLEL_REDUCTION].shader);
+
+		ComputePipeline& pipeline = m_TechniqueConfigs[(size_t)TechniqueType::PARALLEL_REDUCTION].pipeline;
+		pipeline.debugName = "Parallel Reduction";
+		pipeline.desc.CS = m_TechniqueConfigs[(size_t)TechniqueType::PARALLEL_REDUCTION].shader.gfxApiResourceHandle;
+		pipeline.desc.descriptorSetLayouts.push_back(m_CommonComputeShaderDescriptorSet.desc.layout);
+		pRenderBackend->createComputePipeline(pipeline);
+	}
+
+
 }
 
-void PostFXSample::createFullscreenPass()
+void PostFXSample::initFullscreenQuadTechniques()
 {
-	DescriptorSet descSet;
-	descSet.layout.bindings.push_back(
+	m_DescriptorSetFullscreenPass.desc.layout.bindings.push_back(
 		{
 			.debugName = "Descriptor Binding : Fullscreen Pass Input",
 			.bindingNumber = 0,
@@ -233,36 +229,44 @@ void PostFXSample::createFullscreenPass()
 			.shaderStages = ShaderStage::SHADER_STAGE_FRAGMENT,
 			.imageDescriptorData
 			{
-				{ m_Input.gfxApiResourceHandle, ImageLayout::GENERAL }
+				{ m_InputTex.gfxApiResourceHandle, ImageLayout::SHADER_READ_ONLY }
 			}
 		});
+	pRenderBackend->createDescriptorSet(m_DescriptorSetFullscreenPass);
 
-	m_ShaderFullscreenIdentity.desc.descriptorSets.push_back(descSet);
 	m_ShaderFullscreenIdentity.desc.shaderFilename = "FullscreenFX_Identity.frag.hlsl";
 	m_ShaderFullscreenIdentity.desc.stage = ShaderStage::SHADER_STAGE_FRAGMENT;
 	pRenderBackend->createShader(m_ShaderFullscreenIdentity);
 
+	std::array<DescriptorSetLayout, 1> descriptorSetLayouts
+	{
+		m_DescriptorSetFullscreenPass.desc.layout
+	};
 
-	m_FullscreenPass.init(*pRenderBackend, m_ShaderFullscreenIdentity, 1, 1);
+	m_FullscreenPass.init(*pRenderBackend, m_ShaderFullscreenIdentity, descriptorSetLayouts, 1, 1);
 }
 
-void PostFXSample::dispatchComputeShader(Techniques technique)
+void PostFXSample::dispatchComputeTechnique(const TechniqueConfig& config)
 {
 	double start = Timer::getTime();
-	const uint32_t workgroupCountX = m_InputImageData.width / POSTFX_WORKGROUP_DIMENSION;
-	const uint32_t workgroupCountY = m_InputImageData.height / POSTFX_WORKGROUP_DIMENSION;
+	{
+		const ComputePipeline& pipeline = config.pipeline;
 
-	CommandBuffer cmdBuffer;
-	pRenderBackend->beginSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
-	pRenderBackend->bindPipeline(cmdBuffer, m_Pipelines[(size_t)technique]);
-	pRenderBackend->dispatch(cmdBuffer, workgroupCountX, workgroupCountY, 1);
-	pRenderBackend->submitSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
+		CommandBuffer cmdBuffer;
+		pRenderBackend->beginSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
+		pRenderBackend->bindDescriptorSet(cmdBuffer, 0, pipeline, m_CommonComputeShaderDescriptorSet);
+		pRenderBackend->bindPipeline(cmdBuffer, pipeline);
+		pRenderBackend->dispatch(cmdBuffer, config.numWorkGroups.x, config.numWorkGroups.y, 1);
+		pRenderBackend->submitSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
+	}
 	double end = Timer::getTime();
 	LOG_INFO("Elapsed CPU time (ms) : {}", end-start);
 }
 
-void PostFXSample::doFullscreenPass(CommandBuffer cmdBuffer)
+void PostFXSample::renderFullscreenQuadTechniques(CommandBuffer cmdBuffer)
 {
+	pRenderBackend->setPolygonMode(PolygonMode::FILL);
+	pRenderBackend->bindDescriptorSet(cmdBuffer, 0, m_FullscreenPass.getGraphicsPipeline(), m_DescriptorSetFullscreenPass);
 	m_FullscreenPass.bindPipeline(*pRenderBackend, cmdBuffer);
 	m_FullscreenPass.beginRenderPass(*pRenderBackend, cmdBuffer);
 	m_FullscreenPass.endRenderPass(*pRenderBackend, cmdBuffer);
