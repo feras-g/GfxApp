@@ -13,7 +13,8 @@
 */
 
 // Size of a workgroup in each dimension X, Y
-constexpr uint32_t POSTFX_WORKGROUP_DIMENSION = 8;
+constexpr uint32_t WorkGroupCountX = 16;
+constexpr uint32_t WorkGroupCountY = 16;
 
 class PostFXSample : public BaseSampleApp
 {
@@ -29,9 +30,15 @@ public:
 
 	struct TechniqueConfig
 	{
-		glm::uvec3 numWorkGroups{ POSTFX_WORKGROUP_DIMENSION, POSTFX_WORKGROUP_DIMENSION, 1 };
+		glm::uvec3 numWorkGroups{ WorkGroupCountX, WorkGroupCountY, 1 };
 		Shader shader;
+		Texture outputTex;
 		ComputePipeline pipeline;
+		DescriptorSet descriptorSet;
+
+		struct PushConstantRange
+		{
+		} pc;
 	};
 
 	enum class TechniqueType
@@ -52,7 +59,6 @@ public:
 protected:
 	Image m_InputImage;
 	Texture m_InputTex;
-	Texture m_OutputTex;
 
 	std::array<const char*, (size_t)TechniqueType::COUNT> m_TechniqueNames
 	{
@@ -66,7 +72,6 @@ protected:
 	int m_CurrentTechnique = 0;
 
 	/* Contains the input and output texture descriptors */
-	DescriptorSet m_CommonComputeShaderDescriptorSet;
 	DescriptorSet m_DescriptorSetFullscreenPass;
 };
 
@@ -84,11 +89,10 @@ void PostFXSample::update(float dt)
 	EngineImGui::update(dt);
 	EngineImGui::beginWindow(m_TechniqueNames[m_CurrentTechnique]);
 
-	EngineImGui::text("Input Image Size : ");
+	EngineImGui::text("Input Image (%ix%i): ", m_InputImage.imageInfo.width, m_InputImage.imageInfo.height);
 	EngineImGui::image(m_InputTex, "Input");
-
-	EngineImGui::text("Output Image Size : ");
-	EngineImGui::image(m_OutputTex, "Output");
+	EngineImGui::image(m_TechniqueConfigs[m_CurrentTechnique].outputTex, "Output");
+	EngineImGui::text("Output Image (%ix%i) : ", m_TechniqueConfigs[m_CurrentTechnique].outputTex.desc.width, m_TechniqueConfigs[m_CurrentTechnique].outputTex.desc.height);
 	EngineImGui::endWindow();
 
 
@@ -158,63 +162,71 @@ void PostFXSample::createTextures()
 	m_InputTex.desc.imageAspect = ImageAspect::ASPECT_COLOR;
 	m_InputTex.desc.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_STORAGE | ImageUsage::USAGE_SAMPLED);
 	m_InputTex.desc.imageLayout = ImageLayout::UNDEFINED;
-	pRenderBackend->createTexture(m_InputTex, m_InputImage.getDataPtr(), m_InputImage.getSizeBytes());
-
-	// Ouput
-	m_OutputTex.debugName = "PostFX Output";
-	m_OutputTex.desc = m_InputTex.desc;
-	m_OutputTex.desc.width = m_InputImage.imageInfo.width;
-	m_OutputTex.desc.height = m_InputImage.imageInfo.height;
-	m_OutputTex.desc.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_STORAGE | ImageUsage::USAGE_SAMPLED);
-	m_OutputTex.desc.imageLayout = ImageLayout::UNDEFINED;
-	pRenderBackend->createTexture(m_OutputTex, nullptr, 0);
+	pRenderBackend->createTexture(m_InputTex, m_InputImage.getDataPtr(), m_InputImage.getSizeBytes(), false);
 }
 
 void PostFXSample::initComputeTechniques()
 {
-	/* Common to every compute shader technique */
-	m_CommonComputeShaderDescriptorSet.desc.layout.bindings.push_back(
-		{
-			.debugName = "Descriptor Binding : Input Combined Image Sample",
-			.bindingNumber = 0,
-			.descriptorCount = 1,
-			.descriptorType = DescriptorType::STORAGE_IMAGE,
-			.shaderStages = ShaderStage::SHADER_STAGE_COMPUTE,
-			.imageDescriptorData
-			{
-				{ m_InputTex.gfxApiResourceHandle, ImageLayout::GENERAL }
-			}
-		});
-	m_CommonComputeShaderDescriptorSet.desc.layout.bindings.push_back(
-		{
-			.debugName = "Descriptor Binding : Output Storage Image",
-			.bindingNumber = 1,
-			.descriptorCount = 1,
-			.descriptorType = DescriptorType::STORAGE_IMAGE,
-			.shaderStages = ShaderStage::SHADER_STAGE_COMPUTE,
-			.imageDescriptorData
-			{
-				{ m_OutputTex.gfxApiResourceHandle, ImageLayout::GENERAL }
-			}
-		});
-	pRenderBackend->createDescriptorSet(m_CommonComputeShaderDescriptorSet);
-
-
 	/* Initialize each compute shader technique (shaders, pipelines) */
-	
 	{
-		m_TechniqueConfigs[(size_t)TechniqueType::PARALLEL_REDUCTION].numWorkGroups = {m_InputImage.imageInfo.width / POSTFX_WORKGROUP_DIMENSION, m_InputImage.imageInfo.height / POSTFX_WORKGROUP_DIMENSION,1};
-		m_TechniqueConfigs[(size_t)TechniqueType::PARALLEL_REDUCTION].shader.desc.stage = ShaderStage::SHADER_STAGE_COMPUTE;
-		m_TechniqueConfigs[(size_t)TechniqueType::PARALLEL_REDUCTION].shader.desc.shaderFilename = "ParallelReduction.comp.hlsl";
-		pRenderBackend->createShader(m_TechniqueConfigs[(size_t)TechniqueType::PARALLEL_REDUCTION].shader);
+		constexpr int downscaleFactor = 2;
+		TechniqueConfig& parallelReductionConfig = m_TechniqueConfigs[(size_t)TechniqueType::PARALLEL_REDUCTION];
 
-		ComputePipeline& pipeline = m_TechniqueConfigs[(size_t)TechniqueType::PARALLEL_REDUCTION].pipeline;
+		parallelReductionConfig.numWorkGroups = { m_InputImage.imageInfo.width / WorkGroupCountX, m_InputImage.imageInfo.height / WorkGroupCountY,1 };
+
+		// Create shader
+		parallelReductionConfig.shader.desc.stage = ShaderStage::SHADER_STAGE_COMPUTE;
+		parallelReductionConfig.shader.desc.shaderFilename = "ParallelReduction.comp.hlsl";
+		pRenderBackend->createShader(parallelReductionConfig.shader);
+
+		// Create output texture
+		Texture& outputTex = parallelReductionConfig.outputTex;
+		outputTex.debugName = "PostFX Output";
+		outputTex.desc = m_InputTex.desc;
+		outputTex.desc.width = m_InputImage.imageInfo.width / downscaleFactor;
+		outputTex.desc.height = m_InputImage.imageInfo.height / downscaleFactor;
+		outputTex.desc.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_STORAGE | ImageUsage::USAGE_SAMPLED);
+		outputTex.desc.imageLayout = ImageLayout::UNDEFINED;
+		pRenderBackend->createTexture(outputTex, nullptr, 0, false);
+
+		// Create descriptor set
+		{
+			parallelReductionConfig.descriptorSet.desc.layout.bindings.push_back(
+				{
+					.debugName = "Descriptor Binding : Input Combined Image Sample",
+					.bindingNumber = 0,
+					.descriptorCount = 1,
+					.descriptorType = DescriptorType::STORAGE_IMAGE,
+					.shaderStages = ShaderStage::SHADER_STAGE_COMPUTE,
+					.imageDescriptorData
+					{
+						{ m_InputTex.gfxApiResourceHandle, ImageLayout::GENERAL }
+					}
+				});
+
+			parallelReductionConfig.descriptorSet.desc.layout.bindings.push_back(
+				{
+					.debugName = "Descriptor Binding : Output Storage Image",
+					.bindingNumber = 1,
+					.descriptorCount = 1,
+					.descriptorType = DescriptorType::STORAGE_IMAGE,
+					.shaderStages = ShaderStage::SHADER_STAGE_COMPUTE,
+					.imageDescriptorData
+					{
+						{ outputTex.gfxApiResourceHandle, ImageLayout::GENERAL }
+					}
+				});
+			pRenderBackend->createDescriptorSet(parallelReductionConfig.descriptorSet);
+		}
+
+		// Create compute pipeline
+		ComputePipeline& pipeline = parallelReductionConfig.pipeline;
 		pipeline.debugName = "Parallel Reduction";
-		pipeline.desc.CS = m_TechniqueConfigs[(size_t)TechniqueType::PARALLEL_REDUCTION].shader.gfxApiResourceHandle;
-		pipeline.desc.descriptorSetLayouts.push_back(m_CommonComputeShaderDescriptorSet.desc.layout);
+		pipeline.desc.CS = parallelReductionConfig.shader.gfxApiResourceHandle;
+		pipeline.desc.descriptorSetLayouts.push_back(parallelReductionConfig.descriptorSet.desc.layout);
+		pipeline.desc.pushConstantRanges.push_back({0, sizeof(parallelReductionConfig.pc), ShaderStage::SHADER_STAGE_COMPUTE});
 		pRenderBackend->createComputePipeline(pipeline);
 	}
-
 
 }
 
@@ -254,8 +266,9 @@ void PostFXSample::dispatchComputeTechnique(const TechniqueConfig& config)
 
 		CommandBuffer cmdBuffer;
 		pRenderBackend->beginSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
-		pRenderBackend->bindDescriptorSet(cmdBuffer, 0, pipeline, m_CommonComputeShaderDescriptorSet);
+		pRenderBackend->bindDescriptorSet(cmdBuffer, 0, pipeline, config.descriptorSet);
 		pRenderBackend->bindPipeline(cmdBuffer, pipeline);
+		pRenderBackend->pushConstants(cmdBuffer, pipeline, ShaderStage::SHADER_STAGE_COMPUTE, 0, sizeof(config.pc), &config.pc);
 		pRenderBackend->dispatch(cmdBuffer, config.numWorkGroups.x, config.numWorkGroups.y, 1);
 		pRenderBackend->submitSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
 	}

@@ -36,7 +36,13 @@ public:
 	virtual void beginRenderPass(std::span<RenderPassAttachment> attachments) = 0;
 	virtual void beginRenderPassSwapchain() = 0;
 	virtual void endRenderPass() = 0;
+	
+	/* Synchronization */
 	virtual void addImageMemoryBarrier(CommandBuffer& cmdBuffer, Texture& texture, ImageLayout newImageLayout) = 0;
+
+	/* An execution dependency is a pipeline barrier without any memory access dependency flags */
+	virtual void addExecutionDependency(CommandBuffer& cmdBuffer, PipelineStage srcStage, PipelineStage dstStage) = 0;
+
 	virtual void bindPipeline(const CommandBuffer& cmdBuffer, const GraphicsPipeline& graphicsPipeline) = 0;
 	virtual void bindPipeline(const CommandBuffer& cmdBuffer, const ComputePipeline& computePipeline) = 0;
 	virtual bool recompileShader(Shader& shader) = 0;
@@ -48,6 +54,7 @@ public:
 	virtual void bindVertexBuffer(const CommandBuffer& cmdBuffer, const Buffer& vertexBuffer) = 0;
 	virtual void bindIndexBuffer(const CommandBuffer& cmdBuffer, const Buffer& indexBuffer) = 0;
 	virtual void bindDescriptorSet(const CommandBuffer& cmdBuffer, uint32_t setIndex, const GraphicsPipeline& graphicsPipeline, const DescriptorSet& descriptorSet) = 0;
+	virtual void bindDescriptorSet(const CommandBuffer& cmdBuffer, uint32_t setIndex, const ComputePipeline& graphicsPipeline, const DescriptorSet& descriptorSet) = 0;
 
 	/* Return the API specific object handles corresponding to the generic object */
 	virtual void const * getApiTextureHandle(const Texture& texture) = 0;
@@ -67,6 +74,7 @@ public:
 	/* Modifies the rasterizer state */
 	virtual void setPolygonMode(PolygonMode polygonMode) = 0;
 	virtual void pushConstants(const CommandBuffer& cmdBuffer, const GraphicsPipeline& pipeline, ShaderStage shaderStage, uint32_t offsetPushConstantRange, uint32_t sizePushConstantRange, void* pushConstantDataPtr) = 0;
+	virtual void pushConstants(const CommandBuffer& cmdBuffer, const ComputePipeline& pipeline, ShaderStage shaderStages, uint32_t offsetPushConstantRange, uint32_t sizePushConstantRange, void const * pushConstantDataPtr) = 0;
 
 	/* Creates a swapchain
 	 *
@@ -82,9 +90,10 @@ public:
 	* param[in, out] texture		 The texture description and API object wrapper
 	* param[in]		 initialData	 The texture's initial data
 	* param[in]		 initialDataSize The initial data size in bytes
+	* param[in]		 generateMipMaps Whether or not to compute the mip level count and generate the mipmaps 
 	*
 	*/
-	virtual void createTexture(Texture& texture, void* initialData, size_t initialDataSize) = 0;
+	virtual void createTexture(Texture& texture, void* initialData, size_t initialDataSize, bool generateMipMaps) = 0;
 
 	/* Creates an API buffer stored inside the provided Buffer object wrapper
 	*
@@ -143,7 +152,7 @@ public:
 	 */
 	virtual void createDescriptorSet(DescriptorSet& descriptorSet) = 0;
 	virtual void createDescriptorSetLayout(DescriptorSetLayout& layout) = 0;
-
+	virtual void updateDescriptorSet(DescriptorSet& descriptorSet, std::span<DescriptorBinding> descriptorBindings) = 0;
 
 	virtual void beginSingleUseCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily) = 0;
 	virtual void submitSingleUseCommandBuffer(CommandBuffer cmdBuffer, QueueFamily queueFamily) = 0;

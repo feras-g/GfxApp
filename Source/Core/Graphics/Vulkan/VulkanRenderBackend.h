@@ -16,22 +16,27 @@ public:
     virtual void beginRenderPassSwapchain() final override;
     virtual void endRenderPass() final override;
     virtual void addImageMemoryBarrier(CommandBuffer& cmdBuffer, Texture& texture, ImageLayout newImageLayout);
+
+    virtual void addExecutionDependency(CommandBuffer& cmdBuffer, PipelineStage srcStage, PipelineStage dstStage) final override;
     virtual void waitIdleGPU() final override;
     virtual void bindPipeline(const CommandBuffer& cmdBuffer, const GraphicsPipeline& graphicsPipeline) final override;
     virtual void bindPipeline(const CommandBuffer& cmdBuffer, const ComputePipeline& computePipeline) final override;
     virtual bool recompileShader(Shader& shader) final override;
     virtual void bindVertexBuffer(const CommandBuffer& cmdBuffer, const Buffer& vertexBuffer);
     virtual void bindIndexBuffer(const CommandBuffer& cmdBuffer, const Buffer& indexBuffer);
-    virtual void bindDescriptorSet(const CommandBuffer& cmdBuffer, uint32_t setIndex, const GraphicsPipeline& graphicsPipeline, const DescriptorSet& descriptorSet);
+    virtual void bindDescriptorSet(const CommandBuffer& cmdBuffer, uint32_t setIndex, const GraphicsPipeline& graphicsPipeline, const DescriptorSet& descriptorSet) final override;
+    virtual void bindDescriptorSet(const CommandBuffer& cmdBuffer, uint32_t setIndex, const ComputePipeline& graphicsPipeline, const DescriptorSet& descriptorSet) final override;
 
     virtual void copyBuffer(const Buffer& src, const Buffer& dst, uint32_t srcOffset, uint32_t dstOffset, uint32_t copySize)  final override;
     virtual bool createSwapchain(Swapchain& desc, WindowHandle window) final override;
-    virtual void createTexture(Texture& texture, void* initialData, size_t initialDataSize) final override;
+    virtual void createTexture(Texture& texture, void* initialData, size_t initialDataSize, bool generateMipMaps) final override;
     virtual void createBuffer(Buffer& buffer, const void* initialData, size_t initialDataSize) final override;
     virtual bool createShader(Shader& shader) final override;
     virtual void createGraphicsPipeline(GraphicsPipeline& graphicsPipeline, const RenderPassDesc& renderPass) final override;
     virtual void createComputePipeline(ComputePipeline& computePipeline) final override;
     virtual void createDescriptorSet(DescriptorSet& descriptorSet) final override;
+    virtual void updateDescriptorSet(DescriptorSet& descriptorSet, std::span<DescriptorBinding> descriptorBindings) final override;
+
     virtual void createDescriptorSetLayout(DescriptorSetLayout& layout) final override;
 
     virtual void createSampler(Sampler& sampler) final override;
@@ -49,6 +54,7 @@ public:
     virtual void setScissors(uint32_t scissorCount, const Rect scissorDescs[MAX_SCISSORS]) final override;
     virtual void setPolygonMode(PolygonMode polygonMode) final override;
     virtual void pushConstants(const CommandBuffer& cmdBuffer, const GraphicsPipeline& pipeline, ShaderStage shaderStage, uint32_t offsetPushConstantRange, uint32_t sizePushConstantRange, void* pushConstantDataPtr) final override;
+    virtual void pushConstants(const CommandBuffer& cmdBuffer, const ComputePipeline& pipeline, ShaderStage shaderStages, uint32_t offsetPushConstantRange, uint32_t sizePushConstantRange, void const * pushConstantDataPtr) final override;
 
     /* Instant submit commands */
     void beginSingleUseCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily) final override;
@@ -81,7 +87,7 @@ protected:
     void createVulkanDescriptorSets(VkDescriptorPool descriptorPool, std::span<VkDescriptorSetLayout> inDescriptorLayouts, std::span<VkDescriptorSet> outDescriptorSets);
     ResourceHandle createVulkanDescriptorSet(DescriptorSetDesc& desc);
     ResourceHandle createVulkanDescriptorPool(const DescriptorPoolDesc& desc);
-
+    virtual void updateVulkanDescriptorSet(VulkanDescriptorSet& vulkanDescriptorSet, std::span<DescriptorBinding> descriptorBindings);
     
     static inline bool createVulkanContext();
     static inline VulkanContext m_VulkanContext;
@@ -913,6 +919,31 @@ static constexpr VkMemoryPropertyFlags ConvertMemoryPropertyFlags(MemoryType mem
     }
 
     return memoryPropertyFlags;
+}
+
+static constexpr VkPipelineStageFlags ConvertPipelineStage(PipelineStage pipelineStage)
+{
+    VkPipelineStageFlags pipelineStageFlags = 0;
+
+    if (!!(uint16_t(PipelineStage::TOP_OF_PIPE) & uint16_t(pipelineStage)))                     { pipelineStageFlags |= VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT; }
+    if (!!(uint16_t(PipelineStage::DRAW_INDIRECT) & uint16_t(pipelineStage)))                   { pipelineStageFlags |= VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT; }
+    if (!!(uint16_t(PipelineStage::VERTEX_INPUT) & uint16_t(pipelineStage)))                    { pipelineStageFlags |= VK_PIPELINE_STAGE_VERTEX_INPUT_BIT; }
+    if (!!(uint16_t(PipelineStage::VERTEX_SHADER) & uint16_t(pipelineStage)))                   { pipelineStageFlags |= VK_PIPELINE_STAGE_VERTEX_SHADER_BIT; }
+    if (!!(uint16_t(PipelineStage::TESSELLATION_CONTROL_SHADER) & uint16_t(pipelineStage)))     { pipelineStageFlags |= VK_PIPELINE_STAGE_TESSELLATION_CONTROL_SHADER_BIT; }
+    if (!!(uint16_t(PipelineStage::TESSELLATION_EVALUATION_SHADER) & uint16_t(pipelineStage)))  { pipelineStageFlags |= VK_PIPELINE_STAGE_TESSELLATION_EVALUATION_SHADER_BIT; }
+    if (!!(uint16_t(PipelineStage::GEOMETRY_SHADER) & uint16_t(pipelineStage)))                 { pipelineStageFlags |= VK_PIPELINE_STAGE_GEOMETRY_SHADER_BIT; }
+    if (!!(uint16_t(PipelineStage::FRAGMENT_SHADER) & uint16_t(pipelineStage)))                 { pipelineStageFlags |= VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT; }
+    if (!!(uint16_t(PipelineStage::EARLY_FRAGMENT_TESTS) & uint16_t(pipelineStage)))            { pipelineStageFlags |= VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT; }
+    if (!!(uint16_t(PipelineStage::LATE_FRAGMENT_TESTS) & uint16_t(pipelineStage)))             { pipelineStageFlags |= VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT; }
+    if (!!(uint16_t(PipelineStage::COLOR_ATTACHMENT_OUTPUT) & uint16_t(pipelineStage)))         { pipelineStageFlags |= VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT; }
+    if (!!(uint16_t(PipelineStage::COMPUTE_SHADER) & uint16_t(pipelineStage)))                  { pipelineStageFlags |= VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT; }
+    if (!!(uint16_t(PipelineStage::TRANSFER) & uint16_t(pipelineStage)))                        { pipelineStageFlags |= VK_PIPELINE_STAGE_TRANSFER_BIT; }
+    if (!!(uint16_t(PipelineStage::BOTTOM_OF_PIPE) & uint16_t(pipelineStage)))                  { pipelineStageFlags |= VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT; }
+    if (!!(uint16_t(PipelineStage::HOST) & uint16_t(pipelineStage)))                            { pipelineStageFlags |= VK_PIPELINE_STAGE_HOST_BIT; }
+    if (!!(uint16_t(PipelineStage::ALL_GRAPHICS) & uint16_t(pipelineStage)))                    { pipelineStageFlags |= VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT; }
+    if (!!(uint16_t(PipelineStage::ALL_COMMANDS) & uint16_t(pipelineStage)))                    { pipelineStageFlags |= VK_PIPELINE_STAGE_ALL_COMMANDS_BIT; }
+
+    return pipelineStageFlags;
 }
 
 #endif // ENGINE_PLATFORM_VULKAN

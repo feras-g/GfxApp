@@ -82,7 +82,7 @@ void ForwardRenderer::createAttachments(RenderBackend& renderBackend)
 		.imageType = ImageType::TEXTURE_2D,
 		.imageUsage = ImageUsage::USAGE_DEPTH_STENCIL_ATTACHMENT
 	};
-	renderBackend.createTexture(m_OffscreenDepthBuffer, nullptr, 0);
+	renderBackend.createTexture(m_OffscreenDepthBuffer, nullptr, 0, false);
 
 	/* Color attachment */
 	m_OffscreenColorBuffer.desc =
@@ -95,7 +95,7 @@ void ForwardRenderer::createAttachments(RenderBackend& renderBackend)
 		.imageType = ImageType::TEXTURE_2D,
 		.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_COLOR_ATTACHMENT | ImageUsage::USAGE_SAMPLED)
 	};
-	renderBackend.createTexture(m_OffscreenColorBuffer, nullptr, 0);
+	renderBackend.createTexture(m_OffscreenColorBuffer, nullptr, 0, false);
 	m_Attachments[m_ColorAttachmentIndex] = RenderPassColorAttachment();
 	m_Attachments[m_ColorAttachmentIndex].texture = m_OffscreenColorBuffer;
 
@@ -134,9 +134,8 @@ void ForwardRenderer::createGraphicsPipeline(RenderBackend& renderBackend, const
 	m_GraphicsPipeline.desc.vertexInputState.vertexAttributes = std::span(Vertex_PosNormalTexCoord::attributes);
 	m_GraphicsPipeline.desc.VS = m_VertexShader.gfxApiResourceHandle;
 	m_GraphicsPipeline.desc.FS = m_FragmentShader.gfxApiResourceHandle;
-	m_GraphicsPipeline.desc.descriptorSetLayouts = descriptorSetLayouts;
-	m_GraphicsPipeline.desc.pushConstantRanges = pushConstantRanges;
-
+	m_GraphicsPipeline.desc.descriptorSetLayouts.assign(descriptorSetLayouts.begin(), descriptorSetLayouts.end());
+	m_GraphicsPipeline.desc.pushConstantRanges.assign(pushConstantRanges.begin(), pushConstantRanges.end());
 	renderBackend.createGraphicsPipeline(m_GraphicsPipeline, m_RenderPassDesc);
 
 	m_bGraphicsPipelineCreated = true;

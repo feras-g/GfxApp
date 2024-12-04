@@ -86,9 +86,7 @@ struct TextureDesc
 	Format   format = Format::NONE;
 	ImageLayout imageLayout = ImageLayout::UNDEFINED;
 	ImageAspect imageAspect = ImageAspect::ASPECT_NONE;
-
 	ImageType imageType = ImageType::TEXTURE_2D;
-
 	ImageUsage imageUsage = USAGE_NONE;
 };
 
@@ -244,6 +242,7 @@ struct ImageDescriptorData
 {
 	ResourceHandle imageHandle;
 	ImageLayout imageLayout = ImageLayout::UNDEFINED;
+	int mipLevel = -1; /* If mipLevel is -1, the image descriptor uses the image view to the whole image, otherwise, it uses the image view corresponding to the mip level */
 };
 
 struct BufferDescriptorData
@@ -331,8 +330,8 @@ struct GraphicsPipelineDesc
 	DepthStencilStateDesc depthStencilState;
 	ColorBlendStateDesc colorBlendState;
 
-	std::span<DescriptorSetLayout> descriptorSetLayouts;
-	std::span<PushConstantRange> pushConstantRanges;
+	std::vector<DescriptorSetLayout> descriptorSetLayouts;
+	std::vector<PushConstantRange> pushConstantRanges;
 };
 
 struct GraphicsPipeline : GraphicsApiResource
@@ -344,6 +343,7 @@ struct ComputePipelineDesc
 {
 	ResourceHandle CS;
 	std::vector<DescriptorSetLayout> descriptorSetLayouts;
+	std::vector<PushConstantRange> pushConstantRanges;
 };
 
 struct ComputePipeline : GraphicsApiResource

@@ -93,13 +93,11 @@ void Camera::rotate(glm::vec2 mouseClickPos)
 	{
 		m_isFirstMiddleMouseClick = false;
 		m_LastMiddleMouseClickPos = mouseClickPos;
-		LOG_INFO("First click pos {} {}", m_LastMiddleMouseClickPos.x, m_LastMiddleMouseClickPos.y);
 	}
 
 	glm::vec2 mouseDelta = mouseClickPos - m_LastMiddleMouseClickPos;
 	m_LastMiddleMouseClickPos = mouseClickPos;
 	controller.rotate(glm::radians(mouseDelta.x), glm::radians(mouseDelta.y));
-	LOG_INFO("Curr mouse pos {} {}", m_LastMiddleMouseClickPos.x, m_LastMiddleMouseClickPos.y);
 }
 
 void Camera::pan(glm::vec2 middleMouseClickPos)

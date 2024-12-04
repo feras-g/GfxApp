@@ -68,12 +68,12 @@ void FullscreenPass::createAttachments(RenderBackend& renderBackend)
 		.width = m_OffscreenBufferWidth,
 		.height = m_OffscreenBufferHeight,
 		.format = m_ColorFormat,
-		.imageLayout = ImageLayout::COLOR_ATTACHMENT,
+		.imageLayout = ImageLayout::UNDEFINED,
 		.imageAspect = ImageAspect::ASPECT_COLOR,
 		.imageType = ImageType::TEXTURE_2D,
 		.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_COLOR_ATTACHMENT | ImageUsage::USAGE_SAMPLED)
 	};
-	renderBackend.createTexture(m_OffscreenColorBuffer, nullptr, 0);
+	renderBackend.createTexture(m_OffscreenColorBuffer, nullptr, 0, false);
 	m_Attachments[m_ColorAttachmentIndex] = RenderPassColorAttachment();
 	m_Attachments[m_ColorAttachmentIndex].texture = m_OffscreenColorBuffer;
 
@@ -103,7 +103,7 @@ void FullscreenPass::createGraphicsPipeline(RenderBackend& renderBackend, const 
 	m_GraphicsPipeline.desc.vertexInputState.vertexAttributes = {};
 	m_GraphicsPipeline.desc.VS = m_VertexShader.gfxApiResourceHandle;
 	m_GraphicsPipeline.desc.FS = m_FragmentShader.gfxApiResourceHandle;
-	m_GraphicsPipeline.desc.descriptorSetLayouts = descriptorSetLayouts;
+	m_GraphicsPipeline.desc.descriptorSetLayouts.assign(descriptorSetLayouts.begin(), descriptorSetLayouts.end());
 	renderBackend.createGraphicsPipeline(m_GraphicsPipeline, m_RenderPassDesc);
 
 	m_bGraphicsPipelineCreated = true;

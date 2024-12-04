@@ -39,7 +39,7 @@ public:
 	static int listBox(const char* name, const char* items[], size_t itemCount);
 	
 	/* Displays an image */
-	static void image(const Texture& texture, const char* name);
+	static void image(const Texture& texture, const char* name, int mipLevel = -1);
 
 	/* Returns true if button was clicked */
 	static bool button(const char* name);
@@ -52,7 +52,7 @@ public:
 
 	static bool inputDragVec3(const char* label, float xyz[3], float increment = 1.0f);
 	static bool inputDragFloat(const char* label, float& x, float increment = 1.0f);
-
+	static bool inputDragInt(const char* label, int& x, int increment = 1);
 	static bool inputVec4(const char* label, float xyzw[4]);
 	static bool inputDragVec4(const char* label, float& x, float& y, float& z, float& w, float increment = 1.0f);
 
@@ -71,6 +71,8 @@ public:
 	static void separatorText(const char* text);
 
 	static void printColumMajorMat4x4(float mat[16], const char* titleCol1 = "Column 1", const char* titleCol2 = "Column 2", const char* titleCol3 = "Column 3", const char* titleCol4 = "Column 4");
+
+	static void sameLine();
 
 protected:
 	// Associates a Texture object with an ImTextureID

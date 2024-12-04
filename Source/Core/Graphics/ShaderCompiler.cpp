@@ -110,7 +110,7 @@ ComPtr<IDxcBlob> ShaderCompiler::compileHLSL(std::string filename, std::span<LPC
 		LOG_ERROR("Shader compilation failed for {}: \n{}", filename, dxcErrors->GetStringPointer());
 		dxcErrors->Release();
 		result->Release();
-		ENGINE_ASSERT(false);
+		return nullptr;
 	}
 
 

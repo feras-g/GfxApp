@@ -7,6 +7,7 @@ void Image::loadFromFile(std::string filename)
 {
     unsigned char* imdata = stbi_load(filename.c_str(), &imageInfo.width, &imageInfo.height, nullptr, 4);
 
+    assert(imdata);
     /* Force using RGBA */
     imageInfo.channels = 4;
 

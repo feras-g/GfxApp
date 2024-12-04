@@ -106,7 +106,7 @@ void DebugLineRenderer::createGraphicsPipeline(RenderBackend& renderBackend, con
 {
     m_GraphicsPipeline.desc.VS = m_VertexShader.gfxApiResourceHandle;
     m_GraphicsPipeline.desc.FS = m_FragmentShader.gfxApiResourceHandle;
-    m_GraphicsPipeline.desc.descriptorSetLayouts = descriptorSetLayouts;
+    m_GraphicsPipeline.desc.descriptorSetLayouts.assign(descriptorSetLayouts.begin(), descriptorSetLayouts.end());
     m_GraphicsPipeline.desc.primitiveTopology = PrimitiveTopology::LINE_LIST;
     m_GraphicsPipeline.desc.vertexInputState.vertexBindings = Vertex_PosOnly::bindings;
     m_GraphicsPipeline.desc.vertexInputState.vertexAttributes = Vertex_PosOnly::attributes;

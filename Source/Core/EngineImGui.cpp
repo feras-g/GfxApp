@@ -132,17 +132,24 @@ int EngineImGui::listBox(const char* name, const char* items[], size_t itemCount
     return currentSelectedItem;
 }
 
-void EngineImGui::image(const Texture& texture, const char* name)
+void EngineImGui::image(const Texture& texture, const char* name, int mipLevel)
 {
     if (not m_Textures.contains(texture.gfxApiResourceHandle))
     {
 #ifdef ENGINE_PLATFORM_VULKAN
         const VulkanTexture* pVulkanTexture = static_cast<VulkanTexture const *>(m_pGraphicsBackend->getApiTextureHandle(texture));
         const VulkanRenderBackend* vkBackend = static_cast<VulkanRenderBackend*>(m_pGraphicsBackend);
-        m_Textures.insert({ texture.gfxApiResourceHandle, ImGui_ImplVulkan_AddTexture(vkBackend->tempSampler, pVulkanTexture->imageView, pVulkanTexture->imageLayout) });
+        if (mipLevel > -1)
+        {
+            m_Textures.insert({ texture.gfxApiResourceHandle, ImGui_ImplVulkan_AddTexture(vkBackend->tempSampler, pVulkanTexture->mipLevelImageView[mipLevel], pVulkanTexture->imageLayout)});
+        }
+        else
+        {
+            m_Textures.insert({ texture.gfxApiResourceHandle, ImGui_ImplVulkan_AddTexture(vkBackend->tempSampler, pVulkanTexture->imageView, pVulkanTexture->imageLayout) });
+        }
 #endif
     }
-    ImGui::Image(m_Textures[texture.gfxApiResourceHandle], ImVec2{ std::max((float)texture.desc.width, ImGui::GetWindowSize().x), std::max((float)texture.desc.height, ImGui::GetWindowSize().y)});
+    ImGui::Image(m_Textures[texture.gfxApiResourceHandle], ImVec2{ (float)texture.desc.width, (float)texture.desc.height });
     ImGui::SameLine();
 }
 
@@ -195,6 +202,11 @@ bool EngineImGui::inputDragVec3(const char* label, float xyz[3], float increment
 bool EngineImGui::inputDragFloat(const char* label, float& x, float increment)
 {
     return ImGui::DragFloat(label, &x, increment);
+}
+
+bool EngineImGui::inputDragInt(const char* label, int& x, int increment)
+{
+    return ImGui::DragInt(label, &x, increment);
 }
 
 bool EngineImGui::inputDragMat4x4(const char* label, float mat4x4[16], float increment)
@@ -303,4 +315,9 @@ void EngineImGui::endTabItem()
 void EngineImGui::endTabBar()
 {
     ImGui::EndTabBar();
+}
+
+void EngineImGui::sameLine()
+{
+    ImGui::SameLine();
 }

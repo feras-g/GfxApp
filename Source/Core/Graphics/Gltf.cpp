@@ -350,7 +350,7 @@ void GLTFScene::createTextures(RenderBackend& renderBackend, cgltf_texture* gltf
 			.imageUsage = ImageUsage::USAGE_SAMPLED
 		};
 
-		renderBackend.createTexture(textures[i], images[i].getDataPtr(), images[i].getSizeBytes());
+		renderBackend.createTexture(textures[i], images[i].getDataPtr(), images[i].getSizeBytes(), true);
 	}
 }
 
