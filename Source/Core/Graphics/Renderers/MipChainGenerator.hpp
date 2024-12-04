@@ -1,6 +1,6 @@
 #pragma once
 
-/* Generate a mipchain for a given texture */
+/* Generates a mipchain for a given texture */
 
 #include <Core/Graphics/GraphicsResources.hpp>
 
@@ -13,9 +13,6 @@ public:
 protected:
 
 
-	static inline bool m_bIsShaderCreated = false;
-	static inline bool m_bIsPipelineCreated = false;
-	static inline bool m_bIsDescriptorSetCreated = false;
 	static inline Shader m_ComputeShader;
 	static inline ComputePipeline m_ComputePipeline;
 	static inline DescriptorSet m_DescriptorSet;

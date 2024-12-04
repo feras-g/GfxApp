@@ -4,6 +4,10 @@
 
 void MipChainGenerator::generate(RenderBackend& renderBackend, Texture& texture)
 {
+	static bool m_bIsShaderCreated = false;
+	static bool m_bIsPipelineCreated = false;
+	static bool m_bIsDescriptorSetCreated = false;
+
 	if (not m_bIsShaderCreated)
 	{
 		m_ComputeShader.desc.stage = ShaderStage::SHADER_STAGE_COMPUTE;
