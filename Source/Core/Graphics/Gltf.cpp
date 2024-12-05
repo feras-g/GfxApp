@@ -100,8 +100,6 @@ static void processMeshNode(GLTFScene& gltfScene, GLTFNode& node, glm::mat4& mod
 			primitive.firstIndex = node.mesh.meshData.indices.size();
 			primitive.indexCount = cgltfPrimitive.indices->count;
 
-			LOG_INFO("Primitive {} : firstIndex {} ; indexCount {}", primitiveIdx, primitive.firstIndex, primitive.indexCount);
-
 			node.mesh.meshData.indices.resize(node.mesh.meshData.indices.size() + primitive.indexCount);
 			node.mesh.meshData.triangles.resize(triangleOffset + primitive.indexCount / 3);
 

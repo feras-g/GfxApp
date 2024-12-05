@@ -36,7 +36,7 @@ protected:
 	bool m_ProjectionNeedsUpdate = true;
 	float m_AspectRatio = 1.0f;
 	float m_fovDegrees = 60.0f;
-	float m_zNear = 0.01f;
+	float m_zNear = 0.1f;
 	float m_zFar = 100.0f;
 
 	glm::vec3 m_Pos{ 0.0f, 0.0f, 0.0f };

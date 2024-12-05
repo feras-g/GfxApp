@@ -12,7 +12,6 @@
 	TODO: https://nyorain.github.io/mipmap-compute-shader.html
 */
 
-// Size of a workgroup in each dimension X, Y
 constexpr uint32_t WorkGroupCountX = 16;
 constexpr uint32_t WorkGroupCountY = 16;
 
@@ -169,14 +168,14 @@ void PostFXSample::initComputeTechniques()
 {
 	/* Initialize each compute shader technique (shaders, pipelines) */
 	{
-		constexpr int downscaleFactor = 2;
+		constexpr int downscaleFactor = 16;
 		TechniqueConfig& parallelReductionConfig = m_TechniqueConfigs[(size_t)TechniqueType::PARALLEL_REDUCTION];
 
 		parallelReductionConfig.numWorkGroups = { m_InputImage.imageInfo.width / WorkGroupCountX, m_InputImage.imageInfo.height / WorkGroupCountY,1 };
 
 		// Create shader
 		parallelReductionConfig.shader.desc.stage = ShaderStage::SHADER_STAGE_COMPUTE;
-		parallelReductionConfig.shader.desc.shaderFilename = "ParallelReduction.comp.hlsl";
+		parallelReductionConfig.shader.desc.shaderFilename = "Downscaling_ParallelReduction.comp.hlsl";
 		pRenderBackend->createShader(parallelReductionConfig.shader);
 
 		// Create output texture
@@ -224,7 +223,6 @@ void PostFXSample::initComputeTechniques()
 		pipeline.debugName = "Parallel Reduction";
 		pipeline.desc.CS = parallelReductionConfig.shader.gfxApiResourceHandle;
 		pipeline.desc.descriptorSetLayouts.push_back(parallelReductionConfig.descriptorSet.desc.layout);
-		pipeline.desc.pushConstantRanges.push_back({0, sizeof(parallelReductionConfig.pc), ShaderStage::SHADER_STAGE_COMPUTE});
 		pRenderBackend->createComputePipeline(pipeline);
 	}
 
@@ -268,7 +266,6 @@ void PostFXSample::dispatchComputeTechnique(const TechniqueConfig& config)
 		pRenderBackend->beginSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
 		pRenderBackend->bindDescriptorSet(cmdBuffer, 0, pipeline, config.descriptorSet);
 		pRenderBackend->bindPipeline(cmdBuffer, pipeline);
-		pRenderBackend->pushConstants(cmdBuffer, pipeline, ShaderStage::SHADER_STAGE_COMPUTE, 0, sizeof(config.pc), &config.pc);
 		pRenderBackend->dispatch(cmdBuffer, config.numWorkGroups.x, config.numWorkGroups.y, 1);
 		pRenderBackend->submitSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
 	}

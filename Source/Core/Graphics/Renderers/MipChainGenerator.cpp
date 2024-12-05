@@ -2,6 +2,9 @@
 
 #include <Core/Graphics/Components/RenderBackend.h>
 
+const unsigned int WorkGroupSizeX = 16;
+const unsigned int WorkGroupSizeY = 16;
+
 void MipChainGenerator::generate(RenderBackend& renderBackend, Texture& texture)
 {
 	static bool m_bIsShaderCreated = false;
@@ -51,9 +54,6 @@ void MipChainGenerator::generate(RenderBackend& renderBackend, Texture& texture)
 	m_ComputePipeline.desc.descriptorSetLayouts = { m_DescriptorSet.desc.layout };
 	renderBackend.createComputePipeline(m_ComputePipeline);
 
-	const unsigned int m_WorkGroupSizeX = 16;
-	const unsigned int m_WorkGroupSizeY = 16;
-
 	unsigned int dstTexWidth = texture.desc.width / 2;
 	unsigned int dstTexHeight = texture.desc.height / 2;
 
@@ -64,8 +64,8 @@ void MipChainGenerator::generate(RenderBackend& renderBackend, Texture& texture)
 		m_PushConstants.srcMipIndex = i - 1;
 		m_PushConstants.dstMipIndex = i;
 
-		const unsigned int WorkGroupCountX = std::max(1u, dstTexWidth / m_WorkGroupSizeX);
-		const unsigned int WorkGroupCountY = std::max(1u, dstTexHeight / m_WorkGroupSizeY);
+		const unsigned int WorkGroupCountX = std::max(1u, dstTexWidth / WorkGroupSizeX);
+		const unsigned int WorkGroupCountY = std::max(1u, dstTexHeight / WorkGroupSizeY);
 
 		LOG_INFO("WorkGroupCountX : {} | WorkGroupCountY : {}", WorkGroupCountX, WorkGroupCountY);
 

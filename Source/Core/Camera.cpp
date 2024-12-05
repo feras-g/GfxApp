@@ -20,7 +20,7 @@ void Camera::init(float fovDegrees, float aspectRatio, float zNear, float zFar)
 	m_CameraCPUData.projection = glm::perspective(glm::radians(fovDegrees), m_AspectRatio, zNear, zFar);
 	m_fovDegrees = fovDegrees;
 	m_AspectRatio = aspectRatio;
-	m_zNear = glm::min(0.01f, zNear); 
+	m_zNear = zNear;
 	m_zFar = zFar; 
 	m_ProjectionNeedsUpdate = true;
 }
