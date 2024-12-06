@@ -13,3 +13,6 @@
 [submodule "Source/ThirdParty/cgltf"]
 	path = Source/ThirdParty/cgltf
 	url = https://github.com/jkuhlmann/cgltf
+[submodule "Source/ThirdParty/ImGuiColorTextEdit"]
+	path = Source/ThirdParty/ImGuiColorTextEdit
+	url = git@github.com:BalazsJako/ImGuiColorTextEdit.git
