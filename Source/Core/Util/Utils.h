@@ -6,7 +6,7 @@
 
 namespace GenericUtils
 {
-	/* Returns the absolute path of the working directory */
+	/* Returns the absolute path of the solution working directory */
 	std::string getWorkingDirectoryPath();
 
 	/* Convert a single element to a span */

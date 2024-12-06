@@ -31,7 +31,10 @@ public:
 
 	void draw(RenderBackend& renderBackend, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer);
 	bool loadFlipY() { return m_FlipY; };
-	AxisAlignedBoundingBox aabb;
+	
+	int sceneGlobalAabbIndex = -1;
+
+	std::vector<AxisAlignedBoundingBox> aabbs;
 
 	DescriptorSetLayout& getDescriptorSetLayout() { return m_SceneDescriptorSetLayout; }
 	DescriptorSet& getDescriptorSet() { return m_SceneDescriptorSet; }
@@ -61,6 +64,7 @@ protected:
 	std::vector<Material> materials;
 
 	BVH m_SceneBVH;
+
 };
 
 class NodeType
@@ -115,8 +119,7 @@ struct GLTFPrimitive
 		0, sizeof(PushConstant), ShaderStage::SHADER_STAGE_FRAGMENT
 	};
 
-	/* World space coordinates of the primitive's bounding box */
-	AxisAlignedBoundingBox aabb;
+	int aabbIndex = -1;
 };
 
 
@@ -131,7 +134,7 @@ struct GLTFMesh
 {
 	Mesh meshObject;
 	MeshData meshData;
-	AxisAlignedBoundingBox aabb;
+	int aabbIndex = -1;
 	std::vector<GLTFPrimitive> primitives;
 };
 
@@ -142,9 +145,8 @@ public:
 	const NodeType& type() const { return m_Type; }
 	const char* name() const { return m_Name; }
 	void setName(const char* name) { m_Name = name; }
-
+	int aabbIndex = -1;
 	GLTFMesh mesh;
-
 protected:
 	NodeType m_Type;
 	const char* m_Name;

@@ -21,8 +21,12 @@ public:
 	void onWindowSizeChanged(uint32_t width, uint32_t height) override;
 	void onMouseMove(uint32_t x, uint32_t y) override;
 	void onLeftMouseButtonDown(uint32_t x, uint32_t y) override;
-	void displayUI();
 	void cleanup() override;
+
+	void UI_SceneViewport();
+	void UI_ShaderEditor();
+	void displayUI();
+
 protected:
 	GLTFScene m_GltfModel;
 	
@@ -42,6 +46,9 @@ protected:
 
 	void createFrameData();
 	void updateFrameData();
+
+	glm::vec2 m_sceneViewportMousePos;
+	glm::vec2 m_sceneViewportWindowSize;
 };
 
 void GltfSample::sampleInit()
@@ -53,6 +60,8 @@ void GltfSample::sampleInit()
 	createFrameData();
 
 	m_GltfModel.createFromFile(*pRenderBackend, "sponza-gltf-pbr/sponza.glb", GLTFLoadOption::LOAD_OPTION_FLIP_Y_COORD);
+	DebugMeshes::getMesh(DebugMeshes::CUBE).updateGPUInstanceBuffer();
+
 	
 	/* Create a descriptor set for data constant in a frame */
 	for (size_t frameIdx = 0; frameIdx < RenderBackend::NUM_FRAMES_IN_FLIGHT; frameIdx++)
@@ -83,15 +92,21 @@ void GltfSample::sampleInit()
 	m_Camera.setAspectRatio(renderAspectRatio);
 }
 
+void GltfSample::displayUI()
+{
+	UI_SceneViewport();
+	UI_ShaderEditor();
+	m_ForwardRenderer.displayUI();
+}
+
 void GltfSample::update(float dt)
 {
+	m_CanMoveCamera = (EngineImGui::wantCaptureMouse() && m_IsViewportHovered);
 	EngineImGui::update(dt);
-	BaseSampleApp::m_CanMoveCamera = (EngineImGui::wantCaptureMouse() && m_IsViewportHovered);
 	BaseSampleApp::update(dt);
 	InputManager& input = InputManager::getInstance();
+	m_Camera.update(m_CanMoveCamera, dt);
 	displayUI();
-	m_ForwardRenderer.displayUI();
-	m_Camera.update(dt);
 }
 
 void GltfSample::render()
@@ -120,9 +135,9 @@ void GltfSample::render()
 			m_DebugMeshRenderer.bindPipeline(renderBackend, cmdBuffer);
 			m_DebugMeshRenderer.beginRenderPass(renderBackend, cmdBuffer);
 			pRenderBackend->bindDescriptorSet(cmdBuffer, 0, m_DebugMeshRenderer.getGraphicsPipeline(), m_FrameDescriptorSet[pRenderBackend->getCurrentFrameIndex()]);
-			pRenderBackend->bindDescriptorSet(cmdBuffer, 1, m_DebugMeshRenderer.getGraphicsPipeline(), DebugMeshes::getMesh(DebugMeshes::CUBE).getDescriptorSet());
+			pRenderBackend->bindDescriptorSet(cmdBuffer, 1, m_DebugMeshRenderer.getGraphicsPipeline(), DebugMeshes::getMesh(DebugMeshes::CUBE).getDescriptorSet());	
 			DebugMeshes::draw(DebugMeshes::CUBE, renderBackend, cmdBuffer);
-			m_DebugMeshRenderer.endRenderPass(renderBackend, cmdBuffer);
+			m_DebugMeshRenderer.endRenderPass(renderBackend, cmdBuffer);	
 		}
 
 	}
@@ -154,13 +169,36 @@ void GltfSample::onMouseMove(uint32_t x, uint32_t y)
 void GltfSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
 {
 	BaseSampleApp::onLeftMouseButtonDown(x, y);
+
+	/* Mouse picking tests */
+	{
+		glm::vec3 ndcMousePos = glm::vec3((m_sceneViewportMousePos / glm::max(glm::vec2(1.0f), m_sceneViewportWindowSize)) * 2.0f - 1.0f, 1.0f);
+		glm::vec4 clipMousePos = glm::vec4(ndcMousePos.x, ndcMousePos.y, 1.0f, 1.0f);
+		glm::vec4 viewMousePos = glm::inverse(m_Camera.getProjection()) * glm::vec4(ndcMousePos, 1.0f);
+		glm::vec4 rayViewSpace = glm::vec4(viewMousePos.x, viewMousePos.y, -1.0f, 0.0f);
+		glm::vec4 rayWorldSpace = glm::inverse(m_Camera.getView()) * rayViewSpace;
+		rayWorldSpace = glm::normalize(rayWorldSpace);
+
+		glm::mat4 m = glm::identity<glm::mat4>();
+		m = glm::translate(m, glm::vec3(m_Camera.controller.getPosition() + 10.0f * glm::vec3(rayWorldSpace)));
+		m = glm::scale(m, glm::vec3(0.5, 0.5, 0.5));
+
+		DebugMeshes::addDebugCube(m);
+
+		DebugMeshes::getMesh(DebugMeshes::CUBE).updateGPUInstanceBuffer();
+	}
+
 }
 
-void GltfSample::displayUI()
+void GltfSample::UI_SceneViewport()
 {
-	EngineImGui::beginWindow("Viewport", UIWindowFlags::WF_NONE);
+	EngineImGui::beginWindow("Scene Viewport", UIWindowFlags::WF_NONE);
 	EngineImGui::image(m_ForwardRenderer.getColorAttachmentTexture(), "Forward Renderer Color Attachment");
 	m_IsViewportHovered = EngineImGui::isItemHovered();
+
+	m_sceneViewportMousePos = EngineImGui::getMousePosInsideWindow();
+	m_sceneViewportWindowSize = EngineImGui::getWindowSize();
+
 	EngineImGui::endWindow();
 
 	EngineImGui::beginWindow("Inspector");
@@ -187,6 +225,12 @@ void GltfSample::displayUI()
 		EngineImGui::endTabBar();
 	}
 	EngineImGui::endWindow();
+}
+
+void GltfSample::UI_ShaderEditor()
+{
+	static std::string path = GenericUtils::getWorkingDirectoryPath() + "/Assets/Shaders/Default.vert.hlsl";
+	TextEditorUI::render(path);
 }
 
 void GltfSample::cleanup()

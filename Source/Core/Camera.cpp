@@ -25,45 +25,50 @@ void Camera::init(float fovDegrees, float aspectRatio, float zNear, float zFar)
 	m_ProjectionNeedsUpdate = true;
 }
 
-void Camera::update(float deltaTime)
+void Camera::update(bool canUpdate, float deltaTime)
 {
 	InputManager& input = InputManager::getInstance();
 
 	const float rotationAmount = 0.1f;
 	const float translationAmount = 0.01f;
 
-	if (input.isKeyDown(EngineKey_UpArrow))
+	if (canUpdate)
 	{
-		controller.rotate(0.0f, glm::radians(-rotationAmount));
+		if (input.isKeyDown(EngineKey_UpArrow))
+		{
+			controller.rotate(0.0f, glm::radians(-rotationAmount));
+		}
+
+		if (input.isKeyDown(EngineKey_DownArrow))
+		{
+			controller.rotate(0.0f, glm::radians(rotationAmount));
+		}
+
+		if (input.isKeyDown(EngineKey_RightArrow))
+		{
+			controller.rotate(glm::radians(-rotationAmount), 0.0f);
+		}
+
+		if (input.isKeyDown(EngineKey_LeftArrow))
+		{
+			controller.rotate(glm::radians(rotationAmount), 0.0f);
+		}
+
+		if (input.isKeyDown(EngineKey_Z))
+		{
+			controller.zoom(translationAmount);
+		}
+
+		if (input.isKeyDown(EngineKey_S))
+		{
+			controller.zoom(-translationAmount);
+		}
+
+		m_CameraCPUData.view = glm::lookAt(controller.getPosition(), controller.getCenter(), { 0.0f, 1.0f, 0.0f });
+		m_CameraCPUData.projection = glm::perspective(glm::radians(m_fovDegrees), m_AspectRatio, m_zNear, m_zFar);
 	}
 
-	if (input.isKeyDown(EngineKey_DownArrow))
-	{
-		controller.rotate(0.0f, glm::radians(rotationAmount));
-	}
 
-	if (input.isKeyDown(EngineKey_RightArrow))
-	{
-		controller.rotate(glm::radians(-rotationAmount), 0.0f);
-	}
-
-	if (input.isKeyDown(EngineKey_LeftArrow))
-	{
-		controller.rotate(glm::radians(rotationAmount), 0.0f);
-	}
-
-	if (input.isKeyDown(EngineKey_Z))
-	{
-		controller.zoom(translationAmount);
-	}
-
-	if (input.isKeyDown(EngineKey_S))
-	{
-		controller.zoom(-translationAmount);
-	}
-
-	m_CameraCPUData.view = glm::lookAt(controller.getPosition(), controller.getCenter(), { 0.0f, 1.0f, 0.0f });
-	m_CameraCPUData.projection = glm::perspective(glm::radians(m_fovDegrees), m_AspectRatio, m_zNear, m_zFar);
 }
 
 void Camera::displayUI()

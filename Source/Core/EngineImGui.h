@@ -4,11 +4,11 @@
 #include <Core/Graphics/Components/ResourceHandle.h>
 #include <unordered_map>
 #include <glm/vec2.hpp>
+#include <ThirdParty/ImGuiColorTextEdit/TextEditor.h>
 
 struct CommandBuffer;
 struct Texture;
 class RenderBackend;
-typedef void* ImTextureID;
 
 /*
 	Base class for projects using an ImGui interface
@@ -74,11 +74,21 @@ public:
 
 	static void sameLine();
 
+	static glm::vec2 getMousePosInsideWindow();
+
+
+
 protected:
 	// Associates a Texture object with an ImTextureID
-	static inline std::unordered_map<ResourceHandle, ImTextureID> m_Textures;
+	static inline std::unordered_map<ResourceHandle, uint64_t> m_Textures;
 	static inline RenderBackend* m_pGraphicsBackend = nullptr;
-	
-	/* Sets global config */
-	static void setIOConfig();
+};
+
+class TextEditorUI
+{
+public:
+	static void render(std::string_view fileToEditPath);
+protected:
+	static inline TextEditor editor;
+	static inline std::string currentEditedFilePath;
 };

@@ -27,22 +27,19 @@ workspace "Engine"
 				location(project_location)
 				includedirs{
 					"Source/",
-					-- GLM
-					thirdparty_source_root .. "glm/",
-					-- spdlog
-					thirdparty_source_root .. "spdlog/include",
-					-- Vulkan
-					os.getenv("VULKAN_SDK") .. "/Include",
-					-- ImGui
-					thirdparty_source_root .. "/imgui/",
-					-- Dxcompiler
-					thirdparty_source_root .. "/dxc_2024_07_31/inc",
-					thirdparty_source_root .. "/stb"
+					thirdparty_source_root .. "glm/", -- GLM
+					thirdparty_source_root .. "spdlog/include", -- spdlog
+					os.getenv("VULKAN_SDK") .. "/Include", -- Vulkan
+					thirdparty_source_root .. "/imgui/", -- ImGui
+					thirdparty_source_root .. "/dxc_2024_07_31/inc", -- Dxcompiler
+					thirdparty_source_root .. "/stb",
+					thirdparty_source_root .. "/ImGuiColorTextEdit"
 				}
 				files { 
 					"%{prj.location}/**.h", "%{prj.location}/**.hpp", 
 					"%{prj.location}/**.cpp",
 					"%{prj.location}/*.ini",
+					thirdparty_source_root .. "/ImGuiColorTextEdit/TextEditor.cpp"
 				}
 
 				links(libraries_to_link)
