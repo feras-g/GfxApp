@@ -16,3 +16,6 @@
 [submodule "Source/ThirdParty/ImGuiColorTextEdit"]
 	path = Source/ThirdParty/ImGuiColorTextEdit
 	url = git@github.com:BalazsJako/ImGuiColorTextEdit.git
+[submodule "Source/ThirdParty/ImGuizmo"]
+	path = Source/ThirdParty/ImGuizmo
+	url = https://github.com/CedricGuillemet/ImGuizmo.git
