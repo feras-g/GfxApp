@@ -21,15 +21,29 @@ void Mesh::addInstance(glm::mat4 modelInstance)
 {
 	if (m_InstanceCount + 1 < m_MaxInstanceCount)
 	{
-		m_InstanceCount += 1;
-		instanceInfo.model[m_InstanceCount - 1] = modelInstance;
+		m_MeshInstanceBufferCPU[m_InstanceCount++].model = modelInstance;
 	}
 }
 
-void Mesh::updateGPUInstanceBuffer()
+void Mesh::updateInstanceDataGPU()
 {
-	memcpy(m_MeshInstanceDataGPUBuffer.mapPtr, instanceInfo.model.data(), instanceInfo.sizeInBytes());
+	memcpy(m_MeshInstanceBufferGPU.mapPtr, m_MeshInstanceBufferCPU.data(), m_MeshInstanceBufferCPU.size() * sizeof(MeshInstanceData));
 }
+
+void Mesh::updateInstanceData(RenderBackend& renderBackend, size_t instanceIndex, MeshInstanceData instanceData)
+{
+	/* Update CPU buffer */
+	m_MeshInstanceBufferCPU[instanceIndex] = instanceData;
+
+	/* Update GPU buffer */
+	memcpy(static_cast<MeshInstanceData*>(m_MeshInstanceBufferGPU.mapPtr) + (instanceIndex * sizeof(MeshInstanceData)), &m_MeshInstanceBufferCPU[instanceIndex], sizeof(MeshInstanceData));
+}
+
+MeshInstanceData& Mesh::getInstanceData(size_t instanceIndex)
+{
+	return m_MeshInstanceBufferCPU[instanceIndex];
+}
+
 
 DescriptorSetLayout& Mesh::getOrCreateDescriptorSetLayout(RenderBackend& renderBackend)
 {
@@ -54,4 +68,3 @@ DescriptorSetLayout& Mesh::getOrCreateDescriptorSetLayout(RenderBackend& renderB
 
 	return s_MeshDescriptorSetLayout;
 }
-

@@ -23,8 +23,12 @@ public:
 		return data.data();
 	}
 	ImageInfo imageInfo;
-	size_t getSizeBytes() const { return imageInfo.width * imageInfo.height * numChannels * sizeof(unsigned char); }
+	size_t getSizeBytes() const 
+	{ 
+		return data.size() * sizeof(unsigned char);
+	}
 	void loadFromFile(std::string filename);
+	void loadFromMemory(unsigned char* buffer, size_t bufferSizeBytes);
 	static void getImageInfo(std::string filename, ImageInfo& imageInfo);
 protected:
 	std::vector<unsigned char> data;

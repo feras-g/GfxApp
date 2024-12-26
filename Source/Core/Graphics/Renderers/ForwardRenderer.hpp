@@ -6,9 +6,11 @@ class ForwardRenderer : public BaseRenderer
 {
 public:
 	ForwardRenderer() = default;
-	void init(RenderBackend& renderBackend, uint32_t renderWidth, uint32_t renderHeight, std::span<DescriptorSetLayout> descriptorSetLayouts, std::span<PushConstantRange> pushConstantRanges);
+
+	void init(RenderBackend& renderBackend, RendererCommon& rendererCommon, std::span<DescriptorSetLayout> descriptorSetLayouts, std::span<PushConstantRange> pushConstantRanges);
 
 	virtual void beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) final override;
+
 	virtual void endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) final override;
 	virtual void displayUI() final override;
 	virtual void destroy() final override;
@@ -22,7 +24,7 @@ protected:
 	/* 
 		Creates the textures and attachments (render targets) for the render passes
 	*/
-	virtual void createAttachments(RenderBackend& renderBackend) final override;
+	virtual void createAttachments(RenderBackend& renderBackend) final override {};
 	virtual void createRenderPass(RenderBackend& renderBackend) final override;
 
 	virtual void createShaders(RenderBackend& renderBackend) final override;
@@ -35,15 +37,9 @@ protected:
 		0 : Color
 		1 : Depth
 	*/
-	std::array<RenderPassAttachment, 2> m_Attachments;
-
-	Texture m_OffscreenColorBuffer;
-	Texture m_OffscreenDepthBuffer;
-
-	uint32_t m_OffscreenBufferWidth;
-	uint32_t m_OffscreenBufferHeight;
-	Format m_ColorFormat = Format::R8G8B8A8_UNORM;
-	Format m_DepthFormat = Format::D16_UNORM;
+	std::array<RenderPassAttachment*, 2> m_Attachments;
+	uint32_t m_RenderWidth;
+	uint32_t m_RenderHeight;
 
 	ViewportDesc m_ViewportDesc;
 	Rect m_ScissorDesc;

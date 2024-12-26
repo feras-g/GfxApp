@@ -29,8 +29,8 @@ void App::onWindowSizeChanged(uint32_t width, uint32_t height)
     const uint32_t clamped_width = std::max(1u, width);
     const uint32_t clamped_height = std::max(1u, height);
 
-    pRenderBackend->prevSwapchain->desc.width  = clamped_width;
-    pRenderBackend->prevSwapchain->desc.height = clamped_height;
+    pRenderBackend->swapchain->desc.width  = clamped_width;
+    pRenderBackend->swapchain->desc.height = clamped_height;
     pWindow->info.width = clamped_width;
     pWindow->info.height = clamped_height;
     pWindow->setAspectRatio((float)clamped_width/height);
@@ -142,13 +142,13 @@ bool App::initWindow()
 
     ENGINE_ASSERT(result);
 
-    pRenderBackend->prevSwapchain = std::make_unique<Swapchain>();
-    pRenderBackend->prevSwapchain->desc.width = windowInfo.width;
-    pRenderBackend->prevSwapchain->desc.height = windowInfo.height;
-    pRenderBackend->prevSwapchain->desc.format = Format::R8G8B8A8_UNORM;
-    pRenderBackend->prevSwapchain->desc.colorSpace = ColorSpace::SRGB_NON_LINEAR;
+    pRenderBackend->swapchain = std::make_unique<Swapchain>();
+    pRenderBackend->swapchain->desc.width = windowInfo.width;
+    pRenderBackend->swapchain->desc.height = windowInfo.height;
+    pRenderBackend->swapchain->desc.format = Format::R8G8B8A8_UNORM;
+    pRenderBackend->swapchain->desc.colorSpace = ColorSpace::SRGB_NON_LINEAR;
 
-    result = pRenderBackend->createSwapchain(*pRenderBackend->prevSwapchain.get(), pWindow->getHandle());
+    result = pRenderBackend->createSwapchain(*pRenderBackend->swapchain.get(), pWindow->getHandle());
     ENGINE_ASSERT(result);
 
     return result;

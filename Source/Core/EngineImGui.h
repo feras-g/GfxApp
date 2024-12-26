@@ -4,7 +4,11 @@
 #include <Core/Graphics/Components/ResourceHandle.h>
 #include <unordered_map>
 #include <glm/vec2.hpp>
+#include <glm/glm.hpp>
 #include <ThirdParty/ImGuiColorTextEdit/TextEditor.h>
+
+#include <ThirdParty/ImGuiColorTextEdit/TextEditor.h>
+#include <Core/Graphics/Mesh.h>
 
 struct CommandBuffer;
 struct Texture;
@@ -67,16 +71,14 @@ public:
 	static bool wantCaptureMouse();
 	static bool isWindowHovered();
 	static bool isItemHovered();
-	static glm::vec2 getWindowSize();
+	static glm::vec2 getItemSize();
 	static void separatorText(const char* text);
 
 	static void printColumMajorMat4x4(float mat[16], const char* titleCol1 = "Column 1", const char* titleCol2 = "Column 2", const char* titleCol3 = "Column 3", const char* titleCol4 = "Column 4");
 
 	static void sameLine();
 
-	static glm::vec2 getMousePosInsideWindow();
-
-
+	static glm::vec2 getMousePosInsideItem();
 
 protected:
 	// Associates a Texture object with an ImTextureID
@@ -91,4 +93,37 @@ public:
 protected:
 	static inline TextEditor editor;
 	static inline std::string currentEditedFilePath;
+};
+
+
+#include <Core/Camera.h>
+#include <glm/gtc/type_ptr.hpp>
+#include <Core/Graphics/Gltf.hpp>
+class UI
+{
+public:
+	/* 
+		Render the viewport window, can modify the camera view parameters if
+		window size has changed
+	*/
+	static void renderSceneViewport(Camera& camera, const Texture& viewportTexture);
+	static void renderEditorControls();
+
+	/* Mouse position inside the viewport window */
+	static inline glm::vec2 mousePos;
+
+	/* Viewport window dimensions, corresponding to the displayed texture dimensions */
+	static inline glm::vec2 viewportSize;
+	static inline float aspectRatio = 1.0f;
+	
+	/* True if mouse is hovering the viewport window */
+	static inline bool isViewportHovered = false;
+	static inline bool canMousePick = false;
+
+	static inline PrimitiveNode* pLastSelectedPrimitive = nullptr;
+	static inline AABB* pLastSelectedPrimitiveAABB = nullptr;
+	static inline bool hasUpdatedMeshTransform = false;
+
+protected:
+	static void renderGizmo(Camera& camera);
 };

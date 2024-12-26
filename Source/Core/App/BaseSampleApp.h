@@ -26,6 +26,8 @@ public:
 	void onMouseWheel(int zDelta) override;
 
 protected:
-	Camera m_Camera;
+	Camera m_UserCamera;
+	Camera m_EditorCamera;
+	Camera* m_pCurrentCamera = nullptr;
 	bool m_CanMoveCamera = false;
 };

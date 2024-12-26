@@ -46,15 +46,28 @@ public:
 	virtual void bindPipeline(const CommandBuffer& cmdBuffer, const GraphicsPipeline& graphicsPipeline) = 0;
 	virtual void bindPipeline(const CommandBuffer& cmdBuffer, const ComputePipeline& computePipeline) = 0;
 	virtual bool recompileShader(Shader& shader) = 0;
-	Format getSwapchainFormat() { if (prevSwapchain) { return prevSwapchain->desc.format; } else { return Format::NONE; } }
-	constexpr uint32_t getSwapchainWidth() { if (prevSwapchain) { return prevSwapchain->desc.width; } return 0; }
-	constexpr uint32_t getSwapchainHeight() { if (prevSwapchain) { return prevSwapchain->desc.height; } return 0; }
+	Format getSwapchainFormat() { if (swapchain) { return swapchain->desc.format; } else { return Format::NONE; } }
+	constexpr uint32_t getSwapchainWidth() { if (swapchain) { return swapchain->desc.width; } return 0; }
+	constexpr uint32_t getSwapchainHeight() { if (swapchain) { return swapchain->desc.height; } return 0; }
+	constexpr float getSwapchainAspectRatio() 
+	{ 
+		if (swapchain) 
+		{ 
+			if (swapchain->desc.height == 0.0f) 
+				return 1.0f; 
+			return (float)swapchain->desc.width / swapchain->desc.height; 
+		} 
+	}
+	constexpr const Swapchain& getSwapchain() { return *swapchain.get(); }
+
 	constexpr uint32_t getCurrentFrameIndex() { return m_CurrentFrameIndex; }
 
 	virtual void bindVertexBuffer(const CommandBuffer& cmdBuffer, const Buffer& vertexBuffer) = 0;
 	virtual void bindIndexBuffer(const CommandBuffer& cmdBuffer, const Buffer& indexBuffer) = 0;
 	virtual void bindDescriptorSet(const CommandBuffer& cmdBuffer, uint32_t setIndex, const GraphicsPipeline& graphicsPipeline, const DescriptorSet& descriptorSet) = 0;
 	virtual void bindDescriptorSet(const CommandBuffer& cmdBuffer, uint32_t setIndex, const ComputePipeline& graphicsPipeline, const DescriptorSet& descriptorSet) = 0;
+	virtual void* mapBuffer(const Buffer& buffer, size_t offsetBytes, size_t sizeBytes) const = 0;
+	virtual void unmapBuffer(const Buffer& buffer) const = 0;
 
 	/* Return the API specific object handles corresponding to the generic object */
 	virtual void const * getApiTextureHandle(const Texture& texture) = 0;
@@ -72,7 +85,7 @@ public:
 	virtual void setViewports(uint32_t viewportCount, const ViewportDesc viewportDescs[MAX_VIEWPORTS]) = 0;
 	virtual void setScissors(uint32_t scissorCount, const Rect scissorDescs[MAX_SCISSORS]) = 0;
 	/* Modifies the rasterizer state */
-	virtual void setPolygonMode(PolygonMode polygonMode) = 0;
+	virtual void setPolygonMode(const CommandBuffer& cmdBuffer, PolygonMode polygonMode) = 0;
 	virtual void pushConstants(const CommandBuffer& cmdBuffer, const GraphicsPipeline& pipeline, ShaderStage shaderStage, uint32_t offsetPushConstantRange, uint32_t sizePushConstantRange, void* pushConstantDataPtr) = 0;
 	virtual void pushConstants(const CommandBuffer& cmdBuffer, const ComputePipeline& pipeline, ShaderStage shaderStages, uint32_t offsetPushConstantRange, uint32_t sizePushConstantRange, void const * pushConstantDataPtr) = 0;
 
@@ -159,7 +172,7 @@ public:
 
 	virtual ~RenderBackend() = default;
 
-	std::unique_ptr<Swapchain> prevSwapchain;
+	std::unique_ptr<Swapchain> swapchain;
 
 	virtual void pushToDeletionQueue(const std::function<void()>& destroyFunctionCall) { m_deletionQueue.push(destroyFunctionCall); };
 

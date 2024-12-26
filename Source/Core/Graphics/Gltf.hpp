@@ -10,8 +10,7 @@
 #include <Core/Graphics/Triangle.hpp>
 
 /* Forward decls */
-struct GLTFNode;
-struct GLTFMesh;
+struct MeshNode;
 struct cgltf_material;
 struct cgltf_texture;
 
@@ -23,18 +22,22 @@ enum GLTFLoadOption
 	LOAD_OPTION_FLIP_Y_COORD	/* When loading the verticex, flip the Y for Vulkan. */
 };
 
-class GLTFScene
+class Scene
 {
 public:
 	void createFromFile(RenderBackend& renderBackend, const char* filename, GLTFLoadOption loadOptions);
-	std::vector<GLTFNode> nodes;
 
-	void draw(RenderBackend& renderBackend, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer);
+	void draw(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer);
 	bool loadFlipY() { return m_FlipY; };
 	
 	int sceneGlobalAabbIndex = -1;
 
-	std::vector<AxisAlignedBoundingBox> aabbs;
+	void printSceneStats();
+
+	std::vector<MeshNode> meshNodes;
+	std::vector<AABB> aabbs;
+	std::vector<Material> materials;
+	std::vector<Texture> textures;
 
 	DescriptorSetLayout& getDescriptorSetLayout() { return m_SceneDescriptorSetLayout; }
 	DescriptorSet& getDescriptorSet() { return m_SceneDescriptorSet; }
@@ -54,101 +57,53 @@ protected:
 	void createDescriptorSet(RenderBackend& renderBackend);
 	
 	/* List of all resources in this model */
-	std::vector<Texture> textures;
 	DescriptorSet m_BindlesssTexturesDescriptorSet;
 
 	/* Material used when the created mesh doesn't have materials */
-	Material m_FallbackMaterial;
+	Material m_DefaultMaterial;
 	Buffer m_MaterialsGPUBuffer;
 	DescriptorSet m_MaterialsDescriptorSet;
-	std::vector<Material> materials;
 
 	BVH m_SceneBVH;
-
 };
 
-class NodeType
+/* A primitive is a part of a mesh, describing a section of the vertex/index buffer */
+struct PrimitiveNode
 {
-public:
-
-	enum class Value : uint8_t
-	{
-		UNKNOWN = 0,
-		SKIN = 1,
-		MESH = 2,
-		CAMERA = 3,
-		LIGHT = 4,
-		WEIGHTS = 5
-	};
-
-	NodeType(Value v) : m_Value(v){}
-
-	bool operator==(const NodeType::Value& other) const { return other == m_Value; }
-
-	const char* toString() const
-	{
-		if (m_Value == Value::SKIN) return "SKIN";
-		if (m_Value == Value::MESH) return "MESH";
-		if (m_Value == Value::CAMERA) return "CAMERA";
-		if (m_Value == Value::LIGHT) return "LIGHT";
-		if (m_Value == Value::WEIGHTS) return "WEIGHT";
-
-		return "UNKNOWN";
-	}
-
-protected:
-	Value m_Value = Value::UNKNOWN;
-};
-
-struct GLTFPrimitive
-{
-	const char* name = nullptr;
 	uint32_t firstVertex = 0;
 	uint32_t vertexCount = 0;
 	uint32_t firstIndex = 0;
 	uint32_t indexCount = 0;
 	uint32_t materialId = 0;
 
+	glm::mat4 worldMatrix;
+
+	glm::vec4 debugColor{ 1.0f, 1.0f, 1.0f, 1.0f };
+
 	struct PushConstant
 	{
+		glm::mat4 worldMatrix;
+		glm::vec4 debugColor;
 		uint32_t materialId;
 	};
 
 	static inline PushConstantRange pushConstantRange
 	{
-		0, sizeof(PushConstant), ShaderStage::SHADER_STAGE_FRAGMENT
+		0, sizeof(PushConstant), (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT)
 	};
 
 	int aabbIndex = -1;
 };
 
-
-struct MeshData
+struct MeshNode
 {
+	Mesh meshObject;
 	std::vector<Vertex_PosNormalTexCoord::Element> vertices;
 	std::vector<uint32_t> indices;
 	std::vector<TriangleIndices> triangles;
-};
 
-struct GLTFMesh
-{
-	Mesh meshObject;
-	MeshData meshData;
-	int aabbIndex = -1;
-	std::vector<GLTFPrimitive> primitives;
-};
-
-class GLTFNode
-{
-public:
-	GLTFNode(NodeType type) : m_Type(type) {}
-	const NodeType& type() const { return m_Type; }
-	const char* name() const { return m_Name; }
-	void setName(const char* name) { m_Name = name; }
-	int aabbIndex = -1;
-	GLTFMesh mesh;
-protected:
-	NodeType m_Type;
-	const char* m_Name;
-	int parentNode = -1;
+	int index = -1;
+	std::string name = "?";
+	std::vector<PrimitiveNode> primitiveNodes;
+	glm::mat4 worldMatrix;
 };

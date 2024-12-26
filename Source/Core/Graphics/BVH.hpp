@@ -7,7 +7,7 @@
 
 struct BVHNode
 {
-	AxisAlignedBoundingBox aabb;
+	AABB aabb;
 	uint32_t leftChild;
 	// right child index is always leftChild index + 1
 	uint32_t firstTriangle;

@@ -25,21 +25,27 @@ public:
 	void setIsFirstMouseMiddleClick(bool value) { m_isFirstMiddleMouseClick = value; };
 	void setIsFirstMouseRightClick(bool value) { m_isFirstRightClickMouse = value; };
 
-	const glm::mat4& getView() { return  m_CameraCPUData.view; }
-	const glm::mat4& getProjection() { return  m_CameraCPUData.projection; }
+	const glm::mat4& getView() const { return  m_CameraCPUData.view; }
+	const glm::mat4& getProjection() const { return  m_CameraCPUData.projection; }
+
+	void setPosition(glm::vec3 position);
+	void setTarget(glm::vec3 target);
+
+	void updateView();
+	void updateProj();
 
 	friend class ICameraController;
 
 	OrbitCameraController controller;
+	float m_zNear = 0.1f;
 
 protected:
 	bool m_ProjectionNeedsUpdate = true;
 	float m_AspectRatio = 1.0f;
 	float m_fovDegrees = 60.0f;
-	float m_zNear = 0.1f;
 	float m_zFar = 100.0f;
 
-	glm::vec3 m_Pos{ 0.0f, 0.0f, 0.0f };
+	glm::vec3 m_Position{ 0.0f, 0.0f, 0.0f };
 	glm::vec3 m_Target{ 0.0f, 0.0f, -1.0f };
 	glm::vec3 m_Up{ 0.0f, 1.0f, 0.0f };
 

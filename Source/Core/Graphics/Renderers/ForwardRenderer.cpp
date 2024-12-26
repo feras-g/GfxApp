@@ -3,13 +3,16 @@
 #include <Core/Graphics/VertexDesc.hpp>
 #include <Core/Util/Utils.h>
 
-void ForwardRenderer::init(RenderBackend& renderBackend, uint32_t renderWidth, uint32_t renderHeight, std::span<DescriptorSetLayout> descriptorSetLayouts, std::span<PushConstantRange> pushConstantRanges)
+void ForwardRenderer::init(RenderBackend& renderBackend, RendererCommon& rendererCommon, std::span<DescriptorSetLayout> descriptorSetLayouts, std::span<PushConstantRange> pushConstantRanges)
 {
-	m_OffscreenBufferWidth = renderWidth;
-	m_OffscreenBufferHeight = renderHeight;
+	m_RenderWidth = rendererCommon.offscreenColorAttachment.texture.desc.width;
+	m_RenderHeight = rendererCommon.offscreenColorAttachment.texture.desc.height;
 
-	m_ViewportDesc.width = m_ScissorDesc.width = m_OffscreenBufferWidth;
-	m_ViewportDesc.height = m_ScissorDesc.height = m_OffscreenBufferHeight;
+	m_ViewportDesc.width = m_ScissorDesc.width = m_RenderWidth;
+	m_ViewportDesc.height = m_ScissorDesc.height = m_RenderHeight;
+
+	m_Attachments[m_ColorAttachmentIndex] = &rendererCommon.offscreenColorAttachment;
+	m_Attachments[m_DepthAttachmentIndex] = &rendererCommon.offscreenDepthAttachment;
 
 	createAttachments(renderBackend);
 	createRenderPass(renderBackend);
@@ -24,9 +27,16 @@ void ForwardRenderer::beginRenderPass(RenderBackend& renderBackend, CommandBuffe
 	ENGINE_ASSERT(m_bInitSuccess);
 	m_bRenderPassStarted = true;
 
+	renderBackend.setPolygonMode(cmdBuffer, PolygonMode::FILL);
 	renderBackend.setViewports(1, &m_ViewportDesc);
 	renderBackend.setScissors(1, &m_ScissorDesc);
-	renderBackend.beginRenderPass(std::span(m_Attachments));
+
+	std::array<RenderPassAttachment, 2> attachments{ *m_Attachments[m_ColorAttachmentIndex], *m_Attachments[m_DepthAttachmentIndex] };
+
+	renderBackend.addImageMemoryBarrier(cmdBuffer, m_Attachments[m_ColorAttachmentIndex]->texture, ImageLayout::COLOR_ATTACHMENT);
+	renderBackend.addImageMemoryBarrier(cmdBuffer, m_Attachments[m_DepthAttachmentIndex]->texture, ImageLayout::DEPTH_ATTACHMENT);
+
+	renderBackend.beginRenderPass(attachments);
 }
 
 void ForwardRenderer::endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
@@ -36,6 +46,8 @@ void ForwardRenderer::endRenderPass(RenderBackend& renderBackend, CommandBuffer 
 	{
 		renderBackend.endRenderPass();
 		m_bRenderPassStarted = false;
+		renderBackend.addImageMemoryBarrier(cmdBuffer, m_Attachments[m_ColorAttachmentIndex]->texture, ImageLayout::SHADER_READ_ONLY);
+		renderBackend.addImageMemoryBarrier(cmdBuffer, m_Attachments[m_DepthAttachmentIndex]->texture, ImageLayout::SHADER_READ_ONLY);
 	}
 }
 
@@ -51,66 +63,28 @@ void ForwardRenderer::destroy()
 
 Texture const& ForwardRenderer::getColorAttachmentTexture()
 {
-	return m_OffscreenColorBuffer;
+	return m_Attachments[m_ColorAttachmentIndex]->texture;
 }
 
 Texture const& ForwardRenderer::getDepthAttachmentTexture()
 {
-	return m_OffscreenDepthBuffer;
+	return m_Attachments[m_DepthAttachmentIndex]->texture;
 }
 
 RenderPassAttachment const& ForwardRenderer::getColorAttachment()
 {
-	return m_Attachments[m_ColorAttachmentIndex];
+	return *m_Attachments[m_ColorAttachmentIndex];
 }
 
 RenderPassAttachment const& ForwardRenderer::getDepthAttachment()
 {
-	return m_Attachments[m_DepthAttachmentIndex];
-}
-
-void ForwardRenderer::createAttachments(RenderBackend& renderBackend)
-{
-	/* Depth attachment */
-	m_OffscreenDepthBuffer.desc =
-	{
-		.width = m_OffscreenBufferWidth,
-		.height = m_OffscreenBufferHeight,
-		.format = m_DepthFormat,
-		.imageLayout = ImageLayout::UNDEFINED,
-		.imageAspect = ImageAspect::ASPECT_DEPTH,
-		.imageType = ImageType::TEXTURE_2D,
-		.imageUsage = ImageUsage::USAGE_DEPTH_STENCIL_ATTACHMENT
-	};
-	renderBackend.createTexture(m_OffscreenDepthBuffer, nullptr, 0, false);
-
-	/* Color attachment */
-	m_OffscreenColorBuffer.desc =
-	{
-		.width = m_OffscreenBufferWidth,
-		.height = m_OffscreenBufferHeight,
-		.format = m_ColorFormat,
-		.imageLayout = ImageLayout::UNDEFINED,
-		.imageAspect = ImageAspect::ASPECT_COLOR,
-		.imageType = ImageType::TEXTURE_2D,
-		.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_COLOR_ATTACHMENT | ImageUsage::USAGE_SAMPLED)
-	};
-	renderBackend.createTexture(m_OffscreenColorBuffer, nullptr, 0, false);
-	m_Attachments[m_ColorAttachmentIndex] = RenderPassColorAttachment();
-	m_Attachments[m_ColorAttachmentIndex].texture = m_OffscreenColorBuffer;
-
-	m_Attachments[m_DepthAttachmentIndex] = RenderPassDepthAttachment();
-	m_Attachments[m_DepthAttachmentIndex].texture = m_OffscreenDepthBuffer;
-
-	m_bAttachmentsCreated = true;
+	return *m_Attachments[m_DepthAttachmentIndex];
 }
 
 void ForwardRenderer::createRenderPass(RenderBackend& renderBackend)
 {
-	ENGINE_ASSERT(m_bAttachmentsCreated);
-	m_RenderPassDesc.colorFormats = { m_ColorFormat };
-	m_RenderPassDesc.depthStencilFormat = m_DepthFormat;
-
+	m_RenderPassDesc.colorFormats = { m_Attachments[m_ColorAttachmentIndex]->getFormat() };
+	m_RenderPassDesc.depthStencilFormat = m_Attachments[m_DepthAttachmentIndex]->getFormat();
 	m_bRenderPassCreated = true;
 }
 

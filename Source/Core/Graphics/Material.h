@@ -5,7 +5,7 @@
 struct Material
 {
 	/* Information read by shaders to retrieve textures */
-	int16_t baseColorTexId = -1;
+	int16_t baseColorTexId = 0;
 	int16_t metallicRoughnessTexId = -1;
 	int16_t roughnessTexId = -1;
 	int16_t emissiveTexId = -1;

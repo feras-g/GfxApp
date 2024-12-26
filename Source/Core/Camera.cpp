@@ -8,15 +8,15 @@
 #include <Core/Window/Input.h>
 
 Camera::Camera(glm::vec3 pos, glm::vec3 target, glm::vec3 up, float fovDegrees, float aspectRatio, float zNear, float zFar)
-	: m_Pos(pos), m_Target(target), m_Up(up), m_fovDegrees(fovDegrees), m_AspectRatio(aspectRatio), m_zNear(zNear), m_zFar(zFar), m_ProjectionNeedsUpdate(true)
+	: m_Position(pos), m_Target(target), m_Up(up), m_fovDegrees(fovDegrees), m_AspectRatio(aspectRatio), m_zNear(zNear), m_zFar(zFar), m_ProjectionNeedsUpdate(true)
 {
-	m_CameraCPUData.view = glm::lookAt(m_Pos, m_Target, m_Up);
+	m_CameraCPUData.view = glm::lookAt(m_Position, m_Target, m_Up);
 	m_CameraCPUData.projection = glm::perspective(glm::radians(fovDegrees), m_AspectRatio, 0.1f, 100.0f);
 }
 
 void Camera::init(float fovDegrees, float aspectRatio, float zNear, float zFar)
 {
-	m_CameraCPUData.view = glm::lookAt(m_Pos, m_Target, m_Up);
+	m_CameraCPUData.view = glm::lookAt(m_Position, m_Target, m_Up);
 	m_CameraCPUData.projection = glm::perspective(glm::radians(fovDegrees), m_AspectRatio, zNear, zFar);
 	m_fovDegrees = fovDegrees;
 	m_AspectRatio = aspectRatio;
@@ -63,27 +63,34 @@ void Camera::update(bool canUpdate, float deltaTime)
 		{
 			controller.zoom(-translationAmount);
 		}
-
-		m_CameraCPUData.view = glm::lookAt(controller.getPosition(), controller.getCenter(), { 0.0f, 1.0f, 0.0f });
-		m_CameraCPUData.projection = glm::perspective(glm::radians(m_fovDegrees), m_AspectRatio, m_zNear, m_zFar);
 	}
 
+	setPosition(controller.getPosition());
+	setTarget(controller.getCenter());
 
+	updateView();
+	updateProj();
 }
 
 void Camera::displayUI()
 {
-	EngineImGui::separatorText("Projection Matrix Parameters");
+	EngineImGui::separatorText("User Camera Projection Matrix");
 	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("Vertical FOV (degrees)", m_fovDegrees);
 	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("Aspect Ratio", m_AspectRatio);
-	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("zNear", m_zNear);
-	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("zFar", m_zFar);
+	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("zNear", m_zNear, 0.025f);
+	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("zFar", m_zFar, 0.025f);
 
 	EngineImGui::printColumMajorMat4x4(glm::value_ptr(m_CameraCPUData.projection));
 
-	EngineImGui::separatorText("View Matrix Parameters");
+	EngineImGui::separatorText("User Camera View Matrix");
 	m_ProjectionNeedsUpdate |= controller.displayUI();
 	EngineImGui::printColumMajorMat4x4(glm::value_ptr(m_CameraCPUData.view), "Right Vector", "Up Vector", "Forward Vector", "World Space Position");
+
+	if (m_ProjectionNeedsUpdate)
+	{
+		updateProj();
+		m_ProjectionNeedsUpdate = false;
+	}
 }
 
 void Camera::setAspectRatio(float aspectRatio)
@@ -100,7 +107,7 @@ void Camera::rotate(glm::vec2 mouseClickPos)
 		m_LastMiddleMouseClickPos = mouseClickPos;
 	}
 
-	glm::vec2 mouseDelta = mouseClickPos - m_LastMiddleMouseClickPos;
+	glm::vec2 mouseDelta = (mouseClickPos - m_LastMiddleMouseClickPos) * 0.1f;
 	m_LastMiddleMouseClickPos = mouseClickPos;
 	controller.rotate(glm::radians(mouseDelta.x), glm::radians(mouseDelta.y));
 }
@@ -129,4 +136,26 @@ void Camera::zoom(glm::vec2 rightMouseClickPos)
 	glm::vec2 mouseDelta = rightMouseClickPos - m_LastRightClickMousePos;
 	m_LastRightClickMousePos = rightMouseClickPos;
 	controller.zoom(mouseDelta.x * 0.01f);
+}
+
+void Camera::setPosition(glm::vec3 position)
+{
+	controller.setPosition(position);
+	m_Position = position;
+}
+
+void Camera::setTarget(glm::vec3 target)
+{
+	controller.setCenter(target);
+	m_Target = target;
+}
+
+void Camera::updateView()
+{
+	m_CameraCPUData.view = glm::lookAt(m_Position, m_Target, m_Up);
+}
+
+void Camera::updateProj()
+{
+	m_CameraCPUData.projection = glm::perspective(glm::radians(m_fovDegrees), m_AspectRatio, m_zNear, m_zFar);
 }

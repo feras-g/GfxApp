@@ -24,6 +24,8 @@ StructuredBuffer<Material> sceneMaterials : register(t0, space2);
 
 struct PushConstants
 {
+    float4x4 worldMatrix;
+    float4 debugColor;
     uint32_t materialId;
 };
 
@@ -35,16 +37,10 @@ SamplerState sceneTextureSamplers[]  : register(t1, space2);
 
 float4 main(PSInput input) : SV_TARGET
 {
-    
 	float3 L = float3(0.25f, -1.0f, 0.0f);
 	float d = max(0.0f, dot(input.Normal.xyz, -L));
 
-    float3 color = float3(1,0,1);
+    float3 color = sceneTextures[sceneMaterials[pc.materialId].baseColorTexId].Sample(sceneTextureSamplers[pc.materialId], input.TexCoord).rgb;
 
-    if (sceneMaterials[pc.materialId].baseColorTexId != -1)
-    {
-        color = sceneTextures[sceneMaterials[pc.materialId].baseColorTexId].Sample(sceneTextureSamplers[pc.materialId], input.TexCoord).rgb;
-    }
-
-	return float4(d * color, 1.0f);
+	return float4(d * color * pc.debugColor.rgb, 1.0f);
 }

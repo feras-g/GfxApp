@@ -16,6 +16,15 @@ struct FrameInfo
 	float dt;
 };
 
+struct PushConstants
+{
+    float4x4 worldMatrix;
+    float4 debugColor;
+    uint32_t materialId;
+};
+
+[[vk::push_constant]] ConstantBuffer<PushConstants> pc;
+
 struct InstanceInfo
 {
 	float4x4 model;
@@ -35,9 +44,12 @@ struct VSOutput
 VSOutput main(VSInput input)
 {
 	VSOutput output = (VSOutput)0;
-	output.Pos = mul(frameInfo.viewProjection, mul(instanceBuffer[input.instanceId].model, float4(input.Pos.xyz, 1.0)));
+
+	float4x4 worldMatrix = mul(pc.worldMatrix, instanceBuffer[input.instanceId].model);
+
+	output.Pos = mul(frameInfo.viewProjection, mul(worldMatrix, float4(input.Pos.xyz, 1.0)));
 	output.Normal = input.Normal;
 	output.TexCoord = input.TexCoord;
-	output.PosWS = mul(instanceBuffer[input.instanceId].model, float4(input.Pos.xyz, 1.0));
+	output.PosWS = mul(worldMatrix, float4(input.Pos.xyz, 1.0));
 	return output;
 }

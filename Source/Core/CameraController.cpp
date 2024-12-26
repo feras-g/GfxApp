@@ -18,7 +18,6 @@ void FlyCameraController::rotate()
 void OrbitCameraController::rotateAzimuth(float radians)
 {
 	m_Theta = fmodf(m_Theta + radians, M_PI_TIMES_2);
-	printf("%f\n", m_Theta);
 	m_bIsUpdated = true;
 }
 
@@ -40,10 +39,10 @@ void OrbitCameraController::updatePosition()
 	m_UpVec = glm::cross(m_RightVec, m_ForwardVec);
 }
 
-void OrbitCameraController::rotate(float yawAngleRadians, float pitchAngleRadians)
+void OrbitCameraController::rotate(float azimuthAngleRadians, float polarAngleRadians)
 {
-	rotateAzimuth(yawAngleRadians);
-	rotatePolar(pitchAngleRadians);
+	rotateAzimuth(azimuthAngleRadians);
+	rotatePolar(polarAngleRadians);
 	updatePosition();
 	m_bIsUpdated = true;
 }

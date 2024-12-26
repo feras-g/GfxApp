@@ -4,6 +4,6 @@
 
 struct OctreeNode
 {
-	AxisAlignedBoundingBox aabb;
+	AABB aabb;
 	OctreeNode* children[8];
 };

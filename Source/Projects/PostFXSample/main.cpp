@@ -52,7 +52,7 @@ public:
 	void dispatchComputeTechnique(const TechniqueConfig& config);
 	
 	/* Fullscreen FX */
-	FullscreenPass m_FullscreenPass;
+	FullscreenQuadRenderer m_FullscreenPass;
 	void renderFullscreenQuadTechniques(CommandBuffer cmdBuffer);
 
 protected:

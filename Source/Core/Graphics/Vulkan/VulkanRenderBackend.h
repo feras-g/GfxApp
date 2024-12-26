@@ -52,13 +52,17 @@ public:
     /* State commands */
     virtual void setViewports(uint32_t viewportCount, const ViewportDesc viewportDescs[MAX_VIEWPORTS]) final override;
     virtual void setScissors(uint32_t scissorCount, const Rect scissorDescs[MAX_SCISSORS]) final override;
-    virtual void setPolygonMode(PolygonMode polygonMode) final override;
+    virtual void setPolygonMode(const CommandBuffer& cmdBuffer, PolygonMode polygonMode) final override;
     virtual void pushConstants(const CommandBuffer& cmdBuffer, const GraphicsPipeline& pipeline, ShaderStage shaderStage, uint32_t offsetPushConstantRange, uint32_t sizePushConstantRange, void* pushConstantDataPtr) final override;
     virtual void pushConstants(const CommandBuffer& cmdBuffer, const ComputePipeline& pipeline, ShaderStage shaderStages, uint32_t offsetPushConstantRange, uint32_t sizePushConstantRange, void const * pushConstantDataPtr) final override;
 
     /* Instant submit commands */
     void beginSingleUseCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily) final override;
     void submitSingleUseCommandBuffer(CommandBuffer cmdBuffer, QueueFamily queueFamily) final override;
+
+    /* Buffer */
+    virtual void* mapBuffer(const Buffer& buffer, size_t offsetBytes, size_t sizeBytes) const final override;
+    virtual void unmapBuffer(const Buffer& buffer) const final override;
 
     static VulkanContext getVulkanContext();
 
@@ -67,9 +71,9 @@ public:
 
 	~VulkanRenderBackend() final override;
 protected:
-    
+  
     /* The vulkan swapchain */
-    std::unique_ptr<VulkanSwapchain> m_swapchain;
+    std::unique_ptr<VulkanSwapchain> m_vkSwapchain;
 
     /*
      *  Internal functions

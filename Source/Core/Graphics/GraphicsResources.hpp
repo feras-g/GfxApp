@@ -36,21 +36,6 @@ struct GraphicsApiResource
 	virtual ~GraphicsApiResource() = default;
 };
 
-struct SwapchainDesc
-{
-	uint32_t width = 1;
-	uint32_t height = 1;
-	uint32_t imageCount = 2;
-	Format format = Format::R8G8B8A8_UNORM;
-	ColorSpace colorSpace = ColorSpace::SRGB_NON_LINEAR;
-};
-
-struct Swapchain
-{
-	SwapchainDesc desc;
-	void* gfxApiObjectPtr = nullptr;
-};
-
 struct CommandBuffer
 {
 	void* gfxApiObjectPtr = nullptr;
@@ -90,8 +75,6 @@ struct TextureDesc
 	ImageUsage imageUsage = USAGE_NONE;
 };
 
-
-
 struct Texture : GraphicsApiResource
 {
 	TextureDesc desc;
@@ -102,6 +85,24 @@ enum class TexelFilter
 	NEAREST = 0,
 	LINEAR = 1,
 };
+
+struct SwapchainDesc
+{
+	uint32_t width = 1;
+	uint32_t height = 1;
+	uint32_t imageCount = 2;
+	Format format = Format::R8G8B8A8_UNORM;
+	ColorSpace colorSpace = ColorSpace::SRGB_NON_LINEAR;
+};
+
+struct Swapchain
+{
+	SwapchainDesc desc;
+	std::vector<Texture> textures; /* One for each color buffer */
+	void* gfxApiObjectPtr = nullptr;
+	uint32_t currentImageIndex = 0; /* The currently acquired swapchain index set by the graphics API */
+};
+
 
 // https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_sampler_desc
 // https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkSamplerMipmapMode.html
@@ -157,7 +158,7 @@ struct RenderPassAttachment
 		DONT_CARE
 	};
 
-	constexpr Format getFormat() { return texture.desc.format; }
+	constexpr Format getFormat() const { return texture.desc.format; }
 
 	Type type;
 	LoadOp loadOp;

@@ -30,13 +30,13 @@ bool VulkanRenderBackend::init()
 void VulkanRenderBackend::cleanup()
 {
 	vkDeviceWaitIdle(m_VulkanContext.device);
-	vkDestroySwapchainKHR(m_VulkanContext.device, m_swapchain->swapchain, nullptr);
-	for (uint32_t i = 0; i < m_swapchain->images.size(); i++)
+	vkDestroySwapchainKHR(m_VulkanContext.device, m_vkSwapchain->swapchain, nullptr);
+	for (uint32_t i = 0; i < m_vkSwapchain->images.size(); i++)
 	{
-		vkDestroyImageView(m_VulkanContext.device, m_swapchain->imageViews[i], nullptr);
+		vkDestroyImageView(m_VulkanContext.device, m_vkSwapchain->imageViews[i], nullptr);
 	}
 
-	vkDestroySurfaceKHR(m_VulkanContext.instance, m_swapchain->surface, nullptr);
+	vkDestroySurfaceKHR(m_VulkanContext.instance, m_vkSwapchain->surface, nullptr);
 	m_deletionQueue.execute();
 
 	m_textureManager.destroyAll();
@@ -90,28 +90,28 @@ void VulkanRenderBackend::copyBuffer(const Buffer& src, const Buffer& dst, uint3
 
 bool VulkanRenderBackend::createSwapchain(Swapchain& swapchain, WindowHandle window)
 {
-	if (m_swapchain == nullptr)
+	if (m_vkSwapchain == nullptr)
 	{
-		m_swapchain = std::make_unique<VulkanSwapchain>();
+		m_vkSwapchain = std::make_unique<VulkanSwapchain>();
 	}
 
 	VkResult res = VK_SUCCESS;
-	VkSwapchainKHR oldSwapchain = m_swapchain->swapchain;
+	VkSwapchainKHR oldSwapchain = m_vkSwapchain->swapchain;
 
-	if (m_swapchain->surface == VK_NULL_HANDLE)
+	if (m_vkSwapchain->surface == VK_NULL_HANDLE)
 	{
 #ifdef _WIN32
 		VkWin32SurfaceCreateInfoKHR create_info = {};
 		create_info.sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR;
 		create_info.hinstance = GetModuleHandle(nullptr);
 		create_info.hwnd = window;
-		res = vkCreateWin32SurfaceKHR(m_VulkanContext.instance, &create_info, nullptr, &m_swapchain->surface);
+		res = vkCreateWin32SurfaceKHR(m_VulkanContext.instance, &create_info, nullptr, &m_vkSwapchain->surface);
 		ENGINE_ASSERT(res == VK_SUCCESS);
 #endif // _WIN32
 	}
 
 	VkSurfaceCapabilitiesKHR surfaceCapabilities = {};
-	res = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_VulkanContext.physicalDevice, m_swapchain->surface, &surfaceCapabilities);
+	res = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_VulkanContext.physicalDevice, m_vkSwapchain->surface, &surfaceCapabilities);
 
 	if (res == VK_SUCCESS)
 	{
@@ -119,12 +119,12 @@ bool VulkanRenderBackend::createSwapchain(Swapchain& swapchain, WindowHandle win
 
 		VkSwapchainCreateInfoKHR swapchainCreateInfo = {};
 		swapchainCreateInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
-		swapchainCreateInfo.surface = m_swapchain->surface;
+		swapchainCreateInfo.surface = m_vkSwapchain->surface;
 		swapchainCreateInfo.minImageCount = imageCount;
 		swapchainCreateInfo.imageFormat = ConvertFormat(swapchain.desc.format);
 		swapchainCreateInfo.imageColorSpace = ConvertColorSpace(swapchain.desc.colorSpace);
-		swapchainCreateInfo.imageExtent.width = m_swapchain->width = swapchain.desc.width;
-		swapchainCreateInfo.imageExtent.height = m_swapchain->height = swapchain.desc.height;
+		swapchainCreateInfo.imageExtent.width = m_vkSwapchain->width = swapchain.desc.width;
+		swapchainCreateInfo.imageExtent.height = m_vkSwapchain->height = swapchain.desc.height;
 		swapchainCreateInfo.imageArrayLayers = 1;
 		swapchainCreateInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
 		swapchainCreateInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
@@ -134,37 +134,37 @@ bool VulkanRenderBackend::createSwapchain(Swapchain& swapchain, WindowHandle win
 		swapchainCreateInfo.clipped = VK_TRUE;
 		swapchainCreateInfo.oldSwapchain = oldSwapchain;
 
-		res = vkCreateSwapchainKHR(m_VulkanContext.device, &swapchainCreateInfo, nullptr, &m_swapchain->swapchain);
+		res = vkCreateSwapchainKHR(m_VulkanContext.device, &swapchainCreateInfo, nullptr, &m_vkSwapchain->swapchain);
 		ENGINE_ASSERT(res == VK_SUCCESS);
 
 		/* Destroy old swapchain in case we recreated it */
 		if (oldSwapchain != VK_NULL_HANDLE)
 		{
-			for (uint32_t i = 0; i < m_swapchain->imageViews.size(); i++)
+			for (uint32_t i = 0; i < m_vkSwapchain->imageViews.size(); i++)
 			{
-				vkDestroyImageView(m_VulkanContext.device, m_swapchain->imageViews[i], nullptr);
+				vkDestroyImageView(m_VulkanContext.device, m_vkSwapchain->imageViews[i], nullptr);
 			}
-			m_swapchain->imageViews.clear();
+			m_vkSwapchain->imageViews.clear();
 			vkDestroySwapchainKHR(m_VulkanContext.device, oldSwapchain, nullptr);
 		}
 
 		// Get presentable images
 		uint32_t image_count;
-		res = vkGetSwapchainImagesKHR(m_VulkanContext.device, m_swapchain->swapchain, &image_count, nullptr);
+		res = vkGetSwapchainImagesKHR(m_VulkanContext.device, m_vkSwapchain->swapchain, &image_count, nullptr);
 		ENGINE_ASSERT(res == VK_SUCCESS);
 
-		m_swapchain->images.resize(image_count);
-		res = vkGetSwapchainImagesKHR(m_VulkanContext.device, m_swapchain->swapchain, &image_count, m_swapchain->images.data());
+		m_vkSwapchain->images.resize(image_count);
+		res = vkGetSwapchainImagesKHR(m_VulkanContext.device, m_vkSwapchain->swapchain, &image_count, m_vkSwapchain->images.data());
 		ENGINE_ASSERT(res == VK_SUCCESS);
 
 		/* Create image views */
-		m_swapchain->imageViews.resize(image_count);
+		m_vkSwapchain->imageViews.resize(image_count);
 		for (uint32_t i = 0; i < image_count; i++)
 		{
 			VkImageViewCreateInfo imageViewCreateInfo = {};
 			imageViewCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
 			imageViewCreateInfo.flags = 0;
-			imageViewCreateInfo.image = m_swapchain->images[i];
+			imageViewCreateInfo.image = m_vkSwapchain->images[i];
 			imageViewCreateInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
 			imageViewCreateInfo.format = swapchainCreateInfo.imageFormat;
 			imageViewCreateInfo.components.r = VK_COMPONENT_SWIZZLE_IDENTITY;
@@ -177,8 +177,23 @@ bool VulkanRenderBackend::createSwapchain(Swapchain& swapchain, WindowHandle win
 			imageViewCreateInfo.subresourceRange.baseArrayLayer = 0;
 			imageViewCreateInfo.subresourceRange.layerCount = 1;
 
-			vkCreateImageView(m_VulkanContext.device, &imageViewCreateInfo, nullptr, &m_swapchain->imageViews[i]);
-			// Swapchain image views are destroyed when calling vkDestroySwapchain
+			// Swapchain image views are destroyed when calling vkDestroySwapchain()
+			vkCreateImageView(m_VulkanContext.device, &imageViewCreateInfo, nullptr, &m_vkSwapchain->imageViews[i]);
+
+			VulkanTexture vkSwapchainTexture;
+			vkSwapchainTexture.image = m_vkSwapchain->images[i];
+			vkSwapchainTexture.imageView = m_vkSwapchain->imageViews[i];
+			vkSwapchainTexture.memory = VK_NULL_HANDLE;
+			vkSwapchainTexture.imageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+			vkSwapchainTexture.imageUsageFlags = ImageUsage::USAGE_COLOR_ATTACHMENT;
+
+			Texture swapchainTexture;
+			swapchainTexture.desc.width = swapchain.desc.width;
+			swapchainTexture.desc.height = swapchain.desc.height;
+			swapchainTexture.desc.format = swapchain.desc.format;
+			swapchainTexture.gfxApiResourceHandle = m_textureManager.add(vkSwapchainTexture);
+
+			swapchain.textures.push_back(swapchainTexture);
 		}
 
 		/* Create semaphore on initial swapchain creation */
@@ -197,12 +212,12 @@ bool VulkanRenderBackend::createSwapchain(Swapchain& swapchain, WindowHandle win
 			}
 		}
 
-		swapchain.gfxApiObjectPtr = m_swapchain->swapchain;
+		swapchain.gfxApiObjectPtr = m_vkSwapchain->swapchain;
 
-		if (prevSwapchain == nullptr)
+		if (this->swapchain == nullptr)
 		{
-			prevSwapchain = std::make_unique<Swapchain>();
-			*prevSwapchain = swapchain;
+			this->swapchain = std::make_unique<Swapchain>();
+			*(this->swapchain) = swapchain;
 		}
 		return true;
 	}
@@ -1023,7 +1038,7 @@ void VulkanRenderBackend::submitFrameCommandBuffer(QueueFamily queueFamily)
 	transitionToPresent.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
 	transitionToPresent.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
 	transitionToPresent.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-	transitionToPresent.image = m_swapchain->images[m_swapchain->acquiredImageIndex];
+	transitionToPresent.image = m_vkSwapchain->images[m_vkSwapchain->acquiredImageIndex];
 	transitionToPresent.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
 	transitionToPresent.subresourceRange.baseMipLevel = 0;
 	transitionToPresent.subresourceRange.levelCount = 1;
@@ -1063,8 +1078,10 @@ void VulkanRenderBackend::acquireNextSwapchainImage()
 {
 	Frame& frame = getCurrentFrame();
 	
-	VkResult result = vkAcquireNextImageKHR(m_VulkanContext.device, m_swapchain->swapchain, UINT64_MAX, frame.imageAcquiredSemaphore, VK_NULL_HANDLE, &m_swapchain->acquiredImageIndex);
+	VkResult result = vkAcquireNextImageKHR(m_VulkanContext.device, m_vkSwapchain->swapchain, UINT64_MAX, frame.imageAcquiredSemaphore, VK_NULL_HANDLE, &m_vkSwapchain->acquiredImageIndex);
 	ENGINE_ASSERT(result == VK_SUCCESS);
+
+	swapchain->currentImageIndex = m_vkSwapchain->acquiredImageIndex;
 
 	VkImageMemoryBarrier transitionToColorAttachment = {};
 	transitionToColorAttachment.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
@@ -1074,7 +1091,7 @@ void VulkanRenderBackend::acquireNextSwapchainImage()
 	transitionToColorAttachment.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 	transitionToColorAttachment.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
 	transitionToColorAttachment.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-	transitionToColorAttachment.image = m_swapchain->images[m_swapchain->acquiredImageIndex];
+	transitionToColorAttachment.image = m_vkSwapchain->images[m_vkSwapchain->acquiredImageIndex];
 	transitionToColorAttachment.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
 	transitionToColorAttachment.subresourceRange.baseMipLevel = 0;
 	transitionToColorAttachment.subresourceRange.levelCount = 1;
@@ -1094,8 +1111,8 @@ void VulkanRenderBackend::presentSwapchainImage()
 	presentInfo.waitSemaphoreCount = 1;
 	presentInfo.pWaitSemaphores = &frame.queueSubmitSemaphore;
 	presentInfo.swapchainCount = 1;
-	presentInfo.pSwapchains = &m_swapchain->swapchain;
-	presentInfo.pImageIndices = &m_swapchain->acquiredImageIndex;
+	presentInfo.pSwapchains = &m_vkSwapchain->swapchain;
+	presentInfo.pImageIndices = &m_vkSwapchain->acquiredImageIndex;
 
 	VkResult result = vkQueuePresentKHR(m_VulkanContext.queue[QueueFamily::QF_GRAPHICS], &presentInfo);
 
@@ -1104,7 +1121,7 @@ void VulkanRenderBackend::presentSwapchainImage()
 	{
 		/* Need to recreate the swapchain images */
 		vkDeviceWaitIdle(m_VulkanContext.device);
-		createSwapchain(*prevSwapchain.get(), nullptr);
+		createSwapchain(*swapchain.get(), nullptr);
 	}
 }
 
@@ -1189,14 +1206,14 @@ void VulkanRenderBackend::beginRenderPassSwapchain()
 	renderingInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
 	renderingInfo.renderArea.offset.x = 0;
 	renderingInfo.renderArea.offset.y = 0;
-	renderingInfo.renderArea.extent.width = m_swapchain->width;
-	renderingInfo.renderArea.extent.height = m_swapchain->height;
+	renderingInfo.renderArea.extent.width = m_vkSwapchain->width;
+	renderingInfo.renderArea.extent.height = m_vkSwapchain->height;
 	renderingInfo.layerCount = 1;
 	renderingInfo.viewMask = 0;
 
 	VkRenderingAttachmentInfo attachmentInfo = {};
 	attachmentInfo.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-	attachmentInfo.imageView = m_swapchain->imageViews[m_swapchain->acquiredImageIndex];
+	attachmentInfo.imageView = m_vkSwapchain->imageViews[m_vkSwapchain->acquiredImageIndex];
 	attachmentInfo.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
 	attachmentInfo.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
 	attachmentInfo.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
@@ -1483,9 +1500,11 @@ void VulkanRenderBackend::setScissors(uint32_t scissorCount, const Rect scissorD
 	vkCmdSetScissor(getCurrentFrame().cmdBuffer[familyIndex], 0, scissorCount, scissors);
 }
 
-void VulkanRenderBackend::setPolygonMode(PolygonMode polygonMode)
+void VulkanRenderBackend::setPolygonMode(const CommandBuffer& cmdBuffer, PolygonMode polygonMode)
 {
-	m_VulkanContext.fpCmdSetPolygonModeEXT(getCurrentFrame().cmdBuffer[QueueFamily::QF_GRAPHICS], ConvertPolygonMode(polygonMode));
+	const VkCommandBuffer* pVkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.gfxApiObjectPtr);
+	ENGINE_ASSERT(pVkCmdBuffer);
+	m_VulkanContext.fpCmdSetPolygonModeEXT(*pVkCmdBuffer, ConvertPolygonMode(polygonMode));
 }
 
 void VulkanRenderBackend::pushConstants(const CommandBuffer& cmdBuffer, const GraphicsPipeline& pipeline, ShaderStage shaderStages, uint32_t offsetPushConstantRange, uint32_t sizePushConstantRange, void* pushConstantDataPtr)
@@ -1795,6 +1814,22 @@ void VulkanRenderBackend::submitSingleUseCommandBuffer(CommandBuffer cmdBuffer, 
 	ENGINE_ASSERT(VK_SUCCESS == vkWaitForFences(m_VulkanContext.device, 1, &singleUseCmdBufferFence, VK_TRUE, UINT64_MAX));
 	VkCommandBufferResetFlags resetCmdBufferFlags = 0;
 	ENGINE_ASSERT(VK_SUCCESS == vkResetCommandBuffer(vkCmdBuffer, resetCmdBufferFlags));
+}
+
+void* VulkanRenderBackend::mapBuffer(const Buffer& buffer, size_t offsetBytes, size_t sizeBytes) const
+{
+	VulkanBuffer const * pVulkanBuffer = m_bufferManager.getPtrToConstResource(buffer.gfxApiResourceHandle);
+	ENGINE_ASSERT(pVulkanBuffer);
+	void* ptr = nullptr;
+	vkMapMemory(m_VulkanContext.device, pVulkanBuffer->memory, offsetBytes, sizeBytes, 0, &ptr);
+	return ptr;
+}
+
+void VulkanRenderBackend::unmapBuffer(const Buffer& buffer) const
+{
+	VulkanBuffer const* pVulkanBuffer = m_bufferManager.getPtrToConstResource(buffer.gfxApiResourceHandle);
+	ENGINE_ASSERT(pVulkanBuffer);
+	vkUnmapMemory(m_VulkanContext.device, pVulkanBuffer->memory);
 }
 
 bool VulkanRenderBackend::createVulkanFrames()

@@ -49,6 +49,13 @@ public:
 	glm::vec3& getPosition();
 	glm::vec3& getCenter();
 
+	void setCenter(glm::vec3 center) { m_Center = center; m_bIsUpdated = true;}
+	void setPosition(glm::vec3 position) { m_Position = position; m_bIsUpdated = true;}
+	
+	void setRadius(float radius) { m_Rho = radius;	updatePosition(); }
+	void setAzimuthAngle(float angleRadians) { m_Theta = angleRadians;	updatePosition(); }
+	void setPolarAngle(float angleRadians) { m_Phi = angleRadians;	updatePosition(); }
+
 	bool displayUI();
 
 protected:

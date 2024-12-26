@@ -10,6 +10,7 @@
 #include <Core/Graphics/Vulkan/VulkanRenderBackend.h>
 #include <ThirdParty/imgui/backends/imgui_impl_vulkan.h>
 #endif // ENGINE_PLATFORM_VULKAN
+#include <ThirdParty/ImGuizmo/ImGuizmo.h>
 
 #include <Core/Util/Utils.h>
 
@@ -52,12 +53,12 @@ void EngineImGui::init(WindowHandle windowHandle, RenderBackend* pGraphicsBacken
     imguiVulkanInfo.QueueFamily = (uint32_t)QueueFamily::QF_GRAPHICS;
     imguiVulkanInfo.Queue = vkContext.queue[imguiVulkanInfo.QueueFamily];
     imguiVulkanInfo.DescriptorPool = descriptorPool;               // See requirements in note above
-    imguiVulkanInfo.MinImageCount = vkBackend->prevSwapchain->desc.imageCount;                // >= 2
-    imguiVulkanInfo.ImageCount = vkBackend->prevSwapchain->desc.imageCount;                   // >= MinImageCount
+    imguiVulkanInfo.MinImageCount = vkBackend->swapchain->desc.imageCount;                // >= 2
+    imguiVulkanInfo.ImageCount = vkBackend->swapchain->desc.imageCount;                   // >= MinImageCount
     imguiVulkanInfo.MSAASamples = VK_SAMPLE_COUNT_1_BIT;                  // 0 defaults to VK_SAMPLE_COUNT_1_BIT
     imguiVulkanInfo.UseDynamicRendering = true;
 #ifdef IMGUI_IMPL_VULKAN_HAS_DYNAMIC_RENDERING
-    VkFormat colorAttachementFormat = ConvertFormat(vkBackend->prevSwapchain->desc.format);
+    VkFormat colorAttachementFormat = ConvertFormat(vkBackend->swapchain->desc.format);
     imguiVulkanInfo.PipelineRenderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
     imguiVulkanInfo.PipelineRenderingCreateInfo.viewMask = 0;
     imguiVulkanInfo.PipelineRenderingCreateInfo.colorAttachmentCount = 1;
@@ -142,15 +143,15 @@ void EngineImGui::image(const Texture& texture, const char* name, int mipLevel)
         const VulkanRenderBackend* vkBackend = static_cast<VulkanRenderBackend*>(m_pGraphicsBackend);
         if (mipLevel > -1)
         {
-            m_Textures.insert({ texture.gfxApiResourceHandle, uint64_t(ImGui_ImplVulkan_AddTexture(vkBackend->tempSampler, pVulkanTexture->mipLevelImageView[mipLevel], pVulkanTexture->imageLayout))});
+            m_Textures.insert({ texture.gfxApiResourceHandle, uint64_t(ImGui_ImplVulkan_AddTexture(vkBackend->tempSampler, pVulkanTexture->mipLevelImageView[mipLevel], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)) });
         }
         else
         {
-            m_Textures.insert({ texture.gfxApiResourceHandle, uint64_t(ImGui_ImplVulkan_AddTexture(vkBackend->tempSampler, pVulkanTexture->imageView, pVulkanTexture->imageLayout)) });
+            m_Textures.insert({ texture.gfxApiResourceHandle, uint64_t(ImGui_ImplVulkan_AddTexture(vkBackend->tempSampler, pVulkanTexture->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)) });
         }
 #endif
     }
-    ImGui::Image(m_Textures[texture.gfxApiResourceHandle], ImVec2{ (float)texture.desc.width, (float)texture.desc.height });
+    ImGui::Image(m_Textures[texture.gfxApiResourceHandle], ImVec2 { (float)texture.desc.width, (float)texture.desc.height });
     ImGui::SameLine();
 }
 
@@ -253,9 +254,9 @@ bool EngineImGui::isItemHovered()
     return ImGui::IsItemHovered();
 }
 
-glm::vec2 EngineImGui::getWindowSize()
+glm::vec2 EngineImGui::getItemSize()
 {
-    return { ImGui::GetWindowSize().x, ImGui::GetWindowSize().y };
+    return { ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y };
 }
 
 void EngineImGui::separatorText(const char* text)
@@ -323,14 +324,17 @@ void EngineImGui::sameLine()
     ImGui::SameLine();
 }
 
-glm::vec2 EngineImGui::getMousePosInsideWindow()
+glm::vec2 EngineImGui::getMousePosInsideItem()
 {
-    glm::vec2 mousePos = glm::vec2(
-        std::max(0.0f, ImGui::GetMousePos().x - ImGui::GetWindowPos().x),
-        std::max(0.0f, ImGui::GetMousePos().y - ImGui::GetWindowPos().y));
+    const ImVec2 mousePos = ImGui::GetMousePos();
+    const ImVec2 itemTopLeftCorner = ImGui::GetCursorScreenPos();
 
-    return mousePos;
+    const glm::vec2 mousePosRelItem = { mousePos.x - itemTopLeftCorner.x, mousePos.y - itemTopLeftCorner.y };
+    
+    const ImVec2 itemSize = ImGui::GetContentRegionAvail();
+    return glm::clamp(mousePosRelItem, glm::vec2(0.0f), glm::vec2(itemSize.x, itemSize.y));
 }
+
 
 void TextEditorUI::render(std::string_view fileToEditPath)
 {
@@ -411,4 +415,60 @@ void TextEditorUI::render(std::string_view fileToEditPath)
 
     editor.Render("TextEditor");
     ImGui::End();
+}
+
+void UI::renderSceneViewport(Camera& camera, const Texture& viewportTexture)
+{
+    ImGuiWindowFlags imguiWinFlags = 0;
+
+    viewportSize = { viewportTexture.desc.width, viewportTexture.desc.height };
+    hasUpdatedMeshTransform = false;
+
+    ImGui::Begin("Viewport", 0, imguiWinFlags);
+
+    mousePos = EngineImGui::getMousePosInsideItem();
+    EngineImGui::image(viewportTexture, viewportTexture.debugName);
+    isViewportHovered = ImGui::IsItemHovered();
+
+    renderGizmo(camera);
+
+    ImGui::End();
+}
+
+void UI::renderGizmo(Camera& camera)
+{
+    static ImGuizmo::OPERATION currentGizmoOperation = ImGuizmo::OPERATION::TRANSLATE;
+
+    ImGuizmo::SetOrthographic(false);
+    ImGuizmo::BeginFrame();
+    ImGuizmo::SetDrawlist();
+    ImGuizmo::SetRect(ImGui::GetWindowPos().x, ImGui::GetWindowPos().y, viewportSize.x, viewportSize.y);
+
+    canMousePick = isViewportHovered && (not ImGuizmo::IsOver());
+
+    if (nullptr != pLastSelectedPrimitive)
+    {
+        glm::mat4 proj = camera.getProjection();
+        proj[1][1] *= -1.0f;
+
+        glm::mat4 gizmoMatrix = glm::translate(glm::identity<glm::mat4>(), (UI::pLastSelectedPrimitiveAABB->pMin + UI::pLastSelectedPrimitiveAABB->pMax) * 0.5f);
+        glm::mat4 gizmoDeltaMatrix = glm::translate(glm::identity<glm::mat4>(), (UI::pLastSelectedPrimitiveAABB->pMin + UI::pLastSelectedPrimitiveAABB->pMax) * 0.5f); /* Gizmo Translation/Rotation/Scale delta */
+
+        if (ImGuizmo::Manipulate(&camera.getView()[0][0], &proj[0][0], currentGizmoOperation, ImGuizmo::MODE::LOCAL, &gizmoMatrix[0][0], &gizmoDeltaMatrix[0][0]))
+        {
+            hasUpdatedMeshTransform = true;
+        }
+
+        if (UI::hasUpdatedMeshTransform)
+        {
+            if (currentGizmoOperation != ImGuizmo::OPERATION::ROTATE)
+            {
+                UI::pLastSelectedPrimitiveAABB->pMin = gizmoDeltaMatrix * glm::vec4(UI::pLastSelectedPrimitiveAABB->pMin, 1.0f);
+                UI::pLastSelectedPrimitiveAABB->pMax = gizmoDeltaMatrix * glm::vec4(UI::pLastSelectedPrimitiveAABB->pMax, 1.0f);
+            }
+
+            UI::pLastSelectedPrimitive->worldMatrix = UI::pLastSelectedPrimitive->worldMatrix * gizmoDeltaMatrix;
+        }
+        UI::hasUpdatedMeshTransform = false;
+    }
 }
