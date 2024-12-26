@@ -38,6 +38,7 @@ public:
 	std::vector<AABB> aabbs;
 	std::vector<Material> materials;
 	std::vector<Texture> textures;
+	std::vector<Mesh> meshes;
 
 	DescriptorSetLayout& getDescriptorSetLayout() { return m_SceneDescriptorSetLayout; }
 	DescriptorSet& getDescriptorSet() { return m_SceneDescriptorSet; }
@@ -50,6 +51,7 @@ protected:
 	/* Translates and creates cgltf_material/textures to the engine Material/Texture objects */
 	void createMaterials(RenderBackend& renderBackend, cgltf_material* cgltfMaterials, size_t cgltfMaterialsCount);
 	void createTextures(RenderBackend& renderBackend, cgltf_texture* gltfTextures, uint32_t textureCount);
+	void createMeshes(RenderBackend& renderBackend);
 
 	/* From the materials and textures arrays, create the descriptor set. Must be called after createMaterial/createTextures */
 	DescriptorSetLayout m_SceneDescriptorSetLayout;
@@ -97,12 +99,8 @@ struct PrimitiveNode
 
 struct MeshNode
 {
-	Mesh meshObject;
-	std::vector<Vertex_PosNormalTexCoord::Element> vertices;
-	std::vector<uint32_t> indices;
-	std::vector<TriangleIndices> triangles;
-
-	int index = -1;
+	int meshIndex = -1;
+	int nodeIndex = -1;
 	std::string name = "?";
 	std::vector<PrimitiveNode> primitiveNodes;
 	glm::mat4 worldMatrix;

@@ -38,7 +38,7 @@ SamplerState sceneTextureSamplers[]  : register(t1, space2);
 float4 main(PSInput input) : SV_TARGET
 {
 	float3 L = float3(0.25f, -1.0f, 0.0f);
-	float d = max(0.0f, dot(input.Normal.xyz, -L));
+	float d = max(0.0f, dot(input.Normal.xyz, L));
 
     float3 color = sceneTextures[sceneMaterials[pc.materialId].baseColorTexId].Sample(sceneTextureSamplers[pc.materialId], input.TexCoord).rgb;
 

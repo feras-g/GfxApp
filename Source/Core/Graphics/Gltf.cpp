@@ -20,6 +20,23 @@
 #include <Core/Graphics/Renderers/DebugMeshes.hpp>
 #include <Core/Graphics/Mesh.h>
 
+/* Temporary mesh data filled during node traversal, read at mesh creation time, deleted after */
+struct GeometryData
+{
+	std::vector<Vertex_PosNormalTexCoord::Element> vertices;
+	std::vector<uint32_t> indices;
+	std::vector<TriangleIndices> triangles;
+
+	void clear()
+	{
+		vertices.clear();
+		indices.clear();
+		triangles.clear();
+	}
+};
+
+static std::vector<GeometryData> s_GeometryData;
+
 /* Additional information about a cgltf_texture gathered from processing the different gltf nodes : which format, sampler to use etc ... */
 struct GltfTextureInfo
 {
@@ -65,12 +82,13 @@ static void processMeshNode(Scene& scene, MeshNode& meshNode, const cgltf_mesh& 
 	const bool flipY = scene.loadFlipY();
 
 	/* GLTF Primitive */
-	scene.meshNodes[meshNode.index].primitiveNodes.resize(gltfMeshNode.primitives_count);
+	GeometryData& geometry = s_GeometryData[meshNode.nodeIndex];
+	scene.meshNodes[meshNode.nodeIndex].primitiveNodes.resize(gltfMeshNode.primitives_count);
 	for (size_t primitiveIdx = 0; primitiveIdx < gltfMeshNode.primitives_count; primitiveIdx++)
 	{
 		const cgltf_primitive& cgltfPrimitive = gltfMeshNode.primitives[primitiveIdx];
-		const size_t vertexOffset = meshNode.vertices.size();
-		const size_t triangleOffset = meshNode.triangles.size();
+		const size_t vertexOffset = geometry.vertices.size();
+		const size_t triangleOffset = geometry.triangles.size();
 
 		/* Primitive information */
 		PrimitiveNode primitiveNode;
@@ -78,11 +96,11 @@ static void processMeshNode(Scene& scene, MeshNode& meshNode, const cgltf_mesh& 
 
 		if (cgltfPrimitive.indices)
 		{
-			primitiveNode.firstIndex = meshNode.indices.size();
+			primitiveNode.firstIndex = geometry.indices.size();
 			primitiveNode.indexCount = cgltfPrimitive.indices->count;
 
-			meshNode.indices.resize(meshNode.indices.size() + primitiveNode.indexCount);
-			meshNode.triangles.resize(triangleOffset + primitiveNode.indexCount / 3);
+			geometry.indices.resize(geometry.indices.size() + primitiveNode.indexCount);
+			geometry.triangles.resize(triangleOffset + primitiveNode.indexCount / 3);
 
 			/* Index data */
 			for (size_t idx = 0; idx + 2 < primitiveNode.indexCount; idx += 3)
@@ -91,12 +109,12 @@ static void processMeshNode(Scene& scene, MeshNode& meshNode, const cgltf_mesh& 
 				const uint32_t idx1 = vertexOffset + cgltf_accessor_read_index(cgltfPrimitive.indices, idx + 1);
 				const uint32_t idx2 = vertexOffset + cgltf_accessor_read_index(cgltfPrimitive.indices, idx + 2);
 
-				meshNode.indices[primitiveNode.firstIndex + idx + 0] = idx0;
-				meshNode.indices[primitiveNode.firstIndex + idx + 1] = idx1;
-				meshNode.indices[primitiveNode.firstIndex + idx + 2] = idx2;
+				geometry.indices[primitiveNode.firstIndex + idx + 0] = idx0;
+				geometry.indices[primitiveNode.firstIndex + idx + 1] = idx1;
+				geometry.indices[primitiveNode.firstIndex + idx + 2] = idx2;
 
 				/* Store the indices forming a triangle */
-				TriangleIndices& tri = meshNode.triangles[triangleOffset + idx / 3];
+				TriangleIndices& tri = geometry.triangles[triangleOffset + idx / 3];
 				tri.idx0 = idx0;
 				tri.idx1 = idx1;
 				tri.idx2 = idx2;
@@ -106,7 +124,7 @@ static void processMeshNode(Scene& scene, MeshNode& meshNode, const cgltf_mesh& 
 		/* Vertex data */
 		primitiveNode.firstVertex = vertexOffset;
 		primitiveNode.vertexCount = cgltfPrimitive.attributes[0].data->count;
-		meshNode.vertices.resize(meshNode.vertices.size() + primitiveNode.vertexCount);
+		geometry.vertices.resize(geometry.vertices.size() + primitiveNode.vertexCount);
 
 		for (size_t attr = 0; attr < cgltfPrimitive.attributes_count; attr++)
 		{
@@ -118,16 +136,17 @@ static void processMeshNode(Scene& scene, MeshNode& meshNode, const cgltf_mesh& 
 				const cgltf_size numComponents = cgltf_num_components(attribute.data->type);
 				for (size_t i = 0; i < attribute.data->count; i++)
 				{
-					cgltf_accessor_read_float(attribute.data, i, &meshNode.vertices[vertexOffset + i].position.x, numComponents);
-					meshNode.vertices[vertexOffset + i].position = meshNode.vertices[vertexOffset + i].position;
+					cgltf_accessor_read_float(attribute.data, i, &geometry.vertices[vertexOffset + i].position.x, numComponents);
+					geometry.vertices[vertexOffset + i].position = geometry.vertices[vertexOffset + i].position;
 					if (flipY)
 					{
-						meshNode.vertices[vertexOffset + i].position.y *= -1.0f;
+						geometry.vertices[vertexOffset + i].position.y *= -1.0f;
 					}
 				}
 
 				/* Set bounding box of this primitive */
-				AABB primitiveAabb;
+				primitiveNode.aabbIndex = scene.aabbs.size();
+				AABB& primitiveAabb = scene.aabbs.emplace_back(AABB());
 
 				primitiveAabb.pMin = meshNode.worldMatrix * glm::vec4(attribute.data->min[0], attribute.data->min[1], attribute.data->min[2], 1.0f);
 				primitiveAabb.pMax = meshNode.worldMatrix * glm::vec4(attribute.data->max[0], attribute.data->max[1], attribute.data->max[2], 1.0f);
@@ -137,19 +156,16 @@ static void processMeshNode(Scene& scene, MeshNode& meshNode, const cgltf_mesh& 
 					primitiveAabb.pMin.y *= -1;
 					primitiveAabb.pMax.y *= -1;
 				}
-
-				primitiveNode.aabbIndex = scene.aabbs.size();
-				scene.aabbs.push_back(primitiveAabb);
 			}
 			else if (attribute.type == cgltf_attribute_type_normal)
 			{
 				for (size_t i = 0; i < attribute.data->count; i++)
 				{
-					cgltf_accessor_read_float(attribute.data, i, &meshNode.vertices[vertexOffset + i].normal.x, numComponents);
-					//if (flipY)
-					//{
-					//	meshNode.vertices[vertexOffset + i].normal.y *= -1.0f;
-					//}
+					cgltf_accessor_read_float(attribute.data, i, &geometry.vertices[vertexOffset + i].normal.x, numComponents);
+					if (flipY)
+					{
+						geometry.vertices[vertexOffset + i].normal.y *= -1.0f;
+					}
 				}
 			}
 			else if (attribute.type == cgltf_attribute_type_texcoord)
@@ -157,7 +173,7 @@ static void processMeshNode(Scene& scene, MeshNode& meshNode, const cgltf_mesh& 
 				const cgltf_size numComponents = cgltf_num_components(attribute.data->type);
 				for (size_t i = 0; i < attribute.data->count; i++)
 				{
-					cgltf_accessor_read_float(attribute.data, i, &meshNode.vertices[vertexOffset + i].texcoord.x, numComponents);
+					cgltf_accessor_read_float(attribute.data, i, &geometry.vertices[vertexOffset + i].texcoord.x, numComponents);
 				}
 			}
 		}
@@ -204,8 +220,9 @@ static void process(Scene& scene, const cgltf_node& cgltfNode)
 		{
 			size_t meshNodeIndex = scene.meshNodes.size();
 			MeshNode& meshNode = scene.meshNodes.emplace_back(MeshNode());
-			meshNode.index = meshNodeIndex;
-			meshNode.name = cgltfNode.name ? cgltfNode.name : "Mesh_" + std::to_string(meshNode.index);
+			meshNode.nodeIndex = meshNodeIndex;
+			meshNode.name = cgltfNode.name ? cgltfNode.name : "Mesh_" + std::to_string(meshNode.nodeIndex);
+			s_GeometryData.push_back(GeometryData());
 			cgltf_node_transform_world(&cgltfNode, glm::value_ptr(meshNode.worldMatrix));
 			processMeshNode(scene, meshNode, *cgltfNode.mesh);
 			visitedGltfMeshNodes[cgltfNode.mesh] = meshNodeIndex;
@@ -246,15 +263,6 @@ static void traverse(Scene& model, const cgltf_node& cgltfNode)
 	for (size_t i = 0; i < cgltfNode.children_count; i++)
 	{
 		traverse(model, *cgltfNode.children[i]);
-	}
-}
-
-static void createMeshes(RenderBackend& renderBackend, std::span<MeshNode> meshes)
-{
-	// Sequential
-	for (MeshNode& meshNode : meshes)
-	{
-		meshNode.meshObject.createFromData<Vertex_PosNormalTexCoord::Element>(renderBackend, meshNode.vertices, meshNode.indices, meshNode.triangles, meshNode.worldMatrix);
 	}
 }
 
@@ -335,6 +343,18 @@ void Scene::createTextures(RenderBackend& renderBackend, cgltf_texture* gltfText
 	}
 
 	images.clear();
+}
+
+void Scene::createMeshes(RenderBackend& renderBackend)
+{
+	for (MeshNode& meshNode : meshNodes)
+	{
+		meshNode.meshIndex = meshes.size();
+		Mesh& mesh = meshes.emplace_back(Mesh());
+		GeometryData& geometry = s_GeometryData[meshNode.meshIndex];
+		mesh.createFromData<Vertex_PosNormalTexCoord::Element>(renderBackend, geometry.vertices, geometry.indices, geometry.triangles, meshNode.worldMatrix);
+		geometry.clear();
+	}
 }
 
 void Scene::createDescriptorSet(RenderBackend& renderBackend)
@@ -437,7 +457,7 @@ void Scene::createFromFile(RenderBackend& renderBackend, const char* filename, G
 		LOG_ERROR("[GLTFModel::createFromFile] Could not parse file : {} (error : {})", fullAbsolutePath, (int)result);
 	}
 
-	createMeshes(renderBackend, meshNodes);
+	createMeshes(renderBackend);
 
 	printSceneStats();
 }
@@ -445,7 +465,7 @@ void Scene::createFromFile(RenderBackend& renderBackend, const char* filename, G
 void Scene::printSceneStats()
 {
 	LOG_DEBUG("=== SCENE STATS ===");
-	LOG_DEBUG("{} meshes", meshNodes.size());
+	LOG_DEBUG("{} meshes", meshes.size());
 	LOG_DEBUG("{} aabbs", aabbs.size());
 	LOG_DEBUG("{} materials", materials.size());
 	LOG_DEBUG("{} textures", textures.size());
@@ -463,21 +483,22 @@ void Scene::draw(RenderBackend& renderBackend, const DescriptorSet& frameDescrip
 	/* Bind global descriptor set for materials, textures that will be indexed into by the different primitives */
 	renderBackend.bindDescriptorSet(cmdBuffer, 2, pipeline, m_SceneDescriptorSet);
 
-	for (MeshNode& mesh : meshNodes)
+	for (MeshNode& meshNode : meshNodes)
 	{
+		Mesh& mesh = meshes[meshNode.meshIndex];
 		renderBackend.bindDescriptorSet(cmdBuffer, 0, pipeline, frameDescriptorSet);
-		renderBackend.bindDescriptorSet(cmdBuffer, 1, pipeline, mesh.meshObject.getDescriptorSet());
-		renderBackend.bindVertexBuffer(cmdBuffer, mesh.meshObject.getVertexBuffer());
-		renderBackend.bindIndexBuffer(cmdBuffer, mesh.meshObject.getIndexBuffer());
+		renderBackend.bindDescriptorSet(cmdBuffer, 1, pipeline, mesh.getDescriptorSet());
+		renderBackend.bindVertexBuffer(cmdBuffer, mesh.getVertexBuffer());
+		renderBackend.bindIndexBuffer(cmdBuffer, mesh.getIndexBuffer());
 
-		for (const PrimitiveNode& primitive : mesh.primitiveNodes)
+		for (const PrimitiveNode& primitive : meshNode.primitiveNodes)
 		{
 			PrimitiveNode::PushConstant primitivePushConstant;
 			primitivePushConstant.materialId = primitive.materialId;
 			primitivePushConstant.debugColor = primitive.debugColor;
 			primitivePushConstant.worldMatrix = primitive.worldMatrix;
 			renderBackend.pushConstants(cmdBuffer, pipeline, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 0, sizeof(PrimitiveNode::PushConstant), &primitivePushConstant);
-			renderBackend.drawIndexed(primitive.indexCount, mesh.meshObject.getInstanceCount(), primitive.firstIndex, 0);
+			renderBackend.drawIndexed(primitive.indexCount, mesh.getInstanceCount(), primitive.firstIndex, 0);
 		}
 	}
 
