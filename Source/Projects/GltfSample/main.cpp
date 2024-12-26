@@ -120,27 +120,8 @@ void GltfSample::sampleInit()
 		m_UserCamera.setAspectRatio(pRenderBackend->getSwapchainAspectRatio());
 	}
 
-	/* Render output to full screen quad */
-	m_FullscreenQuad.fragmentShader.desc.shaderFilename = "FullscreenTexture.frag.hlsl";
-	m_FullscreenQuad.fragmentShader.desc.stage = ShaderStage::SHADER_STAGE_FRAGMENT;
-	pRenderBackend->createShader(m_FullscreenQuad.fragmentShader);
-
-	DescriptorSet fullscreenDescriptorSet;
-	fullscreenDescriptorSet.desc.layout.bindings.push_back(
-		{
-			.debugName = "Descriptor Binding : Renderer Common Final render output",
-			.bindingNumber = 0,
-			.descriptorCount = 1,
-			.descriptorType = DescriptorType::COMBINED_IMAGE_SAMPLER,
-			.shaderStages = ShaderStage::SHADER_STAGE_FRAGMENT,
-			.imageDescriptorData
-			{
-				{ m_RendererCommonResources.offscreenColorAttachment.texture.gfxApiResourceHandle, ImageLayout::SHADER_READ_ONLY }
-			}
-		});
-	pRenderBackend->createDescriptorSet(fullscreenDescriptorSet);
-	m_FullscreenQuad.descriptorSets.push_back(fullscreenDescriptorSet);
-	m_FullscreenQuad.init(*pRenderBackend);
+	/* Setup fullscreen quad renderer */
+	m_FullscreenQuad.init(*pRenderBackend, m_RendererCommonResources.offscreenColorAttachment, "FullscreenTexture.frag.hlsl", {});
 }
 
 void GltfSample::displayUI()
