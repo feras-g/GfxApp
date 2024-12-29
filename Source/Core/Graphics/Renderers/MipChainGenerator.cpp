@@ -67,8 +67,9 @@ void MipChainGenerator::generate(RenderBackend& renderBackend, Texture& texture)
 		const unsigned int WorkGroupCountX = std::max(1u, dstTexWidth / WorkGroupSizeX);
 		const unsigned int WorkGroupCountY = std::max(1u, dstTexHeight / WorkGroupSizeY);
 
+#ifdef ENGINE_DEBUG_BUILD
 		LOG_INFO("WorkGroupCountX : {} | WorkGroupCountY : {}", WorkGroupCountX, WorkGroupCountY);
-
+#endif // ENGINE_DEBUG_BUILD
 		renderBackend.bindDescriptorSet(cmdBuffer, 0, m_ComputePipeline, m_DescriptorSet);
 		renderBackend.bindPipeline(cmdBuffer, m_ComputePipeline);
 		renderBackend.pushConstants(cmdBuffer, m_ComputePipeline, ShaderStage::SHADER_STAGE_COMPUTE, 0, sizeof(m_PushConstants), &m_PushConstants);

@@ -38,6 +38,7 @@ struct VSOutput
 VSOutput main(VSInput input)
 {
 	VSOutput output = (VSOutput)0;
-	output.Pos = mul(frameInfo.viewProjection, mul(PC.worldMatrix, float4(input.Pos.xyz, 1.0)));
+	float4x4 worlMatrix = mul(PC.worldMatrix, instanceBuffer[input.instanceId].model);
+	output.Pos = mul(frameInfo.viewProjection, mul(worlMatrix, float4(input.Pos.xyz, 1.0)));
 	return output;
 }

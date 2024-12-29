@@ -17,12 +17,24 @@ DescriptorSet& Mesh::getDescriptorSet()
 	return m_DescriptorSet;
 }
 
-void Mesh::addInstance(glm::mat4 modelInstance)
+size_t Mesh::addInstance(glm::mat4 modelInstance)
 {
+	const size_t instanceIndex = m_InstanceCount;
+
 	if (m_InstanceCount + 1 < m_MaxInstanceCount)
 	{
 		m_MeshInstanceBufferCPU[m_InstanceCount++].model = modelInstance;
 	}
+
+	return instanceIndex;
+}
+
+void Mesh::clearInstances()
+{
+	memset(m_MeshInstanceBufferGPU.mapPtr, 0, m_MeshInstanceBufferCPU.size() * sizeof(MeshInstanceData));
+	m_InstanceCount = 0;
+	m_MeshInstanceBufferCPU.clear();
+	m_MeshInstanceBufferCPU.resize(m_MaxInstanceCount);
 }
 
 void Mesh::updateInstanceDataGPU()

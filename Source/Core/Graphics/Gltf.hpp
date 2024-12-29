@@ -38,7 +38,7 @@ public:
 	std::vector<AABB> aabbs;
 	std::vector<Material> materials;
 	std::vector<Texture> textures;
-	std::vector<Mesh> meshes;
+
 
 	DescriptorSetLayout& getDescriptorSetLayout() { return m_SceneDescriptorSetLayout; }
 	DescriptorSet& getDescriptorSet() { return m_SceneDescriptorSet; }
@@ -51,7 +51,14 @@ protected:
 	/* Translates and creates cgltf_material/textures to the engine Material/Texture objects */
 	void createMaterials(RenderBackend& renderBackend, cgltf_material* cgltfMaterials, size_t cgltfMaterialsCount);
 	void createTextures(RenderBackend& renderBackend, cgltf_texture* gltfTextures, uint32_t textureCount);
-	void createMeshes(RenderBackend& renderBackend);
+
+	/* 
+		Create a single "uber" vertex/index buffer holding the whole scene's vertex/index data, 
+		so that it is only bound once at draw time.
+		Sub-meshes are contiguous sections of this global buffer.
+	*/
+	Mesh m_SceneGlobalMesh;
+	void createSceneGlobalMesh(RenderBackend& renderBackend);
 
 	/* From the materials and textures arrays, create the descriptor set. Must be called after createMaterial/createTextures */
 	DescriptorSetLayout m_SceneDescriptorSetLayout;

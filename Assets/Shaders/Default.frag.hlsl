@@ -35,12 +35,22 @@ struct PushConstants
 Texture2D sceneTextures[]  : register(t1, space2);
 SamplerState sceneTextureSamplers[]  : register(t1, space2);
 
+float4 SampleMaterial(int textureId, float2 texCoord)
+{
+    return sceneTextures[textureId].Sample(sceneTextureSamplers[pc.materialId], texCoord);
+}
+
+static const float PI = 3.14159265359;
+
 float4 main(PSInput input) : SV_TARGET
 {
-	float3 L = float3(0.25f, -1.0f, 0.0f);
-	float d = max(0.0f, dot(input.Normal.xyz, L));
+	const float3 L = float3(0.25f, -1.0f, 0.0f); // light direction
+    const float3 C = float3(0.7f, 0.7f, 0.7f);  // light emission
 
-    float3 color = sceneTextures[sceneMaterials[pc.materialId].baseColorTexId].Sample(sceneTextureSamplers[pc.materialId], input.TexCoord).rgb;
+	float cosTheta = max(0.0f, dot(normalize(input.Normal.xyz), L));
+    const float fr = 1.0f / PI;
+    const float3 albedo = SampleMaterial(sceneMaterials[pc.materialId].baseColorTexId, input.TexCoord).rgb;
+    const float3 emissive = sceneMaterials[pc.materialId].emissiveTexId == -1 ? float3(0.0f, 0.0f, 0.0f) : SampleMaterial(sceneMaterials[pc.materialId].emissiveTexId, input.TexCoord).rgb;
 
-	return float4(d * color * pc.debugColor.rgb, 1.0f);
+	return float4(emissive + albedo * fr * C * cosTheta, 1.0f);
 }

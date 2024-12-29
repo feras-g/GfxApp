@@ -102,19 +102,22 @@ protected:
 class UI
 {
 public:
+
+
+
 	/* 
 		Render the viewport window, can modify the camera view parameters if
 		window size has changed
 	*/
 	static void renderSceneViewport(Camera& camera, const Texture& viewportTexture);
-	static void renderEditorControls();
+	static void renderGizmo(Camera& camera);
 
 	/* Mouse position inside the viewport window */
-	static inline glm::vec2 mousePos;
+	static inline glm::vec2 viewportMousePos;
 
 	/* Viewport window dimensions, corresponding to the displayed texture dimensions */
 	static inline glm::vec2 viewportSize;
-	static inline float aspectRatio = 1.0f;
+	static inline float viewportAspectRatio = 1.0f;
 	
 	/* True if mouse is hovering the viewport window */
 	static inline bool isViewportHovered = false;
@@ -122,8 +125,5 @@ public:
 
 	static inline PrimitiveNode* pLastSelectedPrimitive = nullptr;
 	static inline AABB* pLastSelectedPrimitiveAABB = nullptr;
-	static inline bool hasUpdatedMeshTransform = false;
-
 protected:
-	static void renderGizmo(Camera& camera);
 };

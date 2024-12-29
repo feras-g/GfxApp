@@ -20,7 +20,7 @@
 #include <Core/Graphics/Renderers/DebugMeshes.hpp>
 #include <Core/Graphics/Mesh.h>
 
-/* Temporary mesh data filled during node traversal, read at mesh creation time, deleted after */
+/* Temporary mesh geometry data filled during node traversal, used at mesh creation time, deleted after. */
 struct GeometryData
 {
 	std::vector<Vertex_PosNormalTexCoord::Element> vertices;
@@ -35,7 +35,7 @@ struct GeometryData
 	}
 };
 
-static std::vector<GeometryData> s_GeometryData;
+static GeometryData s_GeometryData;
 
 /* Additional information about a cgltf_texture gathered from processing the different gltf nodes : which format, sampler to use etc ... */
 struct GltfTextureInfo
@@ -82,7 +82,7 @@ static void processMeshNode(Scene& scene, MeshNode& meshNode, const cgltf_mesh& 
 	const bool flipY = scene.loadFlipY();
 
 	/* GLTF Primitive */
-	GeometryData& geometry = s_GeometryData[meshNode.nodeIndex];
+	GeometryData& geometry = s_GeometryData;
 	scene.meshNodes[meshNode.nodeIndex].primitiveNodes.resize(gltfMeshNode.primitives_count);
 	for (size_t primitiveIdx = 0; primitiveIdx < gltfMeshNode.primitives_count; primitiveIdx++)
 	{
@@ -178,19 +178,6 @@ static void processMeshNode(Scene& scene, MeshNode& meshNode, const cgltf_mesh& 
 			}
 		}
 
-		/*
-			Bounding box updates for mesh (bounding box of encompassing all primitives)
-			and current primitive
-		*/
-		/* Update the global bounding box (bounding box of the whole mesh) */
-		AABB& primitiveAabb = scene.aabbs[primitiveNode.aabbIndex];
-		const glm::vec3 primitiveAABBCenter = (primitiveAabb.pMin + primitiveAabb.pMax) * 0.5f;
-		const glm::vec3 primitiveAABBExtent = primitiveAabb.pMax - primitiveAabb.pMin;
-
-		/* Debug mesh for this primitive's bounding box */
-		glm::mat4 T = glm::translate(glm::identity<glm::mat4>(), primitiveAABBCenter);
-		glm::mat4 S = glm::scale(glm::identity<glm::mat4>(), primitiveAABBExtent);
-
 		/* Material should already be loaded before calling processMeshNode() */
 		if (cgltfPrimitive.material)
 		{
@@ -222,7 +209,6 @@ static void process(Scene& scene, const cgltf_node& cgltfNode)
 			MeshNode& meshNode = scene.meshNodes.emplace_back(MeshNode());
 			meshNode.nodeIndex = meshNodeIndex;
 			meshNode.name = cgltfNode.name ? cgltfNode.name : "Mesh_" + std::to_string(meshNode.nodeIndex);
-			s_GeometryData.push_back(GeometryData());
 			cgltf_node_transform_world(&cgltfNode, glm::value_ptr(meshNode.worldMatrix));
 			processMeshNode(scene, meshNode, *cgltfNode.mesh);
 			visitedGltfMeshNodes[cgltfNode.mesh] = meshNodeIndex;
@@ -314,7 +300,7 @@ void Scene::createTextures(RenderBackend& renderBackend, cgltf_texture* gltfText
 	/* Create textures */
 	textures.resize(textureCount + 1);
 
-	/* Fallback texture */
+	/* Default texture */
 	textures[0].debugName = "Fallback Texture";
 	textures[0].desc.width = (uint32_t)images[0].imageInfo.width;
 	textures[0].desc.height = (uint32_t)images[0].imageInfo.height;
@@ -345,16 +331,11 @@ void Scene::createTextures(RenderBackend& renderBackend, cgltf_texture* gltfText
 	images.clear();
 }
 
-void Scene::createMeshes(RenderBackend& renderBackend)
+void Scene::createSceneGlobalMesh(RenderBackend& renderBackend)
 {
-	for (MeshNode& meshNode : meshNodes)
-	{
-		meshNode.meshIndex = meshes.size();
-		Mesh& mesh = meshes.emplace_back(Mesh());
-		GeometryData& geometry = s_GeometryData[meshNode.meshIndex];
-		mesh.createFromData<Vertex_PosNormalTexCoord::Element>(renderBackend, geometry.vertices, geometry.indices, geometry.triangles, meshNode.worldMatrix);
-		geometry.clear();
-	}
+	GeometryData& geometry = s_GeometryData;
+	m_SceneGlobalMesh.createFromData<Vertex_PosNormalTexCoord::Element>(renderBackend, geometry.vertices, geometry.indices, geometry.triangles, meshNodes[0].worldMatrix);
+	geometry.clear();
 }
 
 void Scene::createDescriptorSet(RenderBackend& renderBackend)
@@ -457,7 +438,7 @@ void Scene::createFromFile(RenderBackend& renderBackend, const char* filename, G
 		LOG_ERROR("[GLTFModel::createFromFile] Could not parse file : {} (error : {})", fullAbsolutePath, (int)result);
 	}
 
-	createMeshes(renderBackend);
+	createSceneGlobalMesh(renderBackend);
 
 	printSceneStats();
 }
@@ -465,7 +446,6 @@ void Scene::createFromFile(RenderBackend& renderBackend, const char* filename, G
 void Scene::printSceneStats()
 {
 	LOG_DEBUG("=== SCENE STATS ===");
-	LOG_DEBUG("{} meshes", meshes.size());
 	LOG_DEBUG("{} aabbs", aabbs.size());
 	LOG_DEBUG("{} materials", materials.size());
 	LOG_DEBUG("{} textures", textures.size());
@@ -483,14 +463,14 @@ void Scene::draw(RenderBackend& renderBackend, const DescriptorSet& frameDescrip
 	/* Bind global descriptor set for materials, textures that will be indexed into by the different primitives */
 	renderBackend.bindDescriptorSet(cmdBuffer, 2, pipeline, m_SceneDescriptorSet);
 
+	Mesh& mesh = m_SceneGlobalMesh;
+	renderBackend.bindDescriptorSet(cmdBuffer, 0, pipeline, frameDescriptorSet);
+	renderBackend.bindDescriptorSet(cmdBuffer, 1, pipeline, mesh.getDescriptorSet());
+	renderBackend.bindVertexBuffer(cmdBuffer, mesh.getVertexBuffer());
+	renderBackend.bindIndexBuffer(cmdBuffer, mesh.getIndexBuffer());
+
 	for (MeshNode& meshNode : meshNodes)
 	{
-		Mesh& mesh = meshes[meshNode.meshIndex];
-		renderBackend.bindDescriptorSet(cmdBuffer, 0, pipeline, frameDescriptorSet);
-		renderBackend.bindDescriptorSet(cmdBuffer, 1, pipeline, mesh.getDescriptorSet());
-		renderBackend.bindVertexBuffer(cmdBuffer, mesh.getVertexBuffer());
-		renderBackend.bindIndexBuffer(cmdBuffer, mesh.getIndexBuffer());
-
 		for (const PrimitiveNode& primitive : meshNode.primitiveNodes)
 		{
 			PrimitiveNode::PushConstant primitivePushConstant;
@@ -502,25 +482,26 @@ void Scene::draw(RenderBackend& renderBackend, const DescriptorSet& frameDescrip
 		}
 	}
 
+
 	/* Draw debug meshes */
+	DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).clearInstances();
 	for (MeshNode& mesh : meshNodes)
 	{
-		renderBackend.bindPipeline(cmdBuffer, DebugLineRenderer::getGraphicsPipeline());
-
 		for (const PrimitiveNode& primitive : mesh.primitiveNodes)
 		{
-			renderBackend.setPolygonMode(cmdBuffer, PolygonMode::FILL);
-			renderBackend.bindDescriptorSet(cmdBuffer, 0, DebugLineRenderer::getGraphicsPipeline(), frameDescriptorSet);
-			renderBackend.bindDescriptorSet(cmdBuffer, 1, DebugLineRenderer::getGraphicsPipeline(), DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).getDescriptorSet());
-
 			const AABB& aabb = aabbs[primitive.aabbIndex];
-
 			glm::mat4 T = glm::translate(glm::identity<glm::mat4>(), (aabb.pMax + aabb.pMin) * 0.5f);
 			glm::mat4 S = glm::scale(glm::identity<glm::mat4>(), aabb.pMax - aabb.pMin);
-
-			DebugLineRenderer::draw(DebugMeshType::UNIT_CUBE, T*S, glm::vec4(1.0f, 1.0f, 0.0f, 1.0f), renderBackend, cmdBuffer);
+			DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).addInstance(T * S);
 		}
 	}
+	DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).updateInstanceDataGPU();
+
+	renderBackend.bindPipeline(cmdBuffer, DebugLineRenderer::getGraphicsPipeline());
+	renderBackend.setPolygonMode(cmdBuffer, PolygonMode::LINE);
+	renderBackend.bindDescriptorSet(cmdBuffer, 0, DebugLineRenderer::getGraphicsPipeline(), frameDescriptorSet);
+	renderBackend.bindDescriptorSet(cmdBuffer, 1, DebugLineRenderer::getGraphicsPipeline(), DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).getDescriptorSet());
+	DebugLineRenderer::draw(DebugMeshType::UNIT_CUBE, glm::identity<glm::mat4>(), glm::vec4(1.0f, 1.0f, 0.0f, 1.0f), renderBackend, cmdBuffer);
 }
 
 void Scene::createMaterials(RenderBackend& renderBackend, cgltf_material* cgltfMaterials, size_t cgltfMaterialsCount)
@@ -554,7 +535,7 @@ void Scene::createMaterials(RenderBackend& renderBackend, cgltf_material* cgltfM
 		}
 		else if (gltfMaterial->has_pbr_specular_glossiness)
 		{
-			LOG_DEBUG("");
+			LOG_DEBUG("Not Implemented.");
 		}
 
 		if (gltfMaterial->emissive_texture.texture)

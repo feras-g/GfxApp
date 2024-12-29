@@ -25,6 +25,7 @@ public:
 	void setIsFirstMouseMiddleClick(bool value) { m_isFirstMiddleMouseClick = value; };
 	void setIsFirstMouseRightClick(bool value) { m_isFirstRightClickMouse = value; };
 
+	glm::mat4& getView() { return  m_CameraCPUData.view; }
 	const glm::mat4& getView() const { return  m_CameraCPUData.view; }
 	const glm::mat4& getProjection() const { return  m_CameraCPUData.projection; }
 

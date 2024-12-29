@@ -87,12 +87,12 @@ void DebugLineRenderer::draw(DebugMeshType type, glm::mat4 modelMatrix, glm::vec
     m_PushConstant.color = color;
     m_PushConstant.modelMatrix = modelMatrix;
     renderBackend.pushConstants(cmdBuffer, m_GraphicsPipeline, ShaderStage(int(ShaderStage::SHADER_STAGE_VERTEX) | int(ShaderStage::SHADER_STAGE_FRAGMENT)), 0, sizeof(m_PushConstant), &m_PushConstant);
-    renderBackend.drawIndexed(m_DebugMeshes[typeIdx].getIndexCount(), 1, 0, 1);
+    renderBackend.drawIndexed(m_DebugMeshes[typeIdx].getIndexCount(), m_DebugMeshes[typeIdx].getInstanceCount(), 0, 1);
 }
 
 void DebugLineRenderer::createDebugMeshes(RenderBackend& renderBackend)
 {
-    static constexpr int maxInstances = 1;
+    static constexpr int maxInstances = 4096;
 
     m_DebugMeshes[static_cast<size_t>(DebugMeshType::UNIT_CUBE)] = Mesh(maxInstances);
     m_DebugMeshes[static_cast<size_t>(DebugMeshType::UNIT_CUBE)].createFromData<Vertex_PosOnly::Element>(renderBackend, UnitCube::vertices, UnitCube::indices, {});

@@ -13,6 +13,7 @@
 #include <ThirdParty/ImGuizmo/ImGuizmo.h>
 
 #include <Core/Util/Utils.h>
+#include <Core/Window/Input.h>
 
 #include <fstream>
 
@@ -422,22 +423,25 @@ void UI::renderSceneViewport(Camera& camera, const Texture& viewportTexture)
     ImGuiWindowFlags imguiWinFlags = 0;
 
     viewportSize = { viewportTexture.desc.width, viewportTexture.desc.height };
-    hasUpdatedMeshTransform = false;
 
     ImGui::Begin("Viewport", 0, imguiWinFlags);
 
-    mousePos = EngineImGui::getMousePosInsideItem();
+    viewportMousePos = EngineImGui::getMousePosInsideItem();
     EngineImGui::image(viewportTexture, viewportTexture.debugName);
     isViewportHovered = ImGui::IsItemHovered();
 
     renderGizmo(camera);
-
     ImGui::End();
 }
 
 void UI::renderGizmo(Camera& camera)
 {
-    static ImGuizmo::OPERATION currentGizmoOperation = ImGuizmo::OPERATION::TRANSLATE;
+    static ImGuizmo::OPERATION currentImGuizmoOp = ImGuizmo::TRANSLATE;
+
+    InputManager& input = InputManager::getInstance();
+    if (input.isKeyDown(EngineKey::EngineKey_T)) { currentImGuizmoOp = ImGuizmo::OPERATION::TRANSLATE; }
+    if (input.isKeyDown(EngineKey::EngineKey_R)) { currentImGuizmoOp = ImGuizmo::OPERATION::ROTATE; }
+    if (input.isKeyDown(EngineKey::EngineKey_E)) { currentImGuizmoOp = ImGuizmo::OPERATION::SCALE; }
 
     ImGuizmo::SetOrthographic(false);
     ImGuizmo::BeginFrame();
@@ -450,25 +454,24 @@ void UI::renderGizmo(Camera& camera)
     {
         glm::mat4 proj = camera.getProjection();
         proj[1][1] *= -1.0f;
+        
+        glm::mat4& gizmoMatrix = UI::pLastSelectedPrimitive->worldMatrix;
+        glm::mat4 gizmoDeltaMatrix;
 
-        glm::mat4 gizmoMatrix = glm::translate(glm::identity<glm::mat4>(), (UI::pLastSelectedPrimitiveAABB->pMin + UI::pLastSelectedPrimitiveAABB->pMax) * 0.5f);
-        glm::mat4 gizmoDeltaMatrix = glm::translate(glm::identity<glm::mat4>(), (UI::pLastSelectedPrimitiveAABB->pMin + UI::pLastSelectedPrimitiveAABB->pMax) * 0.5f); /* Gizmo Translation/Rotation/Scale delta */
-
-        if (ImGuizmo::Manipulate(&camera.getView()[0][0], &proj[0][0], currentGizmoOperation, ImGuizmo::MODE::LOCAL, &gizmoMatrix[0][0], &gizmoDeltaMatrix[0][0]))
+        if (ImGuizmo::Manipulate(&camera.getView()[0][0], &proj[0][0], currentImGuizmoOp, ImGuizmo::MODE::WORLD, &gizmoMatrix[0][0], &gizmoDeltaMatrix[0][0]))
         {
-            hasUpdatedMeshTransform = true;
-        }
-
-        if (UI::hasUpdatedMeshTransform)
-        {
-            if (currentGizmoOperation != ImGuizmo::OPERATION::ROTATE)
+            if (currentImGuizmoOp != ImGuizmo::OPERATION::ROTATE)
             {
                 UI::pLastSelectedPrimitiveAABB->pMin = gizmoDeltaMatrix * glm::vec4(UI::pLastSelectedPrimitiveAABB->pMin, 1.0f);
                 UI::pLastSelectedPrimitiveAABB->pMax = gizmoDeltaMatrix * glm::vec4(UI::pLastSelectedPrimitiveAABB->pMax, 1.0f);
             }
-
-            UI::pLastSelectedPrimitive->worldMatrix = UI::pLastSelectedPrimitive->worldMatrix * gizmoDeltaMatrix;
         }
-        UI::hasUpdatedMeshTransform = false;
     }
+
+    float camDistance = 8.f;
+    float viewManipulateRight = ImGui::GetWindowPos().x + viewportSize.x;
+    float viewManipulateTop = ImGui::GetWindowPos().y;
+
+    glm::mat4 view = camera.getView();
+    ImGuizmo::ViewManipulate(&view[0][0], camDistance, ImVec2(viewManipulateRight - 128, viewManipulateTop), ImVec2(128, 128), ImU32(0x10101010));
 }

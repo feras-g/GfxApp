@@ -26,8 +26,8 @@ struct MeshInstanceData
 class Mesh
 {
 public:
-	Mesh() : m_MeshInstanceBufferCPU(kMaxInstancesPerMesh), m_MaxInstanceCount(kMaxInstancesPerMesh) {}
-	Mesh(size_t maxInstanceCount) : m_MeshInstanceBufferCPU(maxInstanceCount), m_MaxInstanceCount(maxInstanceCount) {}
+	Mesh() :m_MaxInstanceCount(kMaxInstancesPerMesh) { m_MeshInstanceBufferCPU.resize(kMaxInstancesPerMesh); }
+	Mesh(size_t maxInstanceCount) : m_MaxInstanceCount(maxInstanceCount) { m_MeshInstanceBufferCPU.resize(maxInstanceCount); }
 
 	/*
 	 *	Creates the vertex, index, triangle buffer and descriptor set for the mesh
@@ -38,7 +38,8 @@ public:
 	 */
 	template<typename T>
 	void createFromData(RenderBackend& renderBackend, std::span<const T> vertices, std::span<const uint32_t> indices, std::span<const TriangleIndices> triangles, glm::mat4 modelMatrix = glm::identity<glm::mat4>());
-	void addInstance(glm::mat4 modelInstance);
+	size_t addInstance(glm::mat4 modelInstance);
+	void clearInstances();
 	void updateInstanceDataGPU();
 	constexpr uint32_t getInstanceCount() const { return m_InstanceCount; }
 	constexpr uint32_t getVertexCount() const { return m_VertexCount; }

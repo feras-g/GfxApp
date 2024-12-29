@@ -50,6 +50,8 @@ protected:
 
 	/* True if the renderer scene is shown inside a UI viewport window, instead of swapchain */
 	bool m_bShowSceneInViewport = true;
+
+	size_t m_UserCameraFrustumDebugMeshInstanceIndex;
 };
 
 void GltfSample::sampleInit()
@@ -77,7 +79,7 @@ void GltfSample::sampleInit()
 		BISTRO,
 	};
 
-	m_GltfScene.createFromFile(*pRenderBackend, modelPath[TEST_MOUSE_PICKING_V2], GLTFLoadOption::LOAD_OPTION_FLIP_Y_COORD);
+	m_GltfScene.createFromFile(*pRenderBackend, modelPath[BISTRO], GLTFLoadOption::LOAD_OPTION_FLIP_Y_COORD);
 
 	/* Create a descriptor set for data constant in a frame */
 	for (size_t frameIdx = 0; frameIdx < RenderBackend::NUM_FRAMES_IN_FLIGHT; frameIdx++)
@@ -114,6 +116,9 @@ void GltfSample::sampleInit()
 	};
 
 	DebugLineRenderer::init(*pRenderBackend, debugLineRendererDescSetLayout, m_ForwardRenderer.getColorAttachment(), m_ForwardRenderer.getDepthAttachment());
+
+	/* Add debug mesh for camera frustum */
+	m_UserCameraFrustumDebugMeshInstanceIndex = DebugLineRenderer::getMesh(DebugMeshType::NDC_CUBE).addInstance({});
 
 	if (not m_bShowSceneInViewport)
 	{
@@ -178,8 +183,8 @@ void GltfSample::render()
 			glm::mat4 T = glm::translate(glm::identity<glm::mat4>(), m_UserCamera.controller.getPosition());
 			glm::mat4 R = glm::mat3(glm::inverse(m_UserCamera.getView()));
 			glm::mat4 S = glm::inverse(m_UserCamera.getProjection());
-			DebugLineRenderer::draw(DebugMeshType::NDC_CUBE, T * R * S, glm::vec4(1.0f, 0.0f, 1.0f, 1.0f), renderBackend, cmdBuffer);
-
+			DebugLineRenderer::getMesh(DebugMeshType::NDC_CUBE).updateInstanceData(renderBackend, m_UserCameraFrustumDebugMeshInstanceIndex, MeshInstanceData{ .model = T * R * S });
+			DebugLineRenderer::draw(DebugMeshType::NDC_CUBE, glm::identity<glm::mat4>(), glm::vec4(1.0f, 0.0f, 1.0f, 1.0f), renderBackend, cmdBuffer);
 		}
 		m_ForwardRenderer.endRenderPass(renderBackend, cmdBuffer);
 
@@ -222,7 +227,7 @@ void GltfSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
 	{
 		LOG_INFO("{} {}", InputManager::getInstance().mouse.posCursorClient.x, InputManager::getInstance().mouse.posCursorClient.y);
 		
-		glm::vec3 ndcMousePos = glm::vec3((UI::mousePos / UI::viewportSize) * 2.0f - 1.0f, 1.0f);
+		glm::vec3 ndcMousePos = glm::vec3((UI::viewportMousePos / UI::viewportSize) * 2.0f - 1.0f, 1.0f);
 		glm::vec4 clipMousePos = glm::vec4(ndcMousePos.x, ndcMousePos.y, 1.0f, 1.0f);
 		glm::vec4 viewMousePos = glm::inverse(m_pCurrentCamera->getProjection()) * glm::vec4(ndcMousePos, 1.0f);
 		glm::vec4 rayViewSpace = glm::vec4(viewMousePos.x, viewMousePos.y, -1.0f, 0.0f);
