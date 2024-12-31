@@ -79,7 +79,7 @@ void GltfSample::sampleInit()
 		BISTRO,
 	};
 
-	m_GltfScene.createFromFile(*pRenderBackend, modelPath[BISTRO], GLTFLoadOption::LOAD_OPTION_FLIP_Y_COORD);
+	m_GltfScene.createFromFile(*pRenderBackend, modelPath[SPONZA], GLTFLoadOption::LOAD_OPTION_FLIP_Y_COORD);
 
 	/* Create a descriptor set for data constant in a frame */
 	for (size_t frameIdx = 0; frameIdx < RenderBackend::NUM_FRAMES_IN_FLIGHT; frameIdx++)

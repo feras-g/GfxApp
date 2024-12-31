@@ -532,10 +532,10 @@ static void processGltfMeshNode(Scene& scene, MeshNode& meshNode, const cgltf_me
 				for (size_t i = 0; i < attribute.data->count; i++)
 				{
 					cgltf_accessor_read_float(attribute.data, i, &geometry.vertices[vertexOffset + i].normal.x, numComponents);
-					if (flipY)
-					{
-						geometry.vertices[vertexOffset + i].normal.y *= -1.0f;
-					}
+					//if (flipY)
+					//{
+					//	geometry.vertices[vertexOffset + i].normal.y *= -1.0f;
+					//}
 				}
 			}
 			else if (attribute.type == cgltf_attribute_type_texcoord)

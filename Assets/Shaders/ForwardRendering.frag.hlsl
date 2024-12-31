@@ -47,7 +47,7 @@ float4 main(PSInput input) : SV_TARGET
 	const float3 L = float3(0.25f, -1.0f, 0.0f); // light direction
     const float3 C = float3(0.7f, 0.7f, 0.7f);  // light emission
 
-	float cosTheta = max(0.0f, dot(normalize(input.Normal.xyz), L));
+	float cosTheta = max(0.0f, dot(normalize(input.Normal.xyz), -L));
     const float fr = 1.0f / PI;
     const float3 albedo = SampleMaterial(sceneMaterials[pc.materialId].baseColorTexId, input.TexCoord).rgb;
     const float3 emissive = sceneMaterials[pc.materialId].emissiveTexId == -1 ? float3(0.0f, 0.0f, 0.0f) : SampleMaterial(sceneMaterials[pc.materialId].emissiveTexId, input.TexCoord).rgb;

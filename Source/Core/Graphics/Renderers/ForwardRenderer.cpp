@@ -93,7 +93,7 @@ void ForwardRenderer::createShaders(RenderBackend& renderBackend)
 	m_VertexShader.desc = { .stage = ShaderStage::SHADER_STAGE_VERTEX, .shaderFilename = "Default.vert.hlsl" };
 	
 	renderBackend.createShader(m_VertexShader);
-	m_FragmentShader.desc = { .stage = ShaderStage::SHADER_STAGE_FRAGMENT, .shaderFilename = "Default.frag.hlsl" };
+	m_FragmentShader.desc = { .stage = ShaderStage::SHADER_STAGE_FRAGMENT, .shaderFilename = "ForwardRendering.frag.hlsl" };
 
 	renderBackend.createShader(m_FragmentShader);
 	m_bShadersCreated = true;
