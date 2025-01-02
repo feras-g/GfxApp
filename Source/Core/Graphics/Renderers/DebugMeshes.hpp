@@ -10,7 +10,6 @@ enum class DebugMeshType { UNIT_CUBE, NDC_CUBE, SPHERE, COUNT };
 class DebugLineRenderer
 {
 public:
-
 	static void init(RenderBackend& renderBackend, std::span<DescriptorSetLayout> descriptorSetLayouts, const RenderPassAttachment& colorAttachment, const RenderPassAttachment& depthAttachment);
 	static void draw(DebugMeshType type, glm::mat4 modelMatrix, glm::vec4 color, RenderBackend& renderBackend, CommandBuffer cmdBuffer);
 	static Mesh& getMesh(DebugMeshType type) { return m_DebugMeshes[static_cast<size_t>(type)]; }

@@ -6,12 +6,21 @@
 
 #include <Core/EngineImGui.h>
 
+struct RendererDesc
+{
+	std::vector<DescriptorSetLayout> descriptorSetLayouts;
+	std::vector<PushConstantRange> pushConstantRanges;
+	RenderPassAttachment colorAttachment;
+	RenderPassAttachment depthAttachment;
+};
+
 class BaseRenderer
 {
 public:
 	/*
 		@param descriptorSetLayouts[in] Information about how many descriptor sets, and their layout needed when creating the shaders
 	*/
+	virtual void init(RenderBackend& renderBackend, const RendererDesc& desc) {};
 	virtual void init(RenderBackend& renderBackend, std::span<DescriptorSetLayout> descriptorSetLayouts, uint32_t renderWidth, uint32_t renderHeight) {};
 	virtual void beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) {};
 	virtual void endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) {};
@@ -42,5 +51,4 @@ protected:
 	GraphicsPipeline m_GraphicsPipeline;
 	Shader m_VertexShader;
 	Shader m_FragmentShader;
-
 };

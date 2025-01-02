@@ -6,11 +6,11 @@
 #include <Core/Graphics/Renderers/ForwardRenderer.hpp>
 #include <Core/Graphics/Renderers/DebugMeshes.hpp>
 #include <Core/Util/Utils.h>
-#include <Core/Graphics/FrameData.hpp>
 
 #include <Core/Graphics/Renderers/RendererCommon.hpp>
 #include <Core/Graphics/Renderers/FullscreenPass.h>
 #include <Core/Graphics/Intersection.hpp>
+
 
 class GltfSample : public BaseSampleApp
 {
@@ -29,10 +29,7 @@ public:
 	void displayUI();
 
 protected:
-	Scene m_GltfScene;
-
-	Shader m_VS;
-	Shader m_FS;
+	Scene m_Scene;
 
 	RendererCommon m_RendererCommonResources;
 	ForwardRenderer m_ForwardRenderer;
@@ -42,11 +39,6 @@ protected:
 	DescriptorSetLayout m_FrameDescriptorSetLayout;
 
 	FullscreenQuadRenderer m_FullscreenQuad;
-
-	std::vector<FrameData> m_FrameData;
-
-	void createFrameData();
-	void updateFrameData();
 
 	/* True if the renderer scene is shown inside a UI viewport window, instead of swapchain */
 	bool m_bShowSceneInViewport = true;
@@ -58,8 +50,6 @@ void GltfSample::sampleInit()
 {
 	EngineImGui::init(App::pWindow->getHandle(), App::pRenderBackend.get());
 	printf("Initializing GltfSample\n");
-
-	createFrameData();
 
 	const char* modelPath[]
 	{
@@ -79,12 +69,11 @@ void GltfSample::sampleInit()
 		BISTRO,
 	};
 
-	m_GltfScene.createFromFile(*pRenderBackend, modelPath[SPONZA], GLTFLoadOption::LOAD_OPTION_FLIP_Y_COORD);
+	m_Scene.createFromFile(*pRenderBackend, modelPath[SPONZA], GLTFLoadOption::LOAD_OPTION_FLIP_Y_COORD);
 
 	/* Create a descriptor set for data constant in a frame */
 	for (size_t frameIdx = 0; frameIdx < RenderBackend::NUM_FRAMES_IN_FLIGHT; frameIdx++)
 	{
-		
 		m_FrameDescriptorSet.push_back(DescriptorSet());
 		m_FrameDescriptorSet.back().desc.layout.bindings = 
 		{
@@ -97,7 +86,7 @@ void GltfSample::sampleInit()
 	{ 
 		m_FrameDescriptorSet[0].desc.layout,
 		Mesh::getOrCreateDescriptorSetLayout(*pRenderBackend),
-		m_GltfScene.getDescriptorSetLayout(),
+		m_Scene.getDescriptorSetLayout(),
 	};
 
 	std::array<PushConstantRange, 1> forwardRendererPushConstantRanges =
@@ -115,6 +104,7 @@ void GltfSample::sampleInit()
 		Mesh::getOrCreateDescriptorSetLayout(*pRenderBackend),
 	};
 
+
 	DebugLineRenderer::init(*pRenderBackend, debugLineRendererDescSetLayout, m_ForwardRenderer.getColorAttachment(), m_ForwardRenderer.getDepthAttachment());
 
 	/* Add debug mesh for camera frustum */
@@ -129,25 +119,11 @@ void GltfSample::sampleInit()
 	m_FullscreenQuad.init(*pRenderBackend, m_RendererCommonResources.offscreenColorAttachment, "FullscreenTexture.frag.hlsl", {});
 }
 
-void GltfSample::displayUI()
-{
-	if (m_bShowSceneInViewport)
-	{
-		UI::renderSceneViewport(*m_pCurrentCamera, m_ForwardRenderer.getColorAttachmentTexture());
-	}
-
-	UI_CameraControls();
-	UI_ShaderEditor();
-	m_ForwardRenderer.displayUI();
-}
-
 void GltfSample::update(float dt)
 {
-	m_CanMoveCamera = (UI::isViewportHovered);
-
-	updateFrameData();
-	EngineImGui::update(dt);
 	BaseSampleApp::update(dt);
+	m_CanMoveCamera = (UI::isViewportHovered);
+	EngineImGui::update(dt);
 	InputManager& input = InputManager::getInstance();
 	m_pCurrentCamera->update(m_CanMoveCamera, dt);
 	displayUI();
@@ -173,7 +149,7 @@ void GltfSample::render()
 			pRenderBackend->setViewports(1, &viewportDesc);
 			pRenderBackend->setScissors(1, &scissorDesc);
 			pRenderBackend->setPolygonMode(cmdBuffer, PolygonMode::FILL);
-			m_GltfScene.draw(renderBackend, frameDescriptorSet, m_ForwardRenderer.getGraphicsPipeline(), cmdBuffer);
+			m_Scene.draw(renderBackend, frameDescriptorSet, m_ForwardRenderer.getGraphicsPipeline(), cmdBuffer);
 
 			/* Draw camera frustum */
 			renderBackend.bindPipeline(cmdBuffer, DebugLineRenderer::getGraphicsPipeline());
@@ -202,6 +178,23 @@ void GltfSample::render()
 	pRenderBackend->submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
 
+void GltfSample::cleanup()
+{
+	EngineImGui::cleanup();
+}
+
+void GltfSample::displayUI()
+{
+	if (m_bShowSceneInViewport)
+	{
+		UI::renderSceneViewport(*m_pCurrentCamera, m_ForwardRenderer.getColorAttachmentTexture());
+	}
+
+	UI_CameraControls();
+	UI_ShaderEditor();
+	m_ForwardRenderer.displayUI();
+}
+
 void GltfSample::onWindowSizeChanged(uint32_t width, uint32_t height)
 {
 	BaseSampleApp::onWindowSizeChanged(width, height);
@@ -217,7 +210,6 @@ void GltfSample::onMouseMove(uint32_t x, uint32_t y)
 	BaseSampleApp::onMouseMove(x, y);
 }
 
-static glm::mat4 T;
 void GltfSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
 {
 	BaseSampleApp::onLeftMouseButtonDown(x, y);
@@ -245,14 +237,14 @@ void GltfSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
 		int closestMeshIdx = -1;
 		int closestPrimitiveIdx = -1;
 
-		for (size_t meshIdx = 0; meshIdx < m_GltfScene.meshNodes.size(); meshIdx++)
+		for (size_t meshIdx = 0; meshIdx < m_Scene.meshNodes.size(); meshIdx++)
 		{
-			MeshNode& mesh = m_GltfScene.meshNodes[meshIdx];
+			MeshNode& mesh = m_Scene.meshNodes[meshIdx];
 
 			for (size_t primIdx = 0; primIdx < mesh.primitiveNodes.size(); primIdx++)
 			{
 				const PrimitiveNode& primitive = mesh.primitiveNodes[primIdx];
-				const AABB& aabb = m_GltfScene.aabbs[primitive.aabbIndex];
+				const AABB& aabb = m_Scene.aabbs[primitive.aabbIndex];
 
 				Ray_AABB_IntersectionResult primHit = IntersectionTests::rayAABB(ray, aabb);
 
@@ -276,9 +268,9 @@ void GltfSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
 		if (closestMeshIdx != -1 && closestPrimitiveIdx - 1)
 		{
 			LOG_TRACE("closest tmin = {} (Mesh : {} Primitive : {})", closestTmin, closestMeshIdx, closestPrimitiveIdx);
-			PrimitiveNode& prim = m_GltfScene.meshNodes[closestMeshIdx].primitiveNodes[closestPrimitiveIdx];
-			UI::pLastSelectedPrimitive = &m_GltfScene.meshNodes[closestMeshIdx].primitiveNodes[closestPrimitiveIdx];
-			UI::pLastSelectedPrimitiveAABB = &m_GltfScene.aabbs[prim.aabbIndex];
+			PrimitiveNode& prim = m_Scene.meshNodes[closestMeshIdx].primitiveNodes[closestPrimitiveIdx];
+			UI::pLastSelectedPrimitive = &m_Scene.meshNodes[closestMeshIdx].primitiveNodes[closestPrimitiveIdx];
+			UI::pLastSelectedPrimitiveAABB = &m_Scene.aabbs[prim.aabbIndex];
 		}
 	}
 }
@@ -330,33 +322,6 @@ void GltfSample::UI_CameraControls()
 	m_UserCamera.displayUI();
 
 	EngineImGui::endWindow();
-}
-
-void GltfSample::cleanup()
-{
-	EngineImGui::cleanup();
-}
-
-void GltfSample::createFrameData()
-{
-	m_FrameData.resize(RenderBackend::NUM_FRAMES_IN_FLIGHT);
-	for (size_t frameIdx = 0; frameIdx < RenderBackend::NUM_FRAMES_IN_FLIGHT; frameIdx++)
-	{
-		m_FrameData[frameIdx].GPUData.uniformBuffer.desc.usageFlags = BufferDesc::UNIFORM_BUFFER;
-		m_FrameData[frameIdx].GPUData.uniformBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
-		m_FrameData[frameIdx].GPUData.uniformBuffer.desc.sizeBytes = sizeof(FrameData::CPUData);
-		pRenderBackend->createBuffer(m_FrameData[frameIdx].GPUData.uniformBuffer, &m_FrameData[frameIdx].CPUData, sizeof(FrameData::CPUData));
-	}
-}
-
-void GltfSample::updateFrameData()
-{
-	const int frameIdx = pRenderBackend->getCurrentFrameIndex();
-	m_FrameData[frameIdx].CPUData.viewProjection = m_pCurrentCamera->getProjection() * m_pCurrentCamera->getView();
-	m_FrameData[frameIdx].CPUData.viewInv = glm::inverse(m_pCurrentCamera->getView());
-	m_FrameData[frameIdx].CPUData.projectionInv = glm::inverse(m_pCurrentCamera->getProjection());
-	m_FrameData[frameIdx].CPUData.dt = Timer::getTime();
-	memcpy(m_FrameData[frameIdx].GPUData.uniformBuffer.mapPtr, &m_FrameData[frameIdx].CPUData, sizeof(m_FrameData[frameIdx].CPUData));
 }
 
 int main()
