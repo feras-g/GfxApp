@@ -16,7 +16,7 @@ struct cgltf_texture;
 
 class RenderBackend;
 
-enum GLTFLoadOption
+enum SceneLoadOption
 {
 	LOAD_OPTION_NONE,
 	LOAD_OPTION_FLIP_Y_COORD	/* When loading the verticex, flip the Y for Vulkan. */
@@ -25,7 +25,7 @@ enum GLTFLoadOption
 class Scene
 {
 public:
-	void createFromFile(RenderBackend& renderBackend, const char* filename, GLTFLoadOption loadOptions);
+	void createFromFile(RenderBackend& renderBackend, const char* filename, SceneLoadOption loadOptions);
 
 	void draw(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer);
 	bool loadFlipY() { return m_FlipY; };

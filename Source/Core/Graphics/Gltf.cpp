@@ -81,11 +81,11 @@ static void processGltfMeshNode(Scene& scene, MeshNode& meshNode, const cgltf_me
 static void traverseGltfNodes(Scene& model, const cgltf_node& cgltfNode);
 static void destroyStaticResources();
 
-void Scene::createFromFile(RenderBackend& renderBackend, const char* filename, GLTFLoadOption loadOptions)
+void Scene::createFromFile(RenderBackend& renderBackend, const char* filename, SceneLoadOption loadOptions)
 {
 	static const std::string modelBaseFolder(GenericUtils::getWorkingDirectoryPath() + "/Assets/Models/");
 
-	if ((loadOptions & GLTFLoadOption::LOAD_OPTION_FLIP_Y_COORD) == GLTFLoadOption::LOAD_OPTION_FLIP_Y_COORD)
+	if ((loadOptions & SceneLoadOption::LOAD_OPTION_FLIP_Y_COORD) == SceneLoadOption::LOAD_OPTION_FLIP_Y_COORD)
 	{
 		m_FlipY = true;
 	}
@@ -402,9 +402,6 @@ static void loadGltfTexturesImages(std::string textureDirectory, cgltf_texture* 
 /* Responsible of Dispatching the node type specialized processing function */
 static void processGltfNode(Scene& scene, const cgltf_node& cgltfNode)
 {
-	glm::mat4 nodeMat;
-	cgltf_node_transform_world(&cgltfNode, glm::value_ptr(nodeMat));
-
 	if (cgltfNode.mesh)
 	{
 		auto ite = s_visitedGltfMeshNodes.find(cgltfNode.mesh);
@@ -420,9 +417,7 @@ static void processGltfNode(Scene& scene, const cgltf_node& cgltfNode)
 		}
 		else
 		{
-			MeshNode& meshNode = scene.meshNodes[ite->second];
-			cgltf_node_transform_world(&cgltfNode, glm::value_ptr(meshNode.worldMatrix));
-			processGltfMeshNode(scene, meshNode, *cgltfNode.mesh);
+			processGltfMeshNode(scene, scene.meshNodes[ite->second], *cgltfNode.mesh);
 		}
 	}
 
