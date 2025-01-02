@@ -51,13 +51,20 @@ void GltfSample::sampleInit()
 	EngineImGui::init(App::pWindow->getHandle(), App::pRenderBackend.get());
 	printf("Initializing GltfSample\n");
 
-	const char* modelPath[]
+	struct ModelDesc
 	{
-		"test/mousePicking/mousePickingTest.glb",
-		"test/mousePicking/shapes.glb",
-		"sponza-gltf-pbr/sponza.glb",
-		"sphere/sphere.gltf",
-		"bistro/bistro.glb",
+		const char* path;
+		SceneLoadOption loadOption;
+	};
+
+	ModelDesc modelPath[]
+	{
+		{ "test/mousePicking/mousePickingTest.glb",  SceneLoadOption::LOAD_OPTION_FLIP_Y_COORD },
+		{ "test/mousePicking/shapes.glb",  SceneLoadOption::LOAD_OPTION_FLIP_Y_COORD },
+		{ "sponza-gltf-pbr/sponza.glb",  SceneLoadOption::LOAD_OPTION_FLIP_Y_COORD },
+		{ "sphere/sphere.gltf",  SceneLoadOption::LOAD_OPTION_FLIP_Y_COORD },
+		{ "bistro/bistro.glb",  SceneLoadOption::LOAD_OPTION_FLIP_Y_COORD },
+		{ "quixel_moss_ground/moss_ground.gltf",  SceneLoadOption::LOAD_OPTION_FLIP_Y_COORD },
 	};
 
 	enum modelNames
@@ -67,9 +74,10 @@ void GltfSample::sampleInit()
 		SPONZA,
 		SPHERE,
 		BISTRO,
+		MOSS_GROUND,
 	};
 
-	m_Scene.createFromFile(*pRenderBackend, modelPath[SPONZA], GLTFLoadOption::LOAD_OPTION_FLIP_Y_COORD);
+	m_Scene.createFromFile(*pRenderBackend, modelPath[MOSS_GROUND].path, modelPath[MOSS_GROUND].loadOption);
 
 	/* Create a descriptor set for data constant in a frame */
 	for (size_t frameIdx = 0; frameIdx < RenderBackend::NUM_FRAMES_IN_FLIGHT; frameIdx++)
@@ -145,9 +153,6 @@ void GltfSample::render()
 		m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
 		{
 			/* Draw Scene */
-			m_ForwardRenderer.bindPipeline(renderBackend, cmdBuffer);
-			pRenderBackend->setViewports(1, &viewportDesc);
-			pRenderBackend->setScissors(1, &scissorDesc);
 			pRenderBackend->setPolygonMode(cmdBuffer, PolygonMode::FILL);
 			m_Scene.draw(renderBackend, frameDescriptorSet, m_ForwardRenderer.getGraphicsPipeline(), cmdBuffer);
 
@@ -167,6 +172,8 @@ void GltfSample::render()
 		/* Swapchain */
 		pRenderBackend->beginRenderPassSwapchain();
 		{
+			pRenderBackend->setViewports(1, &viewportDesc);
+			pRenderBackend->setScissors(1, &scissorDesc);
 			//m_FullscreenQuad.bindPipeline(renderBackend, cmdBuffer);
 			//pRenderBackend->setPolygonMode(cmdBuffer, PolygonMode::FILL);
 			//m_FullscreenQuad.render(renderBackend, cmdBuffer);
