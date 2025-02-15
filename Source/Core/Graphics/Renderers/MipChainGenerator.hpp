@@ -14,7 +14,6 @@ protected:
 
 	static inline Shader m_ComputeShader;
 	static inline ComputePipeline m_ComputePipeline;
-	static inline DescriptorSet m_DescriptorSet;
 
 	struct PushConstant
 	{

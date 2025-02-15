@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Core/CommonIncludes.h>
+#include <Core/Graphics/CommonRendererResources.hpp>
 #include <Core/Graphics/Components/RenderBackend.h>
 #include <Core/Graphics/FrameData.hpp>
 #include <Core/Window/Window.h>
@@ -29,11 +30,6 @@ public:
 protected:
 	Camera m_UserCamera;
 	Camera m_EditorCamera;
-	Camera* m_pCurrentCamera = nullptr;
+	Camera* m_pActiveCamera;
 	bool m_CanMoveCamera = false;
-
-	/* Contains data that is uniform in a given frame (camera, time) */
-	std::array<FrameData, RenderBackend::NUM_FRAMES_IN_FLIGHT> m_FrameData;
-	void createFrameData();
-	void updateFrameData();
 };

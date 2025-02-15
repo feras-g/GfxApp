@@ -2,9 +2,9 @@
 
 struct PSInput
 {
-	[[vk::location(0)]] float4 Normal : NORMAL0;
-	[[vk::location(1)]] float2 TexCoord : TEXCOORD0;
-	[[vk::location(2)]] float4 PosWS : POSITION0;
+	[[vk::location(0)]] float3 PosWS : POSITION0;
+	[[vk::location(1)]] float3 Normal : NORMAL0;
+	[[vk::location(2)]] float2 TexCoord : TEXCOORD0;
 };
 
 [[vk::combinedImageSampler]][[vk::binding(1)]]

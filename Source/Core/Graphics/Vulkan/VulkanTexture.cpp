@@ -5,21 +5,32 @@
 void VulkanTexture::destroy()
 {
 	VkDevice device = VulkanRenderBackend::getVulkanContext().device;
-	vkDestroyImage(device, image, nullptr);
-	vkDestroyImageView(device, imageView, nullptr);
+
+	if (imageView)
+	{
+		vkDestroyImageView(device, imageView, nullptr);
+		imageView = VK_NULL_HANDLE;
+	}
 
 	for (int i = 0; i < kMaxMipLevels; i++)
 	{
-		if (mipLevelImageView[i] == VK_NULL_HANDLE)
+		if (mipLevelImageView[i] != VK_NULL_HANDLE)
 		{
-			break;
+			vkDestroyImageView(device, mipLevelImageView[i], nullptr);
+			mipLevelImageView[i] = VK_NULL_HANDLE;
 		}
-
-		vkDestroyImageView(device, mipLevelImageView[i], nullptr);
 	}
 
-	vkFreeMemory(device, memory, nullptr);
-	image = VK_NULL_HANDLE;
-	memory = VK_NULL_HANDLE;
-	imageView = VK_NULL_HANDLE;
+	if (image)
+	{
+		vkDestroyImage(device, image, nullptr);
+		image = VK_NULL_HANDLE;
+	}
+
+	if (memory)
+	{
+		vkFreeMemory(device, memory, nullptr);
+		memory = VK_NULL_HANDLE;
+	}
+
 }

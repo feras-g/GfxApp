@@ -347,7 +347,6 @@ void Win32Event::onMouseWheel(WPARAM wParam)
 void Win32Event::onLeftMouseButtonDown(LPARAM lParam)
 {
 	InputManager& input = InputManager::getInstance();
-	input.mouse.isLeftMouseButtonDown = true;
 	input.mouse.posLeftButtonClick.x = GET_X_LPARAM(lParam);
 	input.mouse.posLeftButtonClick.y = GET_Y_LPARAM(lParam);
 }

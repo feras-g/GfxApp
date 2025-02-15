@@ -2,6 +2,8 @@
 
 #include <Core/Graphics/Components/RenderBackend.h>
 
+#include <unordered_map>
+
 const unsigned int WorkGroupSizeX = 16;
 const unsigned int WorkGroupSizeY = 16;
 
@@ -11,6 +13,9 @@ void MipChainGenerator::generate(RenderBackend& renderBackend, Texture& texture)
 	static bool m_bIsPipelineCreated = false;
 	static bool m_bIsDescriptorSetCreated = false;
 
+	/* Allows reusing a descriptor set for a given number of mip-maps to generate */
+	static std::unordered_map<size_t, DescriptorSet> mipCountToDescriptorSet;
+
 	if (not m_bIsShaderCreated)
 	{
 		m_ComputeShader.desc.stage = ShaderStage::SHADER_STAGE_COMPUTE;
@@ -19,28 +24,33 @@ void MipChainGenerator::generate(RenderBackend& renderBackend, Texture& texture)
 		m_bIsShaderCreated = true;
 	}
 
-	/* Create a descriptor set containing a descriptor array of image views to each mip level */
-	DescriptorBinding binding[1];
-	binding[0].debugName = "Mip levels descriptor array";
-	binding[0].bindingNumber = 0;
-	binding[0].descriptorCount = texture.desc.mipLevels;
-	binding[0].descriptorType = DescriptorType::STORAGE_IMAGE;
-	binding[0].shaderStages = ShaderStage::SHADER_STAGE_COMPUTE;
-
-	for (int mipLevel = 0; mipLevel < texture.desc.mipLevels; mipLevel++)
+	/* Create or update descriptor set holding descriptor array with each mip level */
+	auto search = mipCountToDescriptorSet.find(texture.desc.mipLevels);
+	if (search == mipCountToDescriptorSet.end())
 	{
-		binding[0].imageDescriptorData.push_back({ texture.gfxApiResourceHandle, ImageLayout::GENERAL, mipLevel });
-	}
+		mipCountToDescriptorSet.insert({ texture.desc.mipLevels, DescriptorSet() });
 
-	if (not m_bIsDescriptorSetCreated)
-	{
-		m_DescriptorSet.desc.layout.bindings.push_back(binding[0]);
-		renderBackend.createDescriptorSet(m_DescriptorSet);
-		m_bIsDescriptorSetCreated = true;
+		std::vector<ImageDescriptor> mipDescriptors(texture.desc.mipLevels);
+		for (int mipLevel = 0; mipLevel < texture.desc.mipLevels; mipLevel++)
+		{
+			mipDescriptors[mipLevel] = { texture.gfxApiResourceHandle, ImageLayout::GENERAL, mipLevel };
+		}
+
+		mipCountToDescriptorSet[texture.desc.mipLevels].addImageDescriptorBinding(DescriptorType::STORAGE_IMAGE, ShaderStage::SHADER_STAGE_COMPUTE, texture.desc.mipLevels, mipDescriptors);
+
+		renderBackend.createDescriptorSet(mipCountToDescriptorSet[texture.desc.mipLevels]);
 	}
 	else
 	{
-		renderBackend.updateDescriptorSet(m_DescriptorSet, binding);
+		std::vector<ImageDescriptor> mipDescriptors(texture.desc.mipLevels);
+		for (int mipLevel = 0; mipLevel < texture.desc.mipLevels; mipLevel++)
+		{
+			mipDescriptors[mipLevel] = { texture.gfxApiResourceHandle, ImageLayout::GENERAL, mipLevel };
+		}
+
+		mipCountToDescriptorSet[texture.desc.mipLevels].updateDescriptorBindingData(0, mipDescriptors);
+		
+		renderBackend.updateDescriptorSet(mipCountToDescriptorSet[texture.desc.mipLevels]);
 	}
 
 	/* Compute pipeline */
@@ -51,7 +61,7 @@ void MipChainGenerator::generate(RenderBackend& renderBackend, Texture& texture)
 		m_ComputePipeline.desc.pushConstantRanges.push_back({ 0, sizeof(m_PushConstants), ShaderStage::SHADER_STAGE_COMPUTE });
 		m_bIsPipelineCreated = true;
 	}
-	m_ComputePipeline.desc.descriptorSetLayouts = { m_DescriptorSet.desc.layout };
+	m_ComputePipeline.desc.descriptorSetLayouts = { mipCountToDescriptorSet[texture.desc.mipLevels].layout };
 	renderBackend.createComputePipeline(m_ComputePipeline);
 
 	unsigned int dstTexWidth = texture.desc.width / 2;
@@ -70,7 +80,7 @@ void MipChainGenerator::generate(RenderBackend& renderBackend, Texture& texture)
 #ifdef ENGINE_DEBUG_BUILD
 		LOG_INFO("WorkGroupCountX : {} | WorkGroupCountY : {}", WorkGroupCountX, WorkGroupCountY);
 #endif // ENGINE_DEBUG_BUILD
-		renderBackend.bindDescriptorSet(cmdBuffer, 0, m_ComputePipeline, m_DescriptorSet);
+		renderBackend.bindDescriptorSet(cmdBuffer, 0, m_ComputePipeline, mipCountToDescriptorSet[texture.desc.mipLevels]);
 		renderBackend.bindPipeline(cmdBuffer, m_ComputePipeline);
 		renderBackend.pushConstants(cmdBuffer, m_ComputePipeline, ShaderStage::SHADER_STAGE_COMPUTE, 0, sizeof(m_PushConstants), &m_PushConstants);
 		renderBackend.dispatch(cmdBuffer, WorkGroupCountX, WorkGroupCountY, 1);

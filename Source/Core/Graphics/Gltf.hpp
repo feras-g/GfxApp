@@ -10,7 +10,12 @@
 #include <Core/Graphics/Triangle.hpp>
 
 /* Forward decls */
-struct MeshNode;
+struct Node;
+struct GltfMesh;
+struct Skin;
+struct Joint;
+struct AnimationData;
+
 struct cgltf_material;
 struct cgltf_texture;
 
@@ -27,21 +32,34 @@ class Scene
 public:
 	void createFromFile(RenderBackend& renderBackend, const char* filename, SceneLoadOption loadOptions);
 
-	void draw(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer);
+	void drawStaticMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer);
+	void drawSkinnedMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer);
+	void updateAnimation(RenderBackend& renderBackend, size_t animationIndex, float time);
+	void updateJoint(Node& node);
+
 	bool loadFlipY() { return m_FlipY; };
 	
 	int sceneGlobalAabbIndex = -1;
-
 	void printSceneStats();
 
-	std::vector<MeshNode> meshNodes;
+	std::vector<int> rootNodeIndices;
+
+	std::vector<Node> nodes;
+	std::vector<GltfMesh> meshes;
+	std::vector<Joint> joints;
+	std::vector<AnimationData> animations;
+
 	std::vector<AABB> aabbs;
 	std::vector<Material> materials;
 	std::vector<Texture> textures;
+	std::vector<Skin> skins;
 
+	std::vector<int> staticMeshList;
+	std::vector<int> skinnedMeshList;
 
-	DescriptorSetLayout& getDescriptorSetLayout() { return m_SceneDescriptorSetLayout; }
 	DescriptorSet& getDescriptorSet() { return m_SceneDescriptorSet; }
+
+	glm::mat4 getGlobalMatrix(const Node& node);
 
 protected:
 	bool m_FlipY = false;
@@ -61,7 +79,6 @@ protected:
 	void createSceneGlobalMesh(RenderBackend& renderBackend);
 
 	/* From the materials and textures arrays, create the descriptor set. Must be called after createMaterial/createTextures */
-	DescriptorSetLayout m_SceneDescriptorSetLayout;
 	DescriptorSet m_SceneDescriptorSet;
 	void createDescriptorSet(RenderBackend& renderBackend);
 	
@@ -73,11 +90,15 @@ protected:
 	Buffer m_MaterialsGPUBuffer;
 	DescriptorSet m_MaterialsDescriptorSet;
 
+	Buffer m_MeshSkeletonGPUBuffer;
+
 	BVH m_SceneBVH;
 };
 
-/* A primitive is a part of a mesh, describing a section of the vertex/index buffer */
-struct PrimitiveNode
+/* 
+	A primitive is a part of a mesh, describing a section of the vertex/index buffer.
+*/
+struct GltfMeshPrimitive
 {
 	uint32_t firstVertex = 0;
 	uint32_t vertexCount = 0;
@@ -85,9 +106,9 @@ struct PrimitiveNode
 	uint32_t indexCount = 0;
 	uint32_t materialId = 0;
 
-	glm::mat4 worldMatrix;
-
 	glm::vec4 debugColor{ 1.0f, 1.0f, 1.0f, 1.0f };
+
+	glm::mat4 worldMatrix = glm::identity<glm::mat4>(); /* Additional world matrix for this primitive only. Different from the world matrix of the whole mesh. */
 
 	struct PushConstant
 	{
@@ -104,11 +125,132 @@ struct PrimitiveNode
 	int aabbIndex = -1;
 };
 
-struct MeshNode
+struct Node
 {
-	int meshIndex = -1;
-	int nodeIndex = -1;
 	std::string name = "?";
-	std::vector<PrimitiveNode> primitiveNodes;
-	glm::mat4 worldMatrix;
+	int parentNodeIndex = -1;
+	int nodeIndex = -1;
+	int meshIndex = -1;
+	int jointIndex = -1;
+	int skinIndex = -1;
+
+	std::vector<int> childNodesIndices;
+
+	/* Joint */
+	glm::mat4 inverseBindMatrix = glm::identity<glm::mat4>();	/* The matrix transforming geometry from object space to joint space */
+
+	glm::vec3 translation = glm::vec3(0);
+	glm::quat rotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+	glm::vec3 scale = glm::vec3(1);
+	glm::mat4 localMatrix = glm::identity<glm::mat4>();
+
+	glm::mat4 getLocalMatrix() const
+	{
+		return glm::translate(glm::mat4(1.0f), translation) * glm::mat4(rotation) * glm::scale(glm::mat4(1.0f), scale) * localMatrix;
+	}
+};
+
+struct GltfMesh
+{
+	std::vector<GltfMeshPrimitive> primitives;
+	glm::mat4 worldMatrix = glm::identity<glm::mat4>();
+	bool isASkinnedMesh = false;
+};
+
+struct Joint
+{
+	/*
+	 *	Vertices are transformed into the joint's coordinate space (with an inverseBindMatrix) to make transforms more convenient, then,
+	 *	the global transform of the joint is applied (Translation/Rotation).
+	 *	The succession of transforming the vertex into the joint's coordinate space,
+	 *	then applying joint's global transform is stored inside a single 4x4 matrix, the joint matrix.
+	 */
+	glm::mat4 jointMatrix = glm::mat4(1.0f);
+};
+
+enum AnimationPathType { PATH_INVALID, PATH_TRANSLATION, PATH_ROTATION, PATH_SCALE, PATH_WEIGHTS, PATH_COUNT };
+enum InterpolationType { INTERP_LINEAR, INTERP_STEP, INTERP_CUBIC_SPLINE, INTERP_COUNT };
+
+struct AnimationChannel
+{
+	int targetNodeIndex = -1;
+	int samplerIndex = -1;	/* Sampler index inside the animation data */
+	AnimationPathType pathType = AnimationPathType::PATH_INVALID;
+};
+
+struct AnimationKeyframe
+{
+	float time;
+	glm::vec4 value;
+};
+
+struct AnimationSampler
+{
+	InterpolationType interpolationType;
+	std::vector<AnimationKeyframe> keyframes;
+
+	int lastKeyframeIndex = 0;
+
+	glm::vec4 sample(float time, AnimationPathType pathType) const
+	{
+		time = std::fmodf(time, keyframes.back().time);
+
+		/* Find the keyframe interval surrounding the current time */
+		for (int i = 0; i < keyframes.size() - 1; i++)
+		{
+			if (time < keyframes[i + 1].time)
+			{
+				float alpha = (time - keyframes[i].time) / (keyframes[i + 1].time - keyframes[i].time);
+
+				if (pathType == AnimationPathType::PATH_ROTATION)
+				{
+					glm::quat q1;
+					q1.x = keyframes[i].value.x;
+					q1.y = keyframes[i].value.y;
+					q1.z = keyframes[i].value.z;
+					q1.w = keyframes[i].value.w;
+
+					glm::quat q2;
+					q2.x = keyframes[i + 1].value.x;
+					q2.y = keyframes[i + 1].value.y;
+					q2.z = keyframes[i + 1].value.z;
+					q2.w = keyframes[i + 1].value.w;
+
+					glm::quat qres = glm::slerp(q1, q2, alpha);
+
+					return glm::vec4(qres.x, qres.y, qres.z, qres.w);
+				}
+				else
+				{
+					return glm::mix(keyframes[i].value, keyframes[i + 1].value, alpha);
+				}
+			}
+		}
+
+		return glm::vec4(0);
+	}
+};
+
+struct AnimationData
+{
+	std::string name;
+
+	/*
+	 *	Samplers only holds raw values : scalars (input time), vectors (output) and how to interpolate between them.
+	 *	Animation channels give context about :
+	 *		- The node affected by the sampler (target node)
+	 *		- The animation path type : how to interpret the sampler output data (is this vec3 output value corresponding to a translation, rotation or scale ?)
+	 */
+	std::vector<AnimationChannel> channels;
+
+	/*
+	 *	Animation samplers hold input/output data and the type of interpolation between two outputs.
+	 *	Input/Output data describe a keyframe, where "input" is the keyframe time and "output" is the value of the transformation applied at this time.
+	 */	
+	std::vector<AnimationSampler> samplers;
+};
+
+struct Skin
+{
+	std::vector<int> jointNodesIndices;
 };

@@ -55,18 +55,24 @@ void TexturedTriangleSample::sampleInit()
 	m_Texture.desc.imageUsage = ImageUsage::USAGE_SAMPLED;
 	pRenderBackend->createTexture(m_Texture, m_Image.getDataPtr(), m_Image.getSizeBytes());
 
-	std::array<Vertex_PosNormalTexCoord::Element, 3> triangleVertices
+	std::array<StaticMeshVertex_PosNormalTexCoord::Element, 3> triangleVertices
 	{
 		// UV space is (0,0) in top-left corner
 		// NDC space origing is (-1, -1) in top-left corner. Y axis points down.
-		Vertex_PosNormalTexCoord::Element{.position = { -0.5f,  0.5f, 0.0f, 1.0f }, .texcoord = { 0.0f,  1.0f }}, // bottom left
-		Vertex_PosNormalTexCoord::Element{.position = {  0.5f,  0.5f, 0.0f, 1.0f }, .texcoord = { 1.0f,  1.0f }}, // bottom right
-		Vertex_PosNormalTexCoord::Element{.position = {  0.0f, -0.5f, 0.0f, 1.0f }, .texcoord = { 0.5f,  0.0f }}, // up
+		StaticMeshVertex_PosNormalTexCoord::Element{.position = { -0.5f,  0.5f, 0.0f, 1.0f }, .texcoord = { 0.0f,  1.0f }}, // bottom left
+		StaticMeshVertex_PosNormalTexCoord::Element{.position = {  0.5f,  0.5f, 0.0f, 1.0f }, .texcoord = { 1.0f,  1.0f }}, // bottom right
+		StaticMeshVertex_PosNormalTexCoord::Element{.position = {  0.0f, -0.5f, 0.0f, 1.0f }, .texcoord = { 0.5f,  0.0f }}, // up
 	};
 
-	m_TriangleMesh.createFromData<Vertex_PosNormalTexCoord::Element>(*pRenderBackend, triangleVertices, {});
+	m_TriangleMesh.createFromData<StaticMeshVertex_PosNormalTexCoord::Element>(*pRenderBackend, triangleVertices, {}, {});
 
-	m_FrameDescriptorSet.desc.layout.bindings.push_back(
+
+
+	m_FrameDescriptorSet.addBufferDescriptorBinding(DescriptorType::UNIFORM_BUFFER, ShaderStage::SHADER_STAGE_VERTEX, 1, { m_UserCamera.gfxApiResourceHandle, 0, m_Camera.ubo.desc.sizeBytes });
+	m_FrameDescriptorSet.addImageDescriptorBinding(DescriptorType::COMBINED_IMAGE_SAMPLER, ShaderStage::SHADER_STAGE_FRAGMENT, 1, { m_Texture.gfxApiResourceHandle, ImageLayout::SHADER_READ_ONLY });
+
+
+	m_FrameDescriptorSet.layout.bindings.push_back(
 		{
 			.debugName = "Descriptor Binding : Camera UBO",
 			.bindingNumber = 0,
@@ -75,11 +81,11 @@ void TexturedTriangleSample::sampleInit()
 			.shaderStages = ShaderStage::SHADER_STAGE_VERTEX,
 			.bufferDescriptorData
 			{
-				{ m_Camera.ubo.gfxApiResourceHandle, 0, m_Camera.ubo.desc.sizeBytes }
+				{ m_UserCamera. gfxApiResourceHandle, 0, m_Camera.ubo.desc.sizeBytes }
 			}
 		});
 
-	m_FrameDescriptorSet.desc.layout.bindings.push_back(
+	m_FrameDescriptorSet.layout.bindings.push_back(
 		{
 			.debugName = "Texture",
 			.bindingNumber = 1,
@@ -111,12 +117,12 @@ void TexturedTriangleSample::sampleInit()
 	pRenderBackend->createShader(m_FragmentShader_Textured);
 
 	m_TexturedMeshGraphicsPipeline.debugName = "Textured Mesh Graphics Pipeline";
-	m_TexturedMeshGraphicsPipeline.desc.vertexInputState.vertexBindings = Vertex_PosNormalTexCoord::bindings;
-	m_TexturedMeshGraphicsPipeline.desc.vertexInputState.vertexAttributes = Vertex_PosNormalTexCoord::attributes;
+	m_TexturedMeshGraphicsPipeline.desc.vertexInputState.vertexBindings = StaticMeshVertex_PosNormalTexCoord::bindings;
+	m_TexturedMeshGraphicsPipeline.desc.vertexInputState.vertexAttributes = StaticMeshVertex_PosNormalTexCoord::attributes;
 	m_TexturedMeshGraphicsPipeline.desc.VS = m_VertexShader_Mesh.gfxApiResourceHandle;
 	m_TexturedMeshGraphicsPipeline.desc.FS = m_FragmentShader_Textured.gfxApiResourceHandle;
 
-	std::array<DescriptorSetLayout, 2> setLayouts = { m_FrameDescriptorSet.desc.layout, m_TriangleMesh.getDescriptorSet().desc.layout };
+	std::array<DescriptorSetLayout, 2> setLayouts = { m_FrameDescriptorSet.layout, m_TriangleMesh.getDescriptorSet().layout };
 	m_TexturedMeshGraphicsPipeline.desc.descriptorSetLayouts = setLayouts;
 
 	RenderPassDesc renderPass;

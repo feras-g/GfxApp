@@ -7,7 +7,7 @@ class ForwardRenderer : public BaseRenderer
 public:
 	ForwardRenderer() = default;
 
-	void init(RenderBackend& renderBackend, RendererCommon& rendererCommon, std::span<DescriptorSetLayout> descriptorSetLayouts, std::span<PushConstantRange> pushConstantRanges);
+	void init(RenderBackend& renderBackend, CommonRenderResources& rendererCommon, std::span<DescriptorSetLayout> descriptorSetLayouts, std::span<PushConstantRange> pushConstantRanges);
 
 	virtual void beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) final override;
 
@@ -19,6 +19,12 @@ public:
 	Texture const& getDepthAttachmentTexture();
 	RenderPassAttachment const& getColorAttachment();
 	RenderPassAttachment const& getDepthAttachment();
+
+	GraphicsPipeline const& getStaticMeshGraphicsPipeline() const { return m_StaticMeshGraphicsPipeline; }
+	GraphicsPipeline const& getSkinnedMeshGraphicsPipeline() const { return m_SkinnedMeshGraphicsPipeline; }
+
+	void bindStaticMeshPipeline(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const { renderBackend.bindPipeline(cmdBuffer, m_StaticMeshGraphicsPipeline); }
+	void bindSkinnedMeshPipeline(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const { renderBackend.bindPipeline(cmdBuffer, m_SkinnedMeshGraphicsPipeline); }
 
 protected:
 	/* 
@@ -32,6 +38,12 @@ protected:
 
 	const uint32_t m_ColorAttachmentIndex = 0;
 	const uint32_t m_DepthAttachmentIndex = 1;
+
+	Shader m_StaticMeshVertexShader;
+	GraphicsPipeline m_StaticMeshGraphicsPipeline;
+
+	Shader m_SkinnedMeshVertexShader;
+	GraphicsPipeline m_SkinnedMeshGraphicsPipeline;
 
 	/*
 		0 : Color

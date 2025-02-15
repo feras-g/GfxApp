@@ -2,7 +2,7 @@
 
 #include <Core/Graphics/GraphicsResources.hpp>
 #include <Core/Graphics/Components/RenderBackend.h>
-#include <Core/Graphics/Renderers/RendererCommon.hpp>
+#include <Core/Graphics/CommonRendererResources.hpp>
 
 #include <Core/EngineImGui.h>
 
@@ -28,7 +28,6 @@ public:
 	virtual void destroy() {};
 	virtual void bindPipeline(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const;
 
-	GraphicsPipeline const& getGraphicsPipeline() { return m_GraphicsPipeline; }
 protected:
 	const char* m_debugName;
 
@@ -49,6 +48,6 @@ protected:
 	Rect m_ScissorDesc;
 	RenderPassDesc m_RenderPassDesc;
 	GraphicsPipeline m_GraphicsPipeline;
-	Shader m_VertexShader;
 	Shader m_FragmentShader;
+	Shader m_VertexShader;
 };

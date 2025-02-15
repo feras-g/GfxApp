@@ -150,10 +150,10 @@ void Mesh::createFromData(RenderBackend& renderBackend, std::span<const T> verti
 	updateInstanceDataGPU();
 
 	/* Create descriptor set layout once */
-	m_DescriptorSet.desc.layout = getOrCreateDescriptorSetLayout(renderBackend);
+	m_DescriptorSet.layout = getOrCreateDescriptorSetLayout(renderBackend);
 
 	/* Update descriptor set */
-	m_DescriptorSet.desc.layout.bindings[INSTANCE_BUFFER_BINDING].bufferDescriptorData = { { m_MeshInstanceBufferGPU.gfxApiResourceHandle, 0, m_MeshInstanceBufferGPU.desc.sizeBytes } };
+	m_DescriptorSet.addBufferDescriptorBinding(DescriptorType::STORAGE_BUFFER, ShaderStage::SHADER_STAGE_VERTEX, 1, { { m_MeshInstanceBufferGPU.gfxApiResourceHandle, 0, m_MeshInstanceBufferGPU.desc.sizeBytes } });
 
 	renderBackend.createDescriptorSet(m_DescriptorSet);
 }

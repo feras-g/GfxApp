@@ -33,7 +33,7 @@ public:
 	virtual void submitFrameCommandBuffer(QueueFamily queueFamily) = 0;
 	virtual void acquireNextSwapchainImage() = 0;
 	virtual void presentSwapchainImage() = 0;
-	virtual void beginRenderPass(std::span<RenderPassAttachment> attachments) = 0;
+	virtual void beginRenderPass(const std::span<RenderPassAttachment>& attachments) = 0;
 	virtual void beginRenderPassSwapchain() = 0;
 	virtual void endRenderPass() = 0;
 	
@@ -66,8 +66,8 @@ public:
 	virtual void bindIndexBuffer(const CommandBuffer& cmdBuffer, const Buffer& indexBuffer) = 0;
 	virtual void bindDescriptorSet(const CommandBuffer& cmdBuffer, uint32_t setIndex, const GraphicsPipeline& graphicsPipeline, const DescriptorSet& descriptorSet) = 0;
 	virtual void bindDescriptorSet(const CommandBuffer& cmdBuffer, uint32_t setIndex, const ComputePipeline& graphicsPipeline, const DescriptorSet& descriptorSet) = 0;
-	virtual void* mapBuffer(const Buffer& buffer, size_t offsetBytes, size_t sizeBytes) const = 0;
-	virtual void unmapBuffer(const Buffer& buffer) const = 0;
+	virtual void* mapBuffer(Buffer& buffer, size_t offsetBytes, size_t sizeBytes) = 0;
+	virtual void unmapBuffer(Buffer& buffer) = 0;
 
 	/* Return the API specific object handles corresponding to the generic object */
 	virtual void const * getApiTextureHandle(const Texture& texture) = 0;
@@ -165,7 +165,7 @@ public:
 	 */
 	virtual void createDescriptorSet(DescriptorSet& descriptorSet) = 0;
 	virtual void createDescriptorSetLayout(DescriptorSetLayout& layout) = 0;
-	virtual void updateDescriptorSet(DescriptorSet& descriptorSet, std::span<DescriptorBinding> descriptorBindings) = 0;
+	virtual void updateDescriptorSet(DescriptorSet& descriptorSet) = 0;
 
 	virtual void beginSingleUseCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily) = 0;
 	virtual void submitSingleUseCommandBuffer(CommandBuffer cmdBuffer, QueueFamily queueFamily) = 0;

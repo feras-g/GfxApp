@@ -450,12 +450,12 @@ void UI::renderGizmo(Camera& camera)
 
     canMousePick = isViewportHovered && (not ImGuizmo::IsOver());
 
-    if (nullptr != pLastSelectedPrimitive)
+    if (nullptr != pLastSelectedPrimitiveNode)
     {
         glm::mat4 proj = camera.getProjection();
         proj[1][1] *= -1.0f;
         
-        glm::mat4& gizmoMatrix = UI::pLastSelectedPrimitive->worldMatrix;
+        glm::mat4& gizmoMatrix = UI::pLastSelectedPrimitiveNode->worldMatrix;
         glm::mat4 gizmoDeltaMatrix;
 
         if (ImGuizmo::Manipulate(&camera.getView()[0][0], &proj[0][0], currentImGuizmoOp, ImGuizmo::MODE::WORLD, &gizmoMatrix[0][0], &gizmoDeltaMatrix[0][0]))

@@ -12,7 +12,7 @@ public:
 
     virtual void beginFrameCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily) final override;
     virtual void submitFrameCommandBuffer(QueueFamily queueFamily) final override;
-    virtual void beginRenderPass(std::span<RenderPassAttachment> attachments) final override;
+    virtual void beginRenderPass(const std::span<RenderPassAttachment>& attachments) final override;
     virtual void beginRenderPassSwapchain() final override;
     virtual void endRenderPass() final override;
     virtual void addImageMemoryBarrier(CommandBuffer& cmdBuffer, Texture& texture, ImageLayout newImageLayout);
@@ -35,7 +35,7 @@ public:
     virtual void createGraphicsPipeline(GraphicsPipeline& graphicsPipeline, const RenderPassDesc& renderPass) final override;
     virtual void createComputePipeline(ComputePipeline& computePipeline) final override;
     virtual void createDescriptorSet(DescriptorSet& descriptorSet) final override;
-    virtual void updateDescriptorSet(DescriptorSet& descriptorSet, std::span<DescriptorBinding> descriptorBindings) final override;
+    virtual void updateDescriptorSet(DescriptorSet& descriptorSet) final override;
 
     virtual void createDescriptorSetLayout(DescriptorSetLayout& layout) final override;
 
@@ -61,8 +61,8 @@ public:
     void submitSingleUseCommandBuffer(CommandBuffer cmdBuffer, QueueFamily queueFamily) final override;
 
     /* Buffer */
-    virtual void* mapBuffer(const Buffer& buffer, size_t offsetBytes, size_t sizeBytes) const final override;
-    virtual void unmapBuffer(const Buffer& buffer) const final override;
+    virtual void* mapBuffer(Buffer& buffer, size_t offsetBytes, size_t sizeBytes) final override;
+    virtual void unmapBuffer(Buffer& buffer) final override;
 
     static VulkanContext getVulkanContext();
 
@@ -89,9 +89,9 @@ protected:
     ResourceHandle createVulkanComputePipeline(const ComputePipelineDesc& desc);
     ResourceHandle createVulkanDescriptorSetLayout(const DescriptorSetLayout& layout);
     void createVulkanDescriptorSets(VkDescriptorPool descriptorPool, std::span<VkDescriptorSetLayout> inDescriptorLayouts, std::span<VkDescriptorSet> outDescriptorSets);
-    ResourceHandle createVulkanDescriptorSet(DescriptorSetDesc& desc);
+    ResourceHandle createVulkanDescriptorSet(DescriptorSet& descriptorSet);
     ResourceHandle createVulkanDescriptorPool(const DescriptorPoolDesc& desc);
-    virtual void updateVulkanDescriptorSet(VulkanDescriptorSet& vulkanDescriptorSet, std::span<DescriptorBinding> descriptorBindings);
+    virtual void updateVulkanDescriptorSet(const VulkanDescriptorSet& vulkanDescriptorSet, const DescriptorSet& descriptorSet);
     
     static inline bool createVulkanContext();
     static inline VulkanContext m_VulkanContext;
@@ -169,6 +169,8 @@ static constexpr VkFormat ConvertFormat(Format format)
         return VK_FORMAT_R32G32B32_SFLOAT;
     case Format::R32G32B32A32_SFLOAT:
         return VK_FORMAT_R32G32B32A32_SFLOAT;
+    case Format::R32G32_UINT:
+        return VK_FORMAT_R32G32_UINT;
     }
 
     return VK_FORMAT_UNDEFINED;

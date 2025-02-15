@@ -30,12 +30,12 @@ void OrbitCameraController::rotatePolar(float radians)
 
 void OrbitCameraController::updatePosition()
 {
-	m_Position.x = m_Center.x + m_Rho * cosf(m_Phi) * cosf(m_Theta);
-	m_Position.y = m_Center.y - m_Rho * sinf(m_Phi);
-	m_Position.z = m_Center.z + m_Rho * cosf(m_Phi) * sinf(m_Theta);
+	m_Position.x = m_Target.x + m_Rho * cosf(m_Phi) * cosf(m_Theta);
+	m_Position.y = m_Target.y + m_Rho * sinf(m_Phi);
+	m_Position.z = m_Target.z + m_Rho * cosf(m_Phi) * sinf(m_Theta);
 
-	m_ForwardVec = glm::normalize(m_Center - m_Position);
-	m_RightVec = glm::cross(glm::vec3(0, -1, 0), m_ForwardVec);
+	m_ForwardVec = glm::normalize(m_Target - m_Position);
+	m_RightVec = glm::cross(glm::vec3(0, 1, 0), m_ForwardVec);
 	m_UpVec = glm::cross(m_RightVec, m_ForwardVec);
 }
 
@@ -49,8 +49,8 @@ void OrbitCameraController::rotate(float azimuthAngleRadians, float polarAngleRa
 
 void OrbitCameraController::pan(glm::vec2 offset)
 {
-	m_Center += m_RightVec * -offset.x;
-	m_Center += m_UpVec * -offset.y;
+	m_Target += m_RightVec * -offset.x;
+	m_Target += m_UpVec * offset.y;
 
 	updatePosition();
 
@@ -70,9 +70,9 @@ glm::vec3& OrbitCameraController::getPosition()
 	return m_Position;
 }
 
-glm::vec3& OrbitCameraController::getCenter()
+glm::vec3& OrbitCameraController::getTarget()
 {
-	return m_Center;
+	return m_Target;
 }
 
 bool OrbitCameraController::displayUI()
@@ -81,7 +81,7 @@ bool OrbitCameraController::displayUI()
 
 	EngineImGui::text("Controller type : Arcball ");
 
-	needsUpdate |= EngineImGui::inputDragVec3("Sphere Center", glm::value_ptr(m_Center));
+	needsUpdate |= EngineImGui::inputDragVec3("Sphere Center", glm::value_ptr(m_Target));
 	needsUpdate |= EngineImGui::inputDragFloat("SphereRadius", m_Rho, 0.1f);
 	needsUpdate |= EngineImGui::inputDragFloat("Azimuth Angle (Radians)", m_Theta, 0.1f);
 	needsUpdate |= EngineImGui::inputDragFloat("Polar Angle (Radians)", m_Phi, 0.1f);

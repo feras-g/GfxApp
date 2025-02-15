@@ -123,7 +123,7 @@ public:
 	static inline bool isViewportHovered = false;
 	static inline bool canMousePick = false;
 
-	static inline PrimitiveNode* pLastSelectedPrimitive = nullptr;
+	static inline GltfMeshPrimitive* pLastSelectedPrimitiveNode = nullptr;
 	static inline AABB* pLastSelectedPrimitiveAABB = nullptr;
 protected:
 };

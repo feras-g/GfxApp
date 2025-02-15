@@ -10,12 +10,17 @@
 Camera::Camera(glm::vec3 pos, glm::vec3 target, glm::vec3 up, float fovDegrees, float aspectRatio, float zNear, float zFar)
 	: m_Position(pos), m_Target(target), m_Up(up), m_fovDegrees(fovDegrees), m_AspectRatio(aspectRatio), m_zNear(zNear), m_zFar(zFar), m_ProjectionNeedsUpdate(true)
 {
-	m_CameraCPUData.view = glm::lookAt(m_Position, m_Target, m_Up);
-	m_CameraCPUData.projection = glm::perspective(glm::radians(fovDegrees), m_AspectRatio, 0.1f, 100.0f);
+	setPosition(m_Position);
+	setTarget(m_Target);
+	updateView();
+	updateProj();
+
 }
 
 void Camera::init(float fovDegrees, float aspectRatio, float zNear, float zFar)
 {
+	setPosition(m_Position);
+	setTarget(m_Target);
 	m_CameraCPUData.view = glm::lookAt(m_Position, m_Target, m_Up);
 	m_CameraCPUData.projection = glm::perspective(glm::radians(fovDegrees), m_AspectRatio, zNear, zFar);
 	m_fovDegrees = fovDegrees;
@@ -29,11 +34,11 @@ void Camera::update(bool canUpdate, float deltaTime)
 {
 	InputManager& input = InputManager::getInstance();
 
-	const float rotationAmount = 0.1f;
-	const float translationAmount = 0.01f;
-
 	if (canUpdate)
 	{
+		static const float rotationAmount = 0.1f;
+		static const float translationAmount = 0.01f;
+
 		if (input.isKeyDown(EngineKey_UpArrow))
 		{
 			controller.rotate(0.0f, glm::radians(-rotationAmount));
@@ -63,13 +68,15 @@ void Camera::update(bool canUpdate, float deltaTime)
 		{
 			controller.zoom(-translationAmount);
 		}
+
+		setPosition(controller.getPosition());
+		setTarget(controller.getTarget());
+
+		updateView();
+		updateProj();
 	}
 
-	setPosition(controller.getPosition());
-	setTarget(controller.getCenter());
 
-	updateView();
-	updateProj();
 }
 
 void Camera::displayUI()
@@ -122,7 +129,7 @@ void Camera::pan(glm::vec2 middleMouseClickPos)
 
 	glm::vec2 mouseDelta = middleMouseClickPos - m_LastMiddleMouseClickPos;
 	m_LastMiddleMouseClickPos = middleMouseClickPos;
-	controller.pan(mouseDelta * 0.007f);
+	controller.pan(-mouseDelta * 0.007f);
 }
 
 void Camera::zoom(glm::vec2 rightMouseClickPos)
@@ -146,7 +153,7 @@ void Camera::setPosition(glm::vec3 position)
 
 void Camera::setTarget(glm::vec3 target)
 {
-	controller.setCenter(target);
+	controller.setTarget(target);
 	m_Target = target;
 }
 
@@ -158,4 +165,5 @@ void Camera::updateView()
 void Camera::updateProj()
 {
 	m_CameraCPUData.projection = glm::perspective(glm::radians(m_fovDegrees), m_AspectRatio, m_zNear, m_zFar);
+	m_CameraCPUData.projection[1][1] *= -1;
 }

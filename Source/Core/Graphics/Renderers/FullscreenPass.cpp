@@ -4,23 +4,12 @@ void FullscreenQuadRenderer::init(RenderBackend& renderBackend, const RenderPass
 {
 	m_ViewportDesc.width = m_ScissorDesc.width = renderBackend.getSwapchainWidth();
 	m_ViewportDesc.height = m_ScissorDesc.height = renderBackend.getSwapchainHeight();
-	m_ColorAttachment = colorAttachment;
-	m_RenderPassDesc.colorFormats = { m_ColorAttachment.getFormat() };
+	
+	renderPassDesc.colorFormats = { colorAttachment.getFormat() };
 
 	/* Default descriptor set */
 	DescriptorSet& descriptorSet = descriptorSets.emplace_back(DescriptorSet());
-	descriptorSet.desc.layout.bindings.push_back(
-		{
-			.debugName = "Descriptor Binding : Renderer Common Final render output",
-			.bindingNumber = 0,
-			.descriptorCount = 1,
-			.descriptorType = DescriptorType::COMBINED_IMAGE_SAMPLER,
-			.shaderStages = ShaderStage::SHADER_STAGE_FRAGMENT,
-			.imageDescriptorData
-			{
-				{ m_ColorAttachment.texture.gfxApiResourceHandle, ImageLayout::SHADER_READ_ONLY }
-			}
-		});
+	descriptorSet.addImageDescriptorBinding(DescriptorType::COMBINED_IMAGE_SAMPLER, ShaderStage::SHADER_STAGE_FRAGMENT, 1, { { colorAttachment.texture.gfxApiResourceHandle, ImageLayout::SHADER_READ_ONLY } });
 	renderBackend.createDescriptorSet(descriptorSet);
 
 	for (DescriptorSet& set : fragmentShaderDescriptorSets)
@@ -34,8 +23,8 @@ void FullscreenQuadRenderer::init(RenderBackend& renderBackend, const RenderPass
 
 void FullscreenQuadRenderer::render(RenderBackend& renderBackend, CommandBuffer& cmdBuffer)
 {
-	renderBackend.bindPipeline(cmdBuffer, m_GraphicsPipeline);
-	renderBackend.bindDescriptorSet(cmdBuffer, 0, m_GraphicsPipeline, descriptorSets[0]);
+	renderBackend.bindPipeline(cmdBuffer, graphicsPipeline);
+	renderBackend.bindDescriptorSet(cmdBuffer, 0, graphicsPipeline, descriptorSets[0]);
 	renderBackend.draw(3, 0, 1, 0);
 }
 
@@ -51,15 +40,14 @@ void FullscreenQuadRenderer::createShaders(RenderBackend& renderBackend, std::st
 
 void FullscreenQuadRenderer::createGraphicsPipeline(RenderBackend& renderBackend)
 {
-	m_GraphicsPipeline.debugName = "Fullscreen Renderer Pipeline";
-	m_GraphicsPipeline.desc.vertexInputState.vertexBindings = {};
-	m_GraphicsPipeline.desc.vertexInputState.vertexAttributes = {};
-	m_GraphicsPipeline.desc.VS = m_VertexShader.gfxApiResourceHandle;
-	m_GraphicsPipeline.desc.FS = m_FragmentShader.gfxApiResourceHandle;
+	graphicsPipeline.debugName = "Fullscreen Renderer Pipeline";
+	graphicsPipeline.desc.vertexInputState.vertexBindings = {};
+	graphicsPipeline.desc.vertexInputState.vertexAttributes = {};
+	graphicsPipeline.desc.VS = m_VertexShader.gfxApiResourceHandle;
+	graphicsPipeline.desc.FS = m_FragmentShader.gfxApiResourceHandle;
 	for (const DescriptorSet& set : descriptorSets)
 	{
-		m_GraphicsPipeline.desc.descriptorSetLayouts.push_back(set.desc.layout);
+		graphicsPipeline.desc.descriptorSetLayouts.push_back(set.layout);
 	}
-	renderBackend.createGraphicsPipeline(m_GraphicsPipeline, m_RenderPassDesc);
-	m_bGraphicsPipelineCreated = true;
+	renderBackend.createGraphicsPipeline(graphicsPipeline, renderPassDesc);
 }

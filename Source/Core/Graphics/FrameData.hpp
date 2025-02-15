@@ -18,6 +18,9 @@ struct FrameData
 	{
 		Buffer uniformBuffer;
 	} GPUData;
+
+
+	DescriptorSet descriptorSet;
 };
 
 #endif // !FRAME_DATA_H

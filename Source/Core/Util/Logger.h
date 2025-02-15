@@ -30,6 +30,7 @@ private:
 #define LOG_WARN(...)  
 #define LOG_INFO(...)
 #define LOG_DEBUG(...)
+#define LOG_TRACE(...)
 #define EXIT_ON_ERROR(...)
 #endif // ENGINE_DEBUG_BUILD
 

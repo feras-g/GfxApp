@@ -239,14 +239,14 @@ enum class DescriptorType : uint8_t
 	COUNT
 };
 
-struct ImageDescriptorData
+struct ImageDescriptor
 {
 	ResourceHandle imageHandle;
 	ImageLayout imageLayout = ImageLayout::UNDEFINED;
 	int mipLevel = -1; /* If mipLevel is -1, the image descriptor uses the image view to the whole image, otherwise, it uses the image view corresponding to the mip level */
 };
 
-struct BufferDescriptorData
+struct BufferDescriptor
 {
 	ResourceHandle bufferHandle;
 	uint32_t offset = 0;
@@ -264,8 +264,7 @@ struct DescriptorBinding
 	uint32_t descriptorCount = 0; // Number of descriptors contained in this binding (accessed as an array if count is greater than 1)
 	DescriptorType descriptorType = DescriptorType::NONE;
 	ShaderStage shaderStages; // Shader stages that can access this binding
-	std::vector<BufferDescriptorData> bufferDescriptorData; // Actual descriptor data associated to this binding
-	std::vector<ImageDescriptorData> imageDescriptorData; // Actual descriptor data associated to this binding
+
 };
 
 static constexpr const char* defaultShaderEntryPointName = "main";
@@ -275,14 +274,88 @@ struct DescriptorSetLayout : GraphicsApiResource
 	std::vector<DescriptorBinding> bindings;
 };
 
-struct DescriptorSetDesc
+class DescriptorSet : public GraphicsApiResource
 {
+public:
 	DescriptorSetLayout layout;
-};
 
-struct DescriptorSet : GraphicsApiResource
-{
-	DescriptorSetDesc desc;
+	void addBufferDescriptorBinding(DescriptorType type, ShaderStage stage, uint32_t count, const std::vector<BufferDescriptor>& bufferDescriptors)
+	{
+		layout.bindings.push_back(
+		{
+			.debugName = "Buffer Descriptor Binding",
+			.bindingNumber = lastBindingNumber++,
+			.descriptorCount = count,
+			.descriptorType = type,
+			.shaderStages = stage,
+		});
+
+		dataOffsetIndex.push_back(bufferDescriptorData.size());
+
+		for (const BufferDescriptor& bufferDescriptor : bufferDescriptors)
+		{
+			bufferDescriptorData.push_back(bufferDescriptor);
+		}
+	}
+
+	void addImageDescriptorBinding(DescriptorType type, ShaderStage stage, uint32_t count, const std::vector<ImageDescriptor>& imageDescriptors)
+	{
+		layout.bindings.push_back(
+			{
+				.debugName = "Image Descriptor Binding",
+				.bindingNumber = lastBindingNumber++,
+				.descriptorCount = count,
+				.descriptorType = type,
+				.shaderStages = stage
+			});
+		
+		dataOffsetIndex.push_back(imageDescriptorData.size());
+
+		for (const ImageDescriptor& imageDescriptor : imageDescriptors)
+		{
+			imageDescriptorData.push_back(imageDescriptor);
+		}
+	}
+
+	void updateDescriptorBindingData(size_t bindingNumber, std::vector<BufferDescriptor> updatedBufferDescriptor)
+	{
+		for (size_t i = dataOffsetIndex[bindingNumber], j = 0; i < layout.bindings[bindingNumber].descriptorCount ; i++, j++)
+		{
+			bufferDescriptorData[i] = updatedBufferDescriptor[j];
+		}
+	}
+
+	void updateDescriptorBindingData(size_t bindingNumber, std::vector<ImageDescriptor> updatedImageDescriptor)
+	{
+		for (size_t i = dataOffsetIndex[bindingNumber], j = 0; i < layout.bindings[bindingNumber].descriptorCount; i++, j++)
+		{
+			imageDescriptorData[i] = updatedImageDescriptor[j];
+		}
+	}
+
+	/* 
+	 *	bindingNumber The index of the binding in the descriptor set
+	 *	descriptorOffset needed if the binding is a descriptor array
+	 */
+	ImageDescriptor const & getImageDescriptor(size_t bindingNumber, size_t descriptorOffset = 0) const
+	{
+		return imageDescriptorData[dataOffsetIndex[bindingNumber] + descriptorOffset];
+	}
+
+	BufferDescriptor const& getBufferDescriptor(size_t bindingNumber, size_t descriptorOffset = 0) const
+	{
+		return bufferDescriptorData[dataOffsetIndex[bindingNumber] + descriptorOffset];
+	}
+
+private:
+	// Actual descriptor data associated to this binding
+	std::vector<BufferDescriptor> bufferDescriptorData;
+	std::vector<ImageDescriptor> imageDescriptorData;
+
+	/* Stores for each descriptor binding index, the starting offset into the buffer/image descriptor array */
+	std::vector<size_t> dataOffsetIndex;
+
+	uint32_t lastBindingNumber = 0;
 };
 
 struct DescriptorPoolSize
@@ -391,6 +464,8 @@ struct BufferDesc
 struct Buffer : GraphicsApiResource
 {
 	BufferDesc desc;
+
 	/* Host accessible pointer to GPU memory. Buffers are persistently mapped */
+	bool isMapped = false;
 	void* mapPtr = nullptr;
 };

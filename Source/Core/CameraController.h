@@ -20,23 +20,23 @@ public:
 		
 		return void
 	*/
-	virtual void translate(glm::mat4& view, glm::vec3& pos, glm::vec3& target, glm::vec3& up, const glm::vec3& offset) = 0;
-	virtual void rotate() = 0;
+
 	virtual glm::vec3& getPosition() { return m_Position; }
 
 protected:
 	glm::vec3 m_Up{ 0.0f, 1.0f, 0.0f };
 	glm::vec3 m_Position{ 0.0f, 0.0f, 10.0f }; // Camera position in cartesian coordinates
+	glm::vec3 m_Target{ 0.0f, 0.0f, 1.0f };
 };
 
 class FlyCameraController : public ICameraController
 {
 public:
-	virtual void translate(glm::mat4& view, glm::vec3& pos, glm::vec3& target, glm::vec3& up, const glm::vec3& translation) final override;
-	virtual void rotate() override;
+	void translate(glm::mat4& view, glm::vec3& pos, glm::vec3& target, glm::vec3& up, const glm::vec3& translation);
+	void rotate();
 };
 
-class OrbitCameraController
+class OrbitCameraController : ICameraController
 {
 public:
 	void rotate(float yawAngleRadians, float pitchAngleRadians);
@@ -47,9 +47,9 @@ public:
 
 	/* Returns cartesian coordinate position from spherical coordinates */
 	glm::vec3& getPosition();
-	glm::vec3& getCenter();
+	glm::vec3& getTarget();
 
-	void setCenter(glm::vec3 center) { m_Center = center; m_bIsUpdated = true;}
+	void setTarget(glm::vec3 target) { m_Target = target; m_bIsUpdated = true;}
 	void setPosition(glm::vec3 position) { m_Position = position; m_bIsUpdated = true;}
 	
 	void setRadius(float radius) { m_Rho = radius;	updatePosition(); }
@@ -64,18 +64,18 @@ protected:
 	void updatePosition();
 
 	const char* m_DebugName = "OrbitCameraController";
-	glm::vec3 m_Position{ 0.0f, 0.0f, 0.0f }; // Camera position in cartesian coordinates
-	glm::vec3 m_Center{ 0.0f, 0.0f, 1.0f };	  // Arcball sphere center - camera is rotated around this point
+	// Camera position in cartesian coordinates
+	// Arcball sphere center - camera is rotated around this point
 
-	float m_kMinimumRadius = 0.25f;
+	float m_kMinimumRadius = 0.0f;
 	float m_Rho = m_kMinimumRadius; // Radius of the sphere
 
 	float m_Phi = 0.0f; // Polar angle - Inclination - [0; PI]
-	float m_Theta = 0.0f; // Azimuth -  [0; 2*PI]
+	float m_Theta = M_PI_OVER_2; // Azimuth -  [0; 2*PI]
 
 	glm::vec3 m_ForwardVec{0.0f, 0.0f, -1.0f};
 	glm::vec3 m_RightVec{ 1.0f, 0.0f, 0.0f };
-	glm::vec3 m_UpVec{ 0.0f, -1.0f, 0.0f };
+	glm::vec3 m_UpVec{ 0.0f, 1.0f, 0.0f };
 
 	float m_PanSensitivity = 2;
 	float m_ZoomSensitivity = 2;

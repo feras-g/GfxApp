@@ -128,8 +128,6 @@ void PostFXSample::update(float dt)
 
 	EngineImGui::endWindow();
 
-	m_FullscreenPass.displayUI();
-
 	//printf("Updating PostFXSample\n");
 }
 
@@ -190,7 +188,7 @@ void PostFXSample::initComputeTechniques()
 
 		// Create descriptor set
 		{
-			parallelReductionConfig.descriptorSet.desc.layout.bindings.push_back(
+			parallelReductionConfig.descriptorSet.layout.bindings.push_back(
 				{
 					.debugName = "Descriptor Binding : Input Combined Image Sample",
 					.bindingNumber = 0,
@@ -203,7 +201,7 @@ void PostFXSample::initComputeTechniques()
 					}
 				});
 
-			parallelReductionConfig.descriptorSet.desc.layout.bindings.push_back(
+			parallelReductionConfig.descriptorSet.layout.bindings.push_back(
 				{
 					.debugName = "Descriptor Binding : Output Storage Image",
 					.bindingNumber = 1,
@@ -222,7 +220,7 @@ void PostFXSample::initComputeTechniques()
 		ComputePipeline& pipeline = parallelReductionConfig.pipeline;
 		pipeline.debugName = "Parallel Reduction";
 		pipeline.desc.CS = parallelReductionConfig.shader.gfxApiResourceHandle;
-		pipeline.desc.descriptorSetLayouts.push_back(parallelReductionConfig.descriptorSet.desc.layout);
+		pipeline.desc.descriptorSetLayouts.push_back(parallelReductionConfig.descriptorSet.layout);
 		pRenderBackend->createComputePipeline(pipeline);
 	}
 
@@ -230,7 +228,7 @@ void PostFXSample::initComputeTechniques()
 
 void PostFXSample::initFullscreenQuadTechniques()
 {
-	m_DescriptorSetFullscreenPass.desc.layout.bindings.push_back(
+	m_DescriptorSetFullscreenPass.layout.bindings.push_back(
 		{
 			.debugName = "Descriptor Binding : Fullscreen Pass Input",
 			.bindingNumber = 0,
@@ -250,7 +248,7 @@ void PostFXSample::initFullscreenQuadTechniques()
 
 	std::array<DescriptorSetLayout, 1> descriptorSetLayouts
 	{
-		m_DescriptorSetFullscreenPass.desc.layout
+		m_DescriptorSetFullscreenPass.layout
 	};
 
 	m_FullscreenPass.init(*pRenderBackend, m_ShaderFullscreenIdentity, descriptorSetLayouts, 1, 1);
@@ -275,11 +273,12 @@ void PostFXSample::dispatchComputeTechnique(const TechniqueConfig& config)
 
 void PostFXSample::renderFullscreenQuadTechniques(CommandBuffer cmdBuffer)
 {
-	pRenderBackend->setPolygonMode(PolygonMode::FILL);
-	pRenderBackend->bindDescriptorSet(cmdBuffer, 0, m_FullscreenPass.getGraphicsPipeline(), m_DescriptorSetFullscreenPass);
-	m_FullscreenPass.bindPipeline(*pRenderBackend, cmdBuffer);
-	m_FullscreenPass.beginRenderPass(*pRenderBackend, cmdBuffer);
-	m_FullscreenPass.endRenderPass(*pRenderBackend, cmdBuffer);
+	static std::array<RenderPassAttachment, 1> renderPassAttachments{ m_FullscreenPass.colorAttachment };
+	pRenderBackend->setPolygonMode(cmdBuffer, PolygonMode::FILL);
+	pRenderBackend->bindDescriptorSet(cmdBuffer, 0, m_FullscreenPass.graphicsPipeline, m_DescriptorSetFullscreenPass);
+	pRenderBackend->bindPipeline(cmdBuffer, m_FullscreenPass.graphicsPipeline);
+	pRenderBackend->beginRenderPass(renderPassAttachments);
+	pRenderBackend->endRenderPass();
 }
 
 int main()

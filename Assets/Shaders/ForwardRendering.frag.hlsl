@@ -2,18 +2,18 @@
 
 struct PSInput
 {
-	[[vk::location(0)]] float4 Normal : NORMAL0;
-	[[vk::location(1)]] float2 TexCoord : TEXCOORD0;
-	[[vk::location(2)]] float4 PosWS : POSITION0;
+	[[vk::location(0)]] float3 PosWS : POSITION0;
+	[[vk::location(1)]] float3 Normal : NORMAL0;
+	[[vk::location(2)]] float2 TexCoord : TEXCOORD0;
 };
 
 struct Material
 {
-    int16_t baseColorTexId;
-    int16_t metallicRoughnessTexId;
-    int16_t roughnessTexId;
-    int16_t emissiveTexId;
-    int16_t normalTexId;
+    int baseColorTexId;
+    int metallicRoughnessTexId;
+    int roughnessTexId;
+    int emissiveTexId;
+    int normalTexId;
     // bool doubleSided;
     // bool unlit;
     // float emissiveColor[3];
@@ -49,8 +49,8 @@ float4 main(PSInput input) : SV_TARGET
 
 	float cosTheta = max(0.0f, dot(normalize(input.Normal.xyz), -L));
     const float fr = 1.0f / PI;
-    const float3 albedo = SampleMaterial(sceneMaterials[pc.materialId].baseColorTexId, input.TexCoord).rgb;
+    const float3 albedo = sceneMaterials[pc.materialId].baseColorTexId == -1 ? float3(0.0f, 0.0f, 0.0f) : SampleMaterial(sceneMaterials[pc.materialId].baseColorTexId, input.TexCoord).rgb;
     const float3 emissive = sceneMaterials[pc.materialId].emissiveTexId == -1 ? float3(0.0f, 0.0f, 0.0f) : SampleMaterial(sceneMaterials[pc.materialId].emissiveTexId, input.TexCoord).rgb;
 
-	return float4(emissive + albedo * fr * C * cosTheta, 1.0f);
+	return float4(albedo, 1.0f);
 }

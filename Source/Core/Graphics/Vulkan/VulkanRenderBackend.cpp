@@ -19,7 +19,7 @@ bool VulkanRenderBackend::init()
 
 	// TODO : REMOVE
 	SamplerDesc linearSampler;
-	linearSampler.minFilter = linearSampler.magFilter = linearSampler.mipFilter = TexelFilter::LINEAR;
+	linearSampler.minFilter = linearSampler.magFilter = linearSampler.mipFilter = TexelFilter::NEAREST;
 	linearSampler.addressModeU = linearSampler.addressModeV = linearSampler.addressModeW = SamplerAddressMode::REPEAT;
 	linearSampler.enableAnisotropy = false;
 	ResourceHandle samplerHandle = createVulkanSampler(linearSampler);
@@ -191,7 +191,7 @@ bool VulkanRenderBackend::createSwapchain(Swapchain& swapchain, WindowHandle win
 			swapchainTexture.desc.width = swapchain.desc.width;
 			swapchainTexture.desc.height = swapchain.desc.height;
 			swapchainTexture.desc.format = swapchain.desc.format;
-			swapchainTexture.gfxApiResourceHandle = m_textureManager.add(vkSwapchainTexture);
+			swapchainTexture.gfxApiResourceHandle = createVulkanTexture(swapchainTexture.desc);
 
 			swapchain.textures.push_back(swapchainTexture);
 		}
@@ -279,10 +279,9 @@ void VulkanRenderBackend::createTexture(Texture& texture, void* initialData, siz
 
 		VulkanBuffer* pVulkanBuffer = m_bufferManager.getPtrToResource(imageStagingBuffer.gfxApiResourceHandle);
 		ENGINE_ASSERT(pVulkanBuffer);
-		void* mapPtr = nullptr;
-		vkMapMemory(m_VulkanContext.device, pVulkanBuffer->memory, 0, initialDataSize, 0, &mapPtr);
-		memcpy(mapPtr, initialData, initialDataSize);
-		vkUnmapMemory(m_VulkanContext.device, pVulkanBuffer->memory);
+		void* imageStagingBufferPtr = mapBuffer(imageStagingBuffer, 0, VK_WHOLE_SIZE);
+		memcpy(imageStagingBufferPtr, initialData, initialDataSize);
+		unmapBuffer(imageStagingBuffer);
 
 		/* Copy staging buffer to image */
 		VkBufferImageCopy copyRegion = 
@@ -819,24 +818,24 @@ ResourceHandle VulkanRenderBackend::createVulkanDescriptorPool(const DescriptorP
 	return m_descriptorPoolManager.add(vulkanDescriptorPool);
 }
 
-ResourceHandle VulkanRenderBackend::createVulkanDescriptorSet(DescriptorSetDesc& desc)
+ResourceHandle VulkanRenderBackend::createVulkanDescriptorSet(DescriptorSet& descriptorSet)
 {
 	VulkanDescriptorSet vulkanDescriptorSet;
 
-	if (not desc.layout.gfxApiResourceHandle.isValid())
+	if (not descriptorSet.layout.gfxApiResourceHandle.isValid())
 	{
-		desc.layout.gfxApiResourceHandle = createVulkanDescriptorSetLayout(desc.layout);
+		descriptorSet.layout.gfxApiResourceHandle = createVulkanDescriptorSetLayout(descriptorSet.layout);
 	}
 	
-	VulkanDescriptorSetLayout* pVulkanDescriptorSetLayout = m_descriptorSetLayoutManager.getPtrToResource(desc.layout.gfxApiResourceHandle);
+	VulkanDescriptorSetLayout* pVulkanDescriptorSetLayout = m_descriptorSetLayoutManager.getPtrToResource(descriptorSet.layout.gfxApiResourceHandle);
 	ENGINE_ASSERT(pVulkanDescriptorSetLayout);
 
 	/* Create the descriptor pool for this descriptor set with the appropriate size per descriptor */
 	DescriptorPoolDesc poolDesc;
 	std::array<uint32_t, static_cast<size_t>(DescriptorType::COUNT)> descriptorCountPerType{ 0 };
-	for (size_t bindingIdx = 0; bindingIdx < desc.layout.bindings.size(); bindingIdx++)
+	for (size_t bindingIdx = 0; bindingIdx < descriptorSet.layout.bindings.size(); bindingIdx++)
 	{
-		descriptorCountPerType[(size_t)desc.layout.bindings[bindingIdx].descriptorType] += desc.layout.bindings[bindingIdx].descriptorCount;
+		descriptorCountPerType[(size_t)descriptorSet.layout.bindings[bindingIdx].descriptorType] += descriptorSet.layout.bindings[bindingIdx].descriptorCount;
 	}
 
 	for (size_t i = 0; i < descriptorCountPerType.size(); i++)
@@ -858,17 +857,14 @@ ResourceHandle VulkanRenderBackend::createVulkanDescriptorSet(DescriptorSetDesc&
 
 	ENGINE_ASSERT(VK_SUCCESS == vkAllocateDescriptorSets(m_VulkanContext.device, &descriptorSetAllocateInfo, &vulkanDescriptorSet.descriptorSet));
 
-	/* Update descriptor set with data */
-	updateVulkanDescriptorSet(vulkanDescriptorSet, desc.layout.bindings);
-
 	return m_descriptorSetManager.add(vulkanDescriptorSet);
 }
 
-void VulkanRenderBackend::updateVulkanDescriptorSet(VulkanDescriptorSet& vulkanDescriptorSet, std::span<DescriptorBinding> descriptorBindings)
+void VulkanRenderBackend::updateVulkanDescriptorSet(const VulkanDescriptorSet& vulkanDescriptorSet, const DescriptorSet& descriptorSet)
 {
 	// One for each binding in this descriptor set
 	std::vector<VkWriteDescriptorSet> writeDescriptorSets{};
-	const size_t numBindings = descriptorBindings.size();
+	const size_t numBindings = descriptorSet.layout.bindings.size();
 	writeDescriptorSets.resize(numBindings);
 	for (size_t bindingIdx = 0; bindingIdx < numBindings; bindingIdx++)
 	{
@@ -876,7 +872,7 @@ void VulkanRenderBackend::updateVulkanDescriptorSet(VulkanDescriptorSet& vulkanD
 		std::vector<VkDescriptorBufferInfo> currBindingBufferDescriptorsInfos;
 		std::vector<VkDescriptorImageInfo> currBindingImageDescriptorsInfos;
 
-		const DescriptorBinding& currBinding = descriptorBindings[bindingIdx];
+		const DescriptorBinding& currBinding = descriptorSet.layout.bindings[bindingIdx];
 		VkWriteDescriptorSet& writeDescriptorBindingData = writeDescriptorSets[bindingIdx];
 
 		writeDescriptorBindingData =
@@ -893,14 +889,15 @@ void VulkanRenderBackend::updateVulkanDescriptorSet(VulkanDescriptorSet& vulkanD
 		{
 			for (size_t i = 0; i < currBinding.descriptorCount; i++)
 			{
-				VulkanBuffer const* pVulkanBuffer = m_bufferManager.getPtrToConstResource(currBinding.bufferDescriptorData[i].bufferHandle);
+				const BufferDescriptor& bufferDescriptor = descriptorSet.getBufferDescriptor(currBinding.bindingNumber, i);
+				VulkanBuffer const* pVulkanBuffer = m_bufferManager.getPtrToConstResource(bufferDescriptor.bufferHandle);
 				ENGINE_ASSERT(pVulkanBuffer);
 				currBindingBufferDescriptorsInfos.emplace_back(
 					VkDescriptorBufferInfo
 					{
 						.buffer = pVulkanBuffer->buffer,
-						.offset = currBinding.bufferDescriptorData[i].offset,
-						.range = currBinding.bufferDescriptorData[i].range,
+						.offset = bufferDescriptor.offset,
+						.range = bufferDescriptor.range,
 					}
 					);
 			}
@@ -910,7 +907,7 @@ void VulkanRenderBackend::updateVulkanDescriptorSet(VulkanDescriptorSet& vulkanD
 		{
 			for (size_t i = 0; i < currBinding.descriptorCount; i++)
 			{
-				const ImageDescriptorData& imageDescriptor = currBinding.imageDescriptorData[i];
+				const ImageDescriptor& imageDescriptor = descriptorSet.getImageDescriptor(currBinding.bindingNumber, i);
 				LOG_INFO("{} {}", imageDescriptor.imageHandle.index, imageDescriptor.imageHandle.magicNumber);
 				VulkanTexture const* pVulkanTexture = m_textureManager.getPtrToConstResource(imageDescriptor.imageHandle);
 				ENGINE_ASSERT(pVulkanTexture);
@@ -957,7 +954,7 @@ void VulkanRenderBackend::createBuffer(Buffer& buffer, const void* initialData, 
 
 	if ((buffer.desc.memoryTypeFlags & MemoryType::MEMORY_TYPE_HOST_VISIBLE) == MemoryType::MEMORY_TYPE_HOST_VISIBLE)
 	{
-		ENGINE_ASSERT(VK_SUCCESS == vkMapMemory(m_VulkanContext.device, pVulkanBuffer->memory, 0, VK_WHOLE_SIZE, 0, &buffer.mapPtr));
+		mapBuffer(buffer, 0, VK_WHOLE_SIZE);
 	}
 
 	if (initialData != nullptr)
@@ -972,10 +969,9 @@ void VulkanRenderBackend::createBuffer(Buffer& buffer, const void* initialData, 
 		VulkanBuffer * pVulkanStagingBuffer = m_bufferManager.getPtrToResource(stagingBuffer.gfxApiResourceHandle);
 		ENGINE_ASSERT(pVulkanStagingBuffer);
 
-		void* stagingBufferPtr = nullptr;
-		vkMapMemory(m_VulkanContext.device, pVulkanStagingBuffer->memory, 0, initialDataSize, 0, &stagingBufferPtr);
+		void* stagingBufferPtr = mapBuffer(stagingBuffer, 0, VK_WHOLE_SIZE);
 		memcpy(stagingBufferPtr, initialData, initialDataSize);
-		vkUnmapMemory(m_VulkanContext.device, pVulkanStagingBuffer->memory);
+		unmapBuffer(stagingBuffer);
 
 		// Copy to device local buffer
 		copyBuffer(stagingBuffer, buffer, 0, 0, initialDataSize);
@@ -1125,7 +1121,7 @@ void VulkanRenderBackend::presentSwapchainImage()
 	}
 }
 
-void VulkanRenderBackend::beginRenderPass(std::span<RenderPassAttachment> attachments)
+void VulkanRenderBackend::beginRenderPass(const std::span<RenderPassAttachment>& attachments)
 {
 	uint32_t numColorAttachments = 0;
 	std::array<VkRenderingAttachmentInfo, 8> colorAttachments;
@@ -1439,15 +1435,15 @@ void VulkanRenderBackend::createComputePipeline(ComputePipeline& computePipeline
 
 void VulkanRenderBackend::createDescriptorSet(DescriptorSet& descriptorSet)
 {
-	descriptorSet.gfxApiResourceHandle = createVulkanDescriptorSet(descriptorSet.desc);
+	descriptorSet.gfxApiResourceHandle = createVulkanDescriptorSet(descriptorSet);
+	updateDescriptorSet(descriptorSet);
 }
 
-void VulkanRenderBackend::updateDescriptorSet(DescriptorSet& descriptorSet, std::span<DescriptorBinding> descriptorBindings)
+void VulkanRenderBackend::updateDescriptorSet(DescriptorSet& descriptorSet)
 {
 	VulkanDescriptorSet* pVulkanDescriptorSet = m_descriptorSetManager.getPtrToResource(descriptorSet.gfxApiResourceHandle);
 	ENGINE_ASSERT(pVulkanDescriptorSet);
-	descriptorSet.desc.layout.bindings.clear();
-	updateVulkanDescriptorSet(*pVulkanDescriptorSet, descriptorBindings);
+	updateVulkanDescriptorSet(*pVulkanDescriptorSet, descriptorSet);
 }
 
 void VulkanRenderBackend::createSampler(Sampler& sampler)
@@ -1816,20 +1812,26 @@ void VulkanRenderBackend::submitSingleUseCommandBuffer(CommandBuffer cmdBuffer, 
 	ENGINE_ASSERT(VK_SUCCESS == vkResetCommandBuffer(vkCmdBuffer, resetCmdBufferFlags));
 }
 
-void* VulkanRenderBackend::mapBuffer(const Buffer& buffer, size_t offsetBytes, size_t sizeBytes) const
+void* VulkanRenderBackend::mapBuffer(Buffer& buffer, size_t offsetBytes, size_t sizeBytes)
 {
+	if (buffer.isMapped)
+	{
+		return buffer.mapPtr;
+	}
+
 	VulkanBuffer const * pVulkanBuffer = m_bufferManager.getPtrToConstResource(buffer.gfxApiResourceHandle);
 	ENGINE_ASSERT(pVulkanBuffer);
-	void* ptr = nullptr;
-	vkMapMemory(m_VulkanContext.device, pVulkanBuffer->memory, offsetBytes, sizeBytes, 0, &ptr);
-	return ptr;
+	vkMapMemory(m_VulkanContext.device, pVulkanBuffer->memory, offsetBytes, sizeBytes, 0, &buffer.mapPtr);
+	buffer.isMapped = true;
+	return buffer.mapPtr;
 }
 
-void VulkanRenderBackend::unmapBuffer(const Buffer& buffer) const
+void VulkanRenderBackend::unmapBuffer(Buffer& buffer)
 {
 	VulkanBuffer const* pVulkanBuffer = m_bufferManager.getPtrToConstResource(buffer.gfxApiResourceHandle);
 	ENGINE_ASSERT(pVulkanBuffer);
 	vkUnmapMemory(m_VulkanContext.device, pVulkanBuffer->memory);
+	buffer.isMapped = false;
 }
 
 bool VulkanRenderBackend::createVulkanFrames()
