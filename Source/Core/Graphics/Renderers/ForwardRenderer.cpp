@@ -1,7 +1,6 @@
 #include "ForwardRenderer.hpp"
 
 #include <Core/Graphics/VertexDesc.hpp>
-#include <Core/Util/Utils.h>
 
 void ForwardRenderer::init(RenderBackend& renderBackend, CommonRenderResources& rendererCommon, std::span<DescriptorSetLayout> descriptorSetLayouts, std::span<PushConstantRange> pushConstantRanges)
 {

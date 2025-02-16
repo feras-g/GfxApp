@@ -2,55 +2,27 @@
 
 #include <Core/PlatformDefinitions.h>
 
-static const void ASSERT_INTERNAL(const char* functionName, const char* errorMessage = nullptr)
-{
-		constexpr size_t length = 2048;
-		char msg[length];
-		if (errorMessage)
-		{
-			snprintf(msg, length, "%s : \n%s", functionName, errorMessage);
-		}
-		else
-		{
-			snprintf(msg, length, "%s", functionName);
-		}
-#ifdef _WIN32
-		MessageBoxA(nullptr, msg, "Assertion failed", MB_OK | MB_ICONERROR);
-#else
-		LOG_ERROR("Assertion failed in {}", msg);
-#endif // _WIN32
-}
+#ifdef _DEBUG
+#ifdef ENGINE_PLATFORM_VULKAN
+#include <vulkan/vk_enum_string_helper.h>
+#define VK_ASSERT_SUCCESS(f) \
+        do { \
+            VkResult res = (f); \
+            if (res != VK_SUCCESS) { \
+                fprintf(stderr, "VK_ASSERT_SUCCESS failed: %s returned %s.\n", #f, string_VkResult(res)); \
+                __debugbreak(); \
+            } \
+        } while (0)
+#endif
 
-#ifdef ENGINE_DEBUG_BUILD
-#define ENGINE_ASSERT(p)					\
-	do										\
-	{										\
-		if (!(p))							\
-		{									\
-			ASSERT_INTERNAL(__FUNCTION__, nullptr);	\
-			ENGINE_DEBUG_BREAK();			\
-		}									\
-	} while (0)
-
-
-#define ENGINE_ASSERT_MSG(p, msg)				\
-	do											\
-	{											\
-		if (!(p))								\
-		{										\
-			ASSERT_INTERNAL(__FUNCTION__, msg);	\
-			ENGINE_DEBUG_BREAK();				\
-		}										\
-	} while (0)
-
-#define ENGINE_ASSERT_NOT_IMPLEMENTED() \
-	ASSERT_INTERNAL("Not Implemented.");\
-	ENGINE_DEBUG_BREAK();				\
+#define ENGINE_ASSERT(v) assert(v)
+#define ENGINE_ASSERT_NOT_IMPLEMENTED() do { assert(false); fprintf(stderr, "Not Implemented.\n"); } while (0)
 
 #else
-	#define ASSERT_INTERNAL(a,b)
-	#define ENGINE_ASSERT(p)
-	#define ENGINE_ASSERT_NOT_IMPLEMENTED()
-	#define ENGINE_ASSERT_MSG(a, b)
-#endif // ENGINE_DEBUG_BUILD
+#ifdef ENGINE_PLATFORM_VULKAN
+#define VK_ASSERT_SUCCESS(f) f
+#endif
+#define ENGINE_ASSERT(v) (void)0
+#define ENGINE_ASSERT_NOT_IMPLEMENTED() (void)0
+#endif
 

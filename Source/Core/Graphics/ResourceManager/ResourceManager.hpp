@@ -19,7 +19,6 @@ public:
 
 	void destroy(const ResourceHandle& resourceHandle);
 	void destroyAll();
-
 protected:
 	std::vector<T> m_resources;
 	ResourceManager<T>(const ResourceManager<T>& other) = delete;
@@ -29,7 +28,7 @@ protected:
 };
 
 template<typename T>
-inline ResourceHandle ResourceManager<T>::add(T& resource)
+ResourceHandle ResourceManager<T>::add(T& resource)
 {
 	static uint16_t magicNumber = 0;
 
@@ -44,7 +43,7 @@ inline ResourceHandle ResourceManager<T>::add(T& resource)
 }
 
 template<typename T>
-inline T const * ResourceManager<T>::getPtrToConstResource(const ResourceHandle& resourceHandle) const
+T const* ResourceManager<T>::getPtrToConstResource(const ResourceHandle& resourceHandle) const
 {
 	if (resourceHandle.index < m_resources.size())
 	{
@@ -58,9 +57,9 @@ inline T const * ResourceManager<T>::getPtrToConstResource(const ResourceHandle&
 }
 
 template<typename T>
-inline T* ResourceManager<T>::getPtrToResource(const ResourceHandle& resourceHandle)
+T* ResourceManager<T>::getPtrToResource(const ResourceHandle& resourceHandle)
 {
-	if (resourceHandle.index < m_resources.size())
+	if (resourceHandle.index < m_resources.size() && resourceHandle.isValid())
 	{
 		if (m_resources[resourceHandle.index].magicNumber == resourceHandle.magicNumber)
 		{
@@ -72,7 +71,7 @@ inline T* ResourceManager<T>::getPtrToResource(const ResourceHandle& resourceHan
 }
 
 template<typename T>
-inline bool ResourceManager<T>::exists(const ResourceHandle& resourceHandle) const
+bool ResourceManager<T>::exists(const ResourceHandle& resourceHandle) const
 {
 	if (not resourceHandle.isValid())
 	{
@@ -85,7 +84,7 @@ inline bool ResourceManager<T>::exists(const ResourceHandle& resourceHandle) con
 }
 
 template<typename T>
-inline void ResourceManager<T>::destroy(const ResourceHandle& resourceHandle)
+void ResourceManager<T>::destroy(const ResourceHandle& resourceHandle)
 {
 	if (exists(resourceHandle))
 	{
@@ -95,7 +94,7 @@ inline void ResourceManager<T>::destroy(const ResourceHandle& resourceHandle)
 }
 
 template<typename T>
-inline void ResourceManager<T>::destroyAll()
+void ResourceManager<T>::destroyAll()
 {
 	for (T& resource : m_resources)
 	{

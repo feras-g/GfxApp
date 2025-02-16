@@ -5,12 +5,9 @@
 	#include <windows.h>
 	#include <WinUser.h>
 	using WindowHandle = HWND;
+	
+#ifdef ENGINE_PLATFORM_VULKAN
+	#define VK_USE_PLATFORM_WIN32_KHR
+	#include <vulkan/vulkan.h>
+#endif
 #endif // _WIN32
-
-#ifdef _DEBUG
-	#ifdef _WIN32
-		#define ENGINE_DEBUG_BREAK() __debugbreak();
-	#endif // _WIN32
-#else
-	#define ENGINE_DEBUG_BREAK()
-#endif // _DEBUG

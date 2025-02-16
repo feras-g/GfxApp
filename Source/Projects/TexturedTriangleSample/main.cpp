@@ -1,5 +1,4 @@
 #include <Core/App/BaseSampleApp.h>
-#include <Core/Util/Utils.h>
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -46,7 +45,7 @@ void TexturedTriangleSample::sampleInit()
 
 	printf("Initializing TexturedTriangleSample\n");
 
-	m_Image.loadFromFile(GenericUtils::getWorkingDirectoryPath() + "/Assets/Images/checkerboard_8x8.png");
+	m_Image.loadFromFile(EngineConfig::get().assetsBasePath + "/Images/checkerboard_8x8.png");
 	m_Texture.debugName = "Texture";
 	m_Texture.desc.format = Format::R8G8B8A8_UNORM;
 	m_Texture.desc.width = m_Image.imageInfo.width;
@@ -65,8 +64,6 @@ void TexturedTriangleSample::sampleInit()
 	};
 
 	m_TriangleMesh.createFromData<StaticMeshVertex_PosNormalTexCoord::Element>(*pRenderBackend, triangleVertices, {}, {});
-
-
 
 	m_FrameDescriptorSet.addBufferDescriptorBinding(DescriptorType::UNIFORM_BUFFER, ShaderStage::SHADER_STAGE_VERTEX, 1, { m_UserCamera.gfxApiResourceHandle, 0, m_Camera.ubo.desc.sizeBytes });
 	m_FrameDescriptorSet.addImageDescriptorBinding(DescriptorType::COMBINED_IMAGE_SAMPLER, ShaderStage::SHADER_STAGE_FRAGMENT, 1, { m_Texture.gfxApiResourceHandle, ImageLayout::SHADER_READ_ONLY });

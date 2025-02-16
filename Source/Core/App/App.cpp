@@ -10,7 +10,55 @@
 
 #include <Core/Graphics/Vulkan/VulkanRenderBackend.h>
 #include <Core/EngineImGui.h>
+#include <Core/Config.hpp>
 
+bool App::init(const char* appTitle)
+{
+    /* initializes basic systems used by the derived applications i.e window, inputs, timer ... */
+    this->m_appTitle = appTitle;
+
+    /* Logger */
+    Logger::init("Engine");
+
+    /* Timer */
+    Timer::init();
+
+    /* Graphics API */
+    bool success = initGraphicsBackend();
+    ENGINE_ASSERT(success);
+
+    LOG_INFO("Initialized {} Render Backend", pRenderBackend->debugName);
+
+    /* Window */
+    success = initWindow();
+    ENGINE_ASSERT(success);
+
+    LOG_INFO("Initialized Engine subsystems");
+
+    return true;
+}
+
+void App::runMainLoop()
+{
+    while (!bQuit)
+    {
+        Event::getInstance().getEvents(bQuit);
+
+        if (!bInSuspend)
+        {
+            const double cpuFrameDeltaTime = Timer::getTime() - lastCpuFrameTime;
+            const double start = Timer::getTime();
+            update(cpuFrameDeltaTime);
+            const double end = Timer::getTime();
+            lastCpuFrameTime = end - start;
+            render();
+        }
+    }
+
+    pRenderBackend->waitIdleGPU();
+    cleanup();
+    App::cleanup();
+}
 
 void App::onSuspend()
 {
@@ -57,55 +105,6 @@ void App::onRightMouseButtonDown(uint32_t x, uint32_t y)
 
 void App::onMouseWheel(int zDelta)
 {
-}
-
-
-void App::runMainLoop()
-{
-	while(!bQuit)
-    {
-        Event::getInstance().getEvents(bQuit);
-        
-        if (!bInSuspend)
-        {
-            const double cpuFrameDeltaTime = Timer::getTime() - lastCpuFrameTime;
-            const double start = Timer::getTime();
-            update(cpuFrameDeltaTime);
-            const double end = Timer::getTime();
-            lastCpuFrameTime = end - start;
-            render();
-        }
-    }
-
-    pRenderBackend->waitIdleGPU();
-    cleanup();
-    App::cleanup();
-}
-
-bool App::init(const char* appTitle)
-{
-    /* initializes basic systems used by the derived applications i.e window, inputs, timer ... */
-    this->m_appTitle = appTitle;
-
-    /* Logger */
-    Logger::init("Engine");
-
-    /* Timer */
-    Timer::init();
-
-    /* Graphics API */
-    bool success = initGraphicsBackend();
-    ENGINE_ASSERT(success);
-
-    LOG_INFO("Initialized {} Render Backend", pRenderBackend->debugName);
-
-    /* Window */
-    success = initWindow();
-    ENGINE_ASSERT(success);
-
-    LOG_INFO("Initialized App subsystems");
-
-    return true;
 }
 
 bool App::initGraphicsBackend()

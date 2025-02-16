@@ -37,7 +37,7 @@ public:
 	 *	@param triangles	The mesh triangles, in triplets of indices
 	 */
 	template<typename T>
-	void createFromData(RenderBackend& renderBackend, std::span<const T> vertices, std::span<const uint32_t> indices, std::span<const TriangleIndices> triangles, glm::mat4 modelMatrix = glm::identity<glm::mat4>());
+	void createFromData(RenderBackend& renderBackend, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, glm::mat4 modelMatrix = {});
 	size_t addInstance(glm::mat4 modelInstance);
 	void clearInstances();
 	void updateInstanceDataGPU();
@@ -92,7 +92,7 @@ protected:
 
 	size_t m_MaxInstanceCount;
 
-	static enum Bindings
+	enum Bindings
 	{
 		INSTANCE_BUFFER_BINDING = 0,
 	};
@@ -102,7 +102,7 @@ protected:
 };
 
 template<typename T>
-void Mesh::createFromData(RenderBackend& renderBackend, std::span<const T> vertices,std::span<const uint32_t> indices, std::span<const TriangleIndices> triangles, glm::mat4 modelMatrix)
+void Mesh::createFromData(RenderBackend& renderBackend, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, glm::mat4 modelMatrix)
 {
 	ENGINE_ASSERT(not indices.empty());
 

@@ -12,7 +12,6 @@
 #endif // ENGINE_PLATFORM_VULKAN
 #include <ThirdParty/ImGuizmo/ImGuizmo.h>
 
-#include <Core/Util/Utils.h>
 #include <Core/Window/Input.h>
 
 #include <fstream>

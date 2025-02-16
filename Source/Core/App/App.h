@@ -16,6 +16,13 @@ public:
 	App() = default;
 	virtual ~App() = default;
 
+	bool init(const char* appName);
+	bool initGraphicsBackend();
+	bool initWindow();
+
+	/* Main application loop */
+	void runMainLoop();
+
 	/* Events */
 	bool bQuit = false;
 	bool bInSuspend = false;
@@ -28,16 +35,9 @@ public:
 	virtual void onRightMouseButtonDown(uint32_t x, uint32_t y);
 	virtual void onMouseWheel(int zDelta);
 
-	/* Main application loop */
-	void runMainLoop();
-	
-	bool init(const char* appName);
-	bool initGraphicsBackend();
-	bool initWindow();
-
+	/* Derived app specific */
 	virtual void update(float dt) = 0;
 	virtual void render() = 0;
-
 	virtual void cleanup();
 
 public:

@@ -23,7 +23,7 @@ workspace "Engine"
 				
 				targetdir (_WORKING_DIR .. "/Build/Bin/%{cfg.platform}%{cfg.buildcfg}-%{cfg.architecture}/%{prj.name}/")
 				objdir (_WORKING_DIR .. "./Build/Obj/%{cfg.platform}%{cfg.buildcfg}-%{cfg.architecture}/%{prj.name}/")
-
+				debugdir "./"
 				location(project_location)
 				includedirs{
 					"Source/",
@@ -51,7 +51,6 @@ workspace "Engine"
 					optimize "On"
 
 				filter "configurations:Debug"
-					debugdir "./"
 					defines("ENGINE_DEBUG_BUILD")
 					symbols "On"
 					buildoptions {"/Od /EHsc /W4 /D_DEBUG /MDd" }

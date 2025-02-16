@@ -5,7 +5,6 @@
 #include <Core/Graphics/Mesh.h>
 #include <Core/Graphics/Renderers/ForwardRenderer.hpp>
 #include <Core/Graphics/Renderers/DebugMeshes.hpp>
-#include <Core/Util/Utils.h>
 
 #include <Core/Graphics/CommonRendererResources.hpp>
 #include <Core/Graphics/Renderers/FullscreenPass.h>
@@ -83,6 +82,7 @@ void GltfSample::sampleInit()
 		{ "CesiumMan/CesiumMan.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
 		{ "test/animation/mixamo/racer/racer.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
 		{ "grid/grid.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
+		{ "buster_drone/scene.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
 	};
 
 	enum modelNames
@@ -97,6 +97,7 @@ void GltfSample::sampleInit()
 		CESIUM_MAN,
 		MIXAMO_RACER,
 		GRID,
+		BUSTER_DRONE,
 	};
 
 	m_Scene.createFromFile(*pRenderBackend, modelPath[MIXAMO_RACER].path, modelPath[MIXAMO_RACER].loadOption);
@@ -156,22 +157,23 @@ void GltfSample::render()
 	RenderBackend& renderBackend = *pRenderBackend;
 
 	CommandBuffer cmdBuffer;
-	pRenderBackend->beginFrameCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
+	renderBackend.beginFrameCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
 	{
-		const ViewportDesc viewportDesc{ .width = static_cast<float>(pRenderBackend->getSwapchainWidth()), .height = static_cast<float>(pRenderBackend->getSwapchainHeight()) };
-		const Rect scissorDesc{ .width = pRenderBackend->getSwapchainWidth(), .height = pRenderBackend->getSwapchainHeight() };
+		const ViewportDesc viewportDesc{ .width = static_cast<float>(renderBackend.getSwapchainWidth()), .height = static_cast<float>(renderBackend.getSwapchainHeight()) };
+		const Rect scissorDesc{ .width = renderBackend.getSwapchainWidth(), .height = renderBackend.getSwapchainHeight() };
 
 		DescriptorSet& frameDescriptorSet = m_CommonRenderResources.perFrameData[renderBackend.getCurrentFrameIndex()].descriptorSet;
+
 
 		{
 			/* Draw Scene */
 			m_ForwardRenderer.bindStaticMeshPipeline(renderBackend, cmdBuffer);
+			renderBackend.setPolygonMode(cmdBuffer, PolygonMode::FILL);
+
 			m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
-			pRenderBackend->setPolygonMode(cmdBuffer, PolygonMode::FILL);
 			m_Scene.drawStaticMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), cmdBuffer);
 
 			m_ForwardRenderer.bindSkinnedMeshPipeline(renderBackend, cmdBuffer);
-			pRenderBackend->setPolygonMode(cmdBuffer, PolygonMode::FILL);
 			m_Scene.drawSkinnedMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), cmdBuffer);
 
 			/* Draw camera frustum */
@@ -188,19 +190,19 @@ void GltfSample::render()
 		m_ForwardRenderer.endRenderPass(renderBackend, cmdBuffer);
 
 		/* Swapchain */
-		pRenderBackend->beginRenderPassSwapchain();
+		renderBackend.beginRenderPassSwapchain();
 		{
-			pRenderBackend->setViewports(1, &viewportDesc);
-			pRenderBackend->setScissors(1, &scissorDesc);
+			renderBackend.setViewports(1, &viewportDesc);
+			renderBackend.setScissors(1, &scissorDesc);
 			//m_FullscreenQuad.bindPipeline(renderBackend, cmdBuffer);
-			//pRenderBackend->setPolygonMode(cmdBuffer, PolygonMode::FILL);
+			//renderBackend.setPolygonMode(cmdBuffer, PolygonMode::FILL);
 			//m_FullscreenQuad.render(renderBackend, cmdBuffer);
 			EngineImGui::render(cmdBuffer);
 		}
-		pRenderBackend->endRenderPass();
+		renderBackend.endRenderPass();
 
 	}
-	pRenderBackend->submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
+	renderBackend.submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
 
 void GltfSample::cleanup()
@@ -301,7 +303,7 @@ void GltfSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
 
 void GltfSample::UI_ShaderEditor()
 {
-	static std::string path = GenericUtils::getWorkingDirectoryPath() + "/Assets/Shaders/Default.vert.hlsl";
+	static std::string path = EngineConfig::get().assetsBasePath + "/Shaders/Default.vert.hlsl";
 	TextEditorUI::render(path);
 }
 

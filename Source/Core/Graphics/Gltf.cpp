@@ -5,17 +5,13 @@
 
 #include <string>
 #include <unordered_set>
-
-#include <Core/Util/Assert.hpp>
-#include <Core/Util/Logger.h>
-#include <Core/Util/Utils.h>
-
-#include <Core/Util/Timer.h>
-
-#include <Core/Image.h>
-
 #include <future>
 
+#include <Core/Config.hpp>
+#include <Core/Util/Assert.hpp>
+#include <Core/Util/Logger.h>
+#include <Core/Util/Timer.h>
+#include <Core/Image.h>
 #include <Core/Graphics/Components/RenderBackend.h>
 #include <Core/Graphics/Renderers/DebugMeshes.hpp>
 #include <Core/Graphics/Mesh.h>
@@ -99,7 +95,7 @@ static void destroyStaticResources();
 
 void Scene::createFromFile(RenderBackend& renderBackend, const char* filename, SceneLoadOption loadOptions)
 {
-	static const std::string modelBaseFolder(GenericUtils::getWorkingDirectoryPath() + "/Assets/Models/");
+	static const std::string modelBaseFolder(EngineConfig::get().assetsBasePath + "/Models/");
 
 	if ((loadOptions & SceneLoadOption::LOAD_OPTION_FLIP_Y_COORD) == SceneLoadOption::LOAD_OPTION_FLIP_Y_COORD)
 	{
@@ -152,6 +148,7 @@ void Scene::createFromFile(RenderBackend& renderBackend, const char* filename, S
 	else
 	{
 		LOG_ERROR("[GLTFModel::createFromFile] Could not parse file : {} (error : {})", fullAbsolutePath, (int)result);
+		return;
 	}
 
 	createDescriptorSet(renderBackend);
@@ -229,7 +226,6 @@ void Scene::createSceneGlobalMesh(RenderBackend& renderBackend)
 		}
 
 		m_SceneGlobalMesh.createFromData<SkinnedMeshVertex_PosNormalTexCoord::Element>(renderBackend, skinnedMeshVertices, s_GeometryData.indices, s_GeometryData.triangles, glm::identity<glm::mat4>());
-		s_GeometryData.clear();
 	}
 	else
 	{
@@ -577,7 +573,7 @@ static void loadGltfTexturesImages(std::string textureDirectory, cgltf_texture* 
 	double start = Timer::getTime();
 
 	/* Default image */
-	s_Images[0].loadFromFile(GenericUtils::getWorkingDirectoryPath() + "/Assets/Images/" + "default.png");
+	s_Images[0].loadFromFile(EngineConfig::get().assetsBasePath + "/Images/" + "default.png");
 
 	std::vector<std::future<void>> futuresLoadImages;
 
@@ -703,6 +699,8 @@ static Node* getNode(Scene& scene, const cgltf_node& cgltfNode)
 /* Responsible of Dispatching the node type specialized processing function */
 static void processGltfNode(Scene& scene, const cgltf_node& cgltfNode, Node* pNode, int depth)
 {
+	printf("%ull", s_GeometryData.indices.size());
+
 	pNode->name = cgltfNode.name ? cgltfNode.name : "Node_" + std::to_string(pNode->nodeIndex);
 	setNodeTransform(cgltfNode, *pNode);
 
@@ -734,6 +732,7 @@ static void processGltfNode(Scene& scene, const cgltf_node& cgltfNode, Node* pNo
 		}
 
 		processGltfMeshNode(scene, *pMeshNode, s_GeometryData, *cgltfNode.mesh);
+
 	}
 
 	if (cgltfNode.camera)

@@ -1,16 +1,16 @@
 #include "ShaderCompiler.hpp"
 
-#include <Core/Util/Utils.h>
 #include <Core/Util/Logger.h>
 #include <Core/Util/Assert.hpp>
 #include <Core/Util/FileUtils.hpp>
 #include <Core/Graphics/GraphicsResources.hpp>
+#include <Core/Config.hpp>
 
 #include <filesystem>
 
 ComPtr<IDxcCompiler3> ShaderCompiler::m_dxcCompiler;
 
-const std::string shaderBaseFolder = GenericUtils::getWorkingDirectoryPath() + "/Assets/Shaders/";
+const std::string shaderBaseFolder = EngineConfig::get().assetsBasePath + "/Shaders/";
 
 /*
 	https://github.com/microsoft/hlsl-specs/blob/main/proposals/0016-c-interface-compiler-library.md 
@@ -28,7 +28,7 @@ std::vector<uint32_t> ShaderCompiler::compileHLSLtoSPIRV(std::string filename, S
 	arguments.push_back(L"-H");
 	arguments.push_back(L"-Vi");
 	arguments.push_back(L"-I");
-	std::string includeDir = GenericUtils::getWorkingDirectoryPath() + "/Source/Assets/Shaders/";
+	std::string includeDir = EngineConfig::get().assetsBasePath + "/Shaders/";
 	std::wstring stemp = std::wstring(includeDir.begin(), includeDir.end());
 	arguments.push_back(stemp.c_str());
 

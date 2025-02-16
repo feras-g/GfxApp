@@ -2,7 +2,7 @@
 
 #ifdef ENGINE_PLATFORM_VULKAN
 
-#include <vulkan/vulkan.h>
+#include <Core/PlatformDefinitions.h>
 #include <Core/Graphics/IGraphicsApiResourceWrapper.h>
 
 static constexpr unsigned int kMaxMipLevels = 17;

@@ -5,7 +5,7 @@
 
 struct UnitCube
 {
-    static inline std::array<Vertex_PosOnly::Element, 8> vertices
+    static inline std::vector<Vertex_PosOnly::Element> vertices
     {
         // Top face
         Vertex_PosOnly::Element{ {-0.5f, -0.5f, -0.5f, 1.0f} },  // Back-left
@@ -20,7 +20,7 @@ struct UnitCube
         Vertex_PosOnly::Element{ { 0.5f, 0.5f,  0.5f, 1.0f} }, // Front-right
     };
 
-    static inline std::array<uint32_t, 24> indices
+    static inline std::vector<uint32_t> indices
     {
         // Top face
         0, 1,
@@ -42,7 +42,7 @@ struct UnitCube
 
 struct NDCCube
 {
-    static inline std::array<Vertex_PosOnly::Element, 8> vertices
+    static inline std::vector<Vertex_PosOnly::Element> vertices
     {
         // Top face
         Vertex_PosOnly::Element{ {-1.0f, -1.0f, -1.0f, 1.0f} },  // Back-left
@@ -57,7 +57,7 @@ struct NDCCube
         Vertex_PosOnly::Element{ { 1.0f, 1.0f,  1.0f, 1.0f} }, // Front-right
     };
 
-    static inline std::array<uint32_t, 24> indices
+    static inline std::vector<uint32_t> indices
     {
         // Top face
         0, 1,

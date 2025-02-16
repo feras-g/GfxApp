@@ -13,6 +13,24 @@ std::string FileUtils::readBinary(std::string filename)
     return read(filename, "rb");
 }
 
+json FileUtils::parseJson(const char* pathToJsonFile)
+{
+    std::ifstream conf(pathToJsonFile);
+
+    json data;
+
+    if (!conf.is_open())
+    {
+        LOG_ERROR("Failed to open {}", pathToJsonFile);
+    }
+    else
+    {
+        data = json::parse(conf);
+    }
+
+    return data;
+}
+
 std::string FileUtils::read(std::string filename, std::string mode)
 {
     FILE* fp = nullptr;
@@ -33,9 +51,8 @@ std::string FileUtils::read(std::string filename, std::string mode)
         constexpr size_t errnoMsgMaxLen = 256;
         char errmsg[errnoMsgMaxLen];
         strerror_s(errmsg, errnoMsgMaxLen, err);
-        std::string error = "File open failed : " + filename + errmsg;
+        std::string error = "File open failed : " + filename + " " + errmsg;
         LOG_ERROR("{}", error.c_str());
-        ENGINE_ASSERT_MSG(false, error.c_str());
     }
 
     return buffer;

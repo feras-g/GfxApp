@@ -4,3 +4,4 @@
 #include <Core/Util/Timer.h>
 #include <Core/Util/FileUtils.hpp>
 #include <Core/Window/Input.h>
+#include <Core/Config.hpp>

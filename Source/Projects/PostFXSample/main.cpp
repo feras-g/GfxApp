@@ -151,7 +151,7 @@ void PostFXSample::cleanup()
 void PostFXSample::createTextures()
 {
 	// Input
-	m_InputImage.loadFromFile(GenericUtils::getWorkingDirectoryPath() + "/Assets/Images/1024x1024_sponza_curtain.jpg");
+	m_InputImage.loadFromFile(EngineConfig::get().assetsBasePath + "/Images/1024x1024_sponza_curtain.jpg");
 	m_InputTex.debugName = "PostFX Input";
 	m_InputTex.desc.format = Format::R8G8B8A8_UNORM;
 	m_InputTex.desc.width = m_InputImage.imageInfo.width;
