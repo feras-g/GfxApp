@@ -4,7 +4,7 @@
 #include <Core/Graphics/Gltf.hpp>
 #include <Core/Graphics/Mesh.h>
 #include <Core/Graphics/Renderers/ForwardRenderer.hpp>
-#include <Core/Graphics/Renderers/DebugMeshes.hpp>
+#include <Core/Graphics/Renderers/DebugLineRenderer.hpp>
 
 #include <Core/Graphics/CommonRendererResources.hpp>
 #include <Core/Graphics/Renderers/FullscreenPass.h>
@@ -45,8 +45,6 @@ protected:
 
 	/* True if the renderer scene is shown inside a UI viewport window, instead of swapchain */
 	bool m_bShowSceneInViewport = true;
-
-	size_t m_UserCameraFrustumDebugMeshInstanceIndex;
 };
 
 void GltfSample::sampleInit()
@@ -116,18 +114,6 @@ void GltfSample::sampleInit()
 
 	m_ForwardRenderer.init(*pRenderBackend, m_CommonRenderResources, forwardRendererDescSetLayout, forwardRendererPushConstantRanges);
 
-	std::array<DescriptorSetLayout, 2> debugLineRendererDescSetLayout =
-	{
-		m_CommonRenderResources.perFrameDataDescriptorLayout,
-		Mesh::getOrCreateDescriptorSetLayout(*pRenderBackend),
-	};
-
-
-	DebugLineRenderer::init(*pRenderBackend, debugLineRendererDescSetLayout, m_ForwardRenderer.getColorAttachment(), m_ForwardRenderer.getDepthAttachment());
-
-	/* Add debug mesh for camera frustum */
-	m_UserCameraFrustumDebugMeshInstanceIndex = DebugLineRenderer::getMesh(DebugMeshType::NDC_CUBE).addInstance({});
-
 	if (not m_bShowSceneInViewport)
 	{
 		m_UserCamera.setAspectRatio(pRenderBackend->getSwapchainAspectRatio());
@@ -173,16 +159,6 @@ void GltfSample::render()
 
 			m_ForwardRenderer.bindSkinnedMeshPipeline(renderBackend, cmdBuffer);
 			m_Scene.drawSkinnedMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), cmdBuffer);
-
-			/* Draw camera frustum */
-			renderBackend.bindPipeline(cmdBuffer, DebugLineRenderer::getGraphicsPipeline());
-			renderBackend.bindDescriptorSet(cmdBuffer, 0, DebugLineRenderer::getGraphicsPipeline(), frameDescriptorSet);
-			renderBackend.bindDescriptorSet(cmdBuffer, 1, DebugLineRenderer::getGraphicsPipeline(), DebugLineRenderer::getMesh(DebugMeshType::NDC_CUBE).getDescriptorSet());
-			glm::mat4 T = glm::translate(glm::identity<glm::mat4>(), m_UserCamera.controller.getPosition());
-			glm::mat4 R = glm::mat3(glm::inverse(m_UserCamera.getView()));
-			glm::mat4 S = glm::inverse(m_UserCamera.getProjection());
-			DebugLineRenderer::getMesh(DebugMeshType::NDC_CUBE).updateInstanceData(renderBackend, m_UserCameraFrustumDebugMeshInstanceIndex, MeshInstanceData{ .model = T * R * S });
-			DebugLineRenderer::draw(DebugMeshType::NDC_CUBE, glm::identity<glm::mat4>(), glm::vec4(1.0f, 0.0f, 1.0f, 1.0f), renderBackend, cmdBuffer);
 		}
 		m_ForwardRenderer.endRenderPass(renderBackend, cmdBuffer);
 

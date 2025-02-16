@@ -13,7 +13,7 @@
 #include <Core/Util/Timer.h>
 #include <Core/Image.h>
 #include <Core/Graphics/Components/RenderBackend.h>
-#include <Core/Graphics/Renderers/DebugMeshes.hpp>
+#include <Core/Graphics/Renderers/DebugLineRenderer.hpp>
 #include <Core/Graphics/Mesh.h>
 
 #define GLM_ENABLE_EXPERIMENTAL
@@ -368,25 +368,6 @@ void Scene::drawStaticMeshes(RenderBackend& renderBackend, const DescriptorSet& 
 			renderBackend.drawIndexed(primitive.indexCount, mesh.getInstanceCount(), primitive.firstIndex, 0);
 		}
 	}
-
-	/* Draw debug meshes */
-	DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).clearInstances();
-	for (GltfMesh& mesh : meshes)
-	{
-		for (const GltfMeshPrimitive& primitive : mesh.primitives)
-		{
-			const AABB& aabb = aabbs[primitive.aabbIndex];
-			glm::mat4 T = glm::translate(glm::identity<glm::mat4>(), (aabb.pMax + aabb.pMin) * 0.5f);
-			glm::mat4 S = glm::scale(glm::identity<glm::mat4>(), aabb.pMax - aabb.pMin);
-			DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).addInstance(T * S);
-		}
-	}
-	DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).updateInstanceDataGPU();
-
-	renderBackend.bindPipeline(cmdBuffer, DebugLineRenderer::getGraphicsPipeline());
-	renderBackend.bindDescriptorSet(cmdBuffer, 0, DebugLineRenderer::getGraphicsPipeline(), frameDescriptorSet);
-	renderBackend.bindDescriptorSet(cmdBuffer, 1, DebugLineRenderer::getGraphicsPipeline(), DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).getDescriptorSet());
-	DebugLineRenderer::draw(DebugMeshType::UNIT_CUBE, glm::identity<glm::mat4>(), glm::vec4(1.0f, 1.0f, 0.0f, 1.0f), renderBackend, cmdBuffer);
 }
 
 void Scene::drawSkinnedMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer)
@@ -413,25 +394,6 @@ void Scene::drawSkinnedMeshes(RenderBackend& renderBackend, const DescriptorSet&
 			renderBackend.drawIndexed(primitive.indexCount, mesh.getInstanceCount(), primitive.firstIndex, 0);
 		}
 	}
-
-	/* Draw debug meshes */
-	DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).clearInstances();
-	for (GltfMesh& mesh : meshes)
-	{
-		for (const GltfMeshPrimitive& primitive : mesh.primitives)
-		{
-			const AABB& aabb = aabbs[primitive.aabbIndex];
-			glm::mat4 T = glm::translate(glm::identity<glm::mat4>(), (aabb.pMax + aabb.pMin) * 0.5f);
-			glm::mat4 S = glm::scale(glm::identity<glm::mat4>(), aabb.pMax - aabb.pMin);
-			DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).addInstance(T * S);
-		}
-	}
-	DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).updateInstanceDataGPU();
-
-	renderBackend.bindPipeline(cmdBuffer, DebugLineRenderer::getGraphicsPipeline());
-	renderBackend.bindDescriptorSet(cmdBuffer, 0, DebugLineRenderer::getGraphicsPipeline(), frameDescriptorSet);
-	renderBackend.bindDescriptorSet(cmdBuffer, 1, DebugLineRenderer::getGraphicsPipeline(), DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).getDescriptorSet());
-	DebugLineRenderer::draw(DebugMeshType::UNIT_CUBE, glm::identity<glm::mat4>(), glm::vec4(1.0f, 1.0f, 0.0f, 1.0f), renderBackend, cmdBuffer);
 }
 
 void Scene::updateSkinnedMeshAnimation(RenderBackend& renderBackend, size_t animationIndex, float time)

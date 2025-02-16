@@ -40,7 +40,7 @@ public:
 	void createFromData(RenderBackend& renderBackend, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, glm::mat4 modelMatrix = {});
 	size_t addInstance(glm::mat4 modelInstance);
 	void clearInstances();
-	void updateInstanceDataGPU();
+	void updateGPUInstanceBuffer();
 	constexpr uint32_t getInstanceCount() const { return m_InstanceCount; }
 	constexpr uint32_t getVertexCount() const { return m_VertexCount; }
 	constexpr uint32_t getIndexCount() const { return m_IndexCount; }
@@ -147,7 +147,7 @@ void Mesh::createFromData(RenderBackend& renderBackend, const std::vector<T>& ve
 	renderBackend.createBuffer(m_MeshInstanceBufferGPU, m_MeshInstanceBufferCPU.data(), m_MeshInstanceBufferCPU.size() * sizeof(MeshInstanceData));
 
 	addInstance(modelMatrix);
-	updateInstanceDataGPU();
+	updateGPUInstanceBuffer();
 
 	/* Create descriptor set layout once */
 	m_DescriptorSet.layout = getOrCreateDescriptorSetLayout(renderBackend);

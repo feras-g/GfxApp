@@ -4,7 +4,7 @@
 
 #include <glm/glm.hpp>
 
-#include <Core/Graphics/Renderers/DebugMeshes.hpp>
+#include <Core/Graphics/Renderers/DebugLineRenderer.hpp>
 #include <Core/Util/Logger.h>
 #include <Core/Util/Timer.h>
 
@@ -32,19 +32,6 @@ void BVH::build(std::span<const Triangle> triangles)
 	double endBvhBuild = Timer::getTime();
 
 	LOG_INFO("BVH : build took {} s ({} nodes initialized)", endBvhBuild - startBvhBuild, m_nodesInitialized);
-
-	/* Debug meshes */
-	double startAddBvhDebugMeshes = Timer::getTime();
-	for (size_t i = 0; i < m_nodesInitialized; i++)
-	{
-		BVHNode& node = m_bvhNodes[i];
-		glm::mat4 m = glm::translate(glm::identity<glm::mat4>(), (node.aabb.pMin + node.aabb.pMax) * 0.5f);
-		m = glm::scale(m, (node.aabb.pMax - node.aabb.pMin));
-		//DebugLineRenderer::addCube(m);
-	}
-	DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).updateInstanceDataGPU();
-	double endAddBvhDebugMeshes = Timer::getTime();
-	LOG_INFO("BVH : adding debug meshes took {} s", endAddBvhDebugMeshes - startAddBvhDebugMeshes);
 }
 
 void BVH::updateNodeBounds(uint32_t nodeIdx, std::span<uint32_t> triangleIds, std::span<const Triangle> triangleData)

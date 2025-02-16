@@ -37,7 +37,7 @@ void Mesh::clearInstances()
 	m_MeshInstanceBufferCPU.resize(m_MaxInstanceCount);
 }
 
-void Mesh::updateInstanceDataGPU()
+void Mesh::updateGPUInstanceBuffer()
 {
 	memcpy(m_MeshInstanceBufferGPU.mapPtr, m_MeshInstanceBufferCPU.data(), m_MeshInstanceBufferCPU.size() * sizeof(MeshInstanceData));
 }
