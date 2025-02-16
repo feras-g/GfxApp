@@ -2,23 +2,22 @@
 
 #include <memory>
 
+#include <Core/Engine.h>
+
 class RenderBackend;
 class Window;
 
 class App
 {
 protected:
-	std::unique_ptr<RenderBackend> pRenderBackend;
-	std::unique_ptr<Window> pWindow;
 	const char* m_appTitle; 
 	double lastCpuFrameTime = 1.0f;
+	std::unique_ptr<Engine> m_pEngine;
 public:
 	App() = default;
 	virtual ~App() = default;
 
 	bool init(const char* appName);
-	bool initGraphicsBackend();
-	bool initWindow();
 
 	/* Main application loop */
 	void runMainLoop();

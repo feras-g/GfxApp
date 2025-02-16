@@ -11,12 +11,6 @@
 #include <Core/Graphics/Intersection.hpp>
 #include <Core/Util/Timer.h>
 
-
-/*
-	TODO : 
-		- Add UI button to enable the camera following the movement of a character
-*/
-
 class GltfSample : public BaseSampleApp
 {
 public:
@@ -28,15 +22,15 @@ public:
 	void onLeftMouseButtonDown(uint32_t x, uint32_t y) override;
 	void cleanup() override;
 
-	void UI_ShaderEditor();
-	void UI_CameraControls();
+	void uiShaderEditor();
+	void uiCameraEditor();
 
 	void displayUI();
 
 protected:
 	Scene m_Scene;
+	Scene m_Grid;
 
-	CommonRenderResources m_CommonRenderResources;
 	ForwardRenderer m_ForwardRenderer;
 
 	DescriptorSetLayout m_FrameDescriptorSetLayout;
@@ -51,16 +45,18 @@ void GltfSample::sampleInit()
 {
 	printf("Initializing GltfSample\n");
 
+	RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
+	Window& window = m_pEngine->getWindowRef();
+
 	CommonRenderResources::Config config;
-	config.width = pRenderBackend->getSwapchainWidth();
-	config.height = pRenderBackend->getSwapchainHeight();
-	config.colorFormat = pRenderBackend->getSwapchainFormat();
-	config.depthFormat = Format::D16_UNORM;
+	config.width = renderBackend.getSwapchainWidth();
+	config.height = renderBackend.getSwapchainHeight();
+	config.offscreenColorAttachmentFormat = renderBackend.getSwapchainFormat();
+	config.offscreenDepthAttachmentFormat = Format::D16_UNORM;
+	config.pActiveCamera = &m_UserCamera;
+	m_CommonRenderResources.create(renderBackend, config);
 
-	m_CommonRenderResources.pActiveCamera = &m_UserCamera;
-	m_CommonRenderResources.create(*pRenderBackend, config);
-
-	EngineImGui::init(App::pWindow->getHandle(), App::pRenderBackend.get());
+	EngineImGui::init(window.getHandle(), renderBackend);
 
 	struct ModelDesc
 	{
@@ -98,12 +94,13 @@ void GltfSample::sampleInit()
 		BUSTER_DRONE,
 	};
 
-	m_Scene.createFromFile(*pRenderBackend, modelPath[MIXAMO_RACER].path, modelPath[MIXAMO_RACER].loadOption);
+	m_Scene.createFromFile(renderBackend, modelPath[MIXAMO_RACER].path, modelPath[MIXAMO_RACER].loadOption);
+	m_Grid.createFromFile(renderBackend, modelPath[GRID].path, modelPath[GRID].loadOption);
 
-	std::array<DescriptorSetLayout, 3> forwardRendererDescSetLayout = 
-	{ 
+	std::array<DescriptorSetLayout, 3> forwardRendererDescSetLayout =
+	{
 		m_CommonRenderResources.perFrameDataDescriptorLayout,
-		Mesh::getOrCreateDescriptorSetLayout(*pRenderBackend),
+		Mesh::getOrCreateDescriptorSetLayout(renderBackend),
 		m_Scene.getDescriptorSet().layout,
 	};
 
@@ -112,38 +109,39 @@ void GltfSample::sampleInit()
 		GltfMeshPrimitive::pushConstantRange
 	};
 
-	m_ForwardRenderer.init(*pRenderBackend, m_CommonRenderResources, forwardRendererDescSetLayout, forwardRendererPushConstantRanges);
+	m_ForwardRenderer.init(renderBackend, m_CommonRenderResources, forwardRendererDescSetLayout, forwardRendererPushConstantRanges);
 
 	if (not m_bShowSceneInViewport)
 	{
-		m_UserCamera.setAspectRatio(pRenderBackend->getSwapchainAspectRatio());
+		m_UserCamera.setAspectRatio(renderBackend.getSwapchainAspectRatio());
 	}
 
 	/* Setup fullscreen quad renderer */
-	m_FullscreenQuad.init(*pRenderBackend, m_CommonRenderResources.offscreenColorAttachment, "FullscreenTexture.frag.hlsl", {});
+	m_FullscreenQuad.init(renderBackend, m_CommonRenderResources.offscreenColorAttachment, "FullscreenTexture.frag.hlsl", {});
 }
 
 void GltfSample::update(float dt)
 {
+	static RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
+
 	m_CommonRenderResources.updateFrameData();
 
 	BaseSampleApp::update(dt);
 	m_CanMoveCamera = (UI::isViewportHovered);
 	EngineImGui::update(dt);
 	InputManager& input = InputManager::getInstance();
-	m_pActiveCamera->update(m_CanMoveCamera, dt);
+	m_CommonRenderResources.pActiveCamera->update(m_CanMoveCamera, dt);
 	displayUI();
 
-	m_Scene.updateSkinnedMeshAnimation(*pRenderBackend, 0, Timer::getTime());
+	m_Scene.updateSkinnedMeshAnimation(renderBackend, 0, Timer::getTime());
 
 }
 
 void GltfSample::render()
 {
-	RenderBackend& renderBackend = *pRenderBackend;
+	static RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
 
-	CommandBuffer cmdBuffer;
-	renderBackend.beginFrameCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
+	CommandBuffer cmdBuffer = renderBackend.beginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 	{
 		const ViewportDesc viewportDesc{ .width = static_cast<float>(renderBackend.getSwapchainWidth()), .height = static_cast<float>(renderBackend.getSwapchainHeight()) };
 		const Rect scissorDesc{ .width = renderBackend.getSwapchainWidth(), .height = renderBackend.getSwapchainHeight() };
@@ -156,6 +154,7 @@ void GltfSample::render()
 
 			m_ForwardRenderer.bindStaticMeshPipeline(renderBackend, cmdBuffer);
 			m_Scene.drawStaticMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), cmdBuffer);
+			m_Grid.drawStaticMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), cmdBuffer);
 
 			m_ForwardRenderer.bindSkinnedMeshPipeline(renderBackend, cmdBuffer);
 			m_Scene.drawSkinnedMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), cmdBuffer);
@@ -187,21 +186,23 @@ void GltfSample::displayUI()
 {
 	if (m_bShowSceneInViewport)
 	{
-		UI::renderSceneViewport(*m_pActiveCamera, m_ForwardRenderer.getColorAttachmentTexture());
+		UI::renderSceneViewport(*m_CommonRenderResources.pActiveCamera, m_ForwardRenderer.getColorAttachmentTexture());
 	}
 
-	UI_CameraControls();
-	UI_ShaderEditor();
+	uiShaderEditor();
+	uiCameraEditor();
 	m_ForwardRenderer.displayUI();
 }
 
 void GltfSample::onWindowSizeChanged(uint32_t width, uint32_t height)
 {
+	static RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
+
 	BaseSampleApp::onWindowSizeChanged(width, height);
 
 	if (not m_bShowSceneInViewport)
 	{
-		m_UserCamera.setAspectRatio(pRenderBackend->getSwapchainAspectRatio());
+		m_UserCamera.setAspectRatio(renderBackend.getSwapchainAspectRatio());
 	}
 }
 
@@ -221,13 +222,13 @@ void GltfSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
 
 		glm::vec3 ndcMousePos = glm::vec3((UI::viewportMousePos / UI::viewportSize) * 2.0f - 1.0f, 1.0f);
 		glm::vec4 clipMousePos = glm::vec4(ndcMousePos.x, ndcMousePos.y, 1.0f, 1.0f);
-		glm::vec4 viewMousePos = glm::inverse(m_pActiveCamera->getProjection()) * glm::vec4(ndcMousePos, 1.0f);
+		glm::vec4 viewMousePos = glm::inverse(m_CommonRenderResources.pActiveCamera->getProjection()) * glm::vec4(ndcMousePos, 1.0f);
 		glm::vec4 rayViewSpace = glm::vec4(viewMousePos.x, viewMousePos.y, -1.0f, 0.0f);
-		glm::vec4 rayWorldSpace = glm::inverse(m_pActiveCamera->getView()) * rayViewSpace;
+		glm::vec4 rayWorldSpace = glm::inverse(m_CommonRenderResources.pActiveCamera->getView()) * rayViewSpace;
 		rayWorldSpace = glm::normalize(rayWorldSpace);
 
 		Ray ray;
-		ray.o = m_pActiveCamera->controller.getPosition();
+		ray.o = m_CommonRenderResources.pActiveCamera->controller.getPosition();
 		ray.d = rayWorldSpace;
 
 		bool foundIntersection = false;
@@ -274,49 +275,53 @@ void GltfSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
 	}
 }
 
-void GltfSample::UI_ShaderEditor()
+void GltfSample::uiShaderEditor()
 {
 	static std::string path = EngineConfig::get().assetsBasePath + "/Shaders/Default.vert.hlsl";
 	TextEditorUI::render(path);
 }
 
-void GltfSample::UI_CameraControls()
+void GltfSample::uiCameraEditor()
 {
-	EngineImGui::beginWindow("Camera Controls");
-	if (EngineImGui::button("Viewport Top View"))
+	if (EngineImGui::beginWindow("Camera Controls"))
 	{
-		m_EditorCamera.controller.setRadius(50);
-		m_EditorCamera.controller.setPolarAngle(glm::radians(M_PI_OVER_2));
-		m_EditorCamera.controller.setAzimuthAngle(glm::radians(0.0f));
-		m_pActiveCamera = &m_EditorCamera;
-	}
-	if (EngineImGui::button("Viewport Bottom View"))
-	{
-		m_EditorCamera.controller.setRadius(50);
-		m_EditorCamera.controller.setPolarAngle(glm::radians(-M_PI_OVER_2));
-		m_EditorCamera.controller.setAzimuthAngle(glm::radians(0.0f));
-		m_pActiveCamera = &m_EditorCamera;
+
+		if (EngineImGui::button("Viewport Top View"))
+		{
+			m_EditorCamera.controller.setRadius(50);
+			m_EditorCamera.controller.setPolarAngle(glm::radians(M_PI_OVER_2));
+			m_EditorCamera.controller.setAzimuthAngle(glm::radians(0.0f));
+			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
+		}
+		if (EngineImGui::button("Viewport Bottom View"))
+		{
+			m_EditorCamera.controller.setRadius(50);
+			m_EditorCamera.controller.setPolarAngle(glm::radians(-M_PI_OVER_2));
+			m_EditorCamera.controller.setAzimuthAngle(glm::radians(0.0f));
+			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
+		}
+
+		if (EngineImGui::button("Viewport Left View"))
+		{
+			m_EditorCamera.controller.setRadius(50);
+			m_EditorCamera.controller.setPolarAngle(glm::radians(0.0f));
+			m_EditorCamera.controller.setAzimuthAngle(glm::radians(-M_PI_OVER_2));
+			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
+		}
+		if (EngineImGui::button("Viewport Right View"))
+		{
+			m_EditorCamera.controller.setRadius(50);
+			m_EditorCamera.controller.setPolarAngle(glm::radians(0.0f));
+			m_EditorCamera.controller.setAzimuthAngle(glm::radians(M_PI_OVER_2));
+			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
+		}
+
+		if (EngineImGui::button("Player Camera"))
+		{
+			m_CommonRenderResources.pActiveCamera = &m_UserCamera;
+		}
 	}
 
-	if (EngineImGui::button("Viewport Left View"))
-	{
-		m_EditorCamera.controller.setRadius(50);
-		m_EditorCamera.controller.setPolarAngle(glm::radians(0.0f));
-		m_EditorCamera.controller.setAzimuthAngle(glm::radians(-M_PI_OVER_2));
-		m_pActiveCamera = &m_EditorCamera;
-	}
-	if (EngineImGui::button("Viewport Right View"))
-	{
-		m_EditorCamera.controller.setRadius(50);
-		m_EditorCamera.controller.setPolarAngle(glm::radians(0.0f));
-		m_EditorCamera.controller.setAzimuthAngle(glm::radians(M_PI_OVER_2));
-		m_pActiveCamera = &m_EditorCamera;
-	}
-
-	if (EngineImGui::button("Player Camera"))
-	{
-		m_pActiveCamera = &m_UserCamera;
-	}
 	
 	m_UserCamera.displayUI();
 

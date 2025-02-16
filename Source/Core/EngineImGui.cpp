@@ -18,18 +18,17 @@
 
 constexpr uint32_t MAX_TEXTURE_COUNT = 64;
 
-void EngineImGui::init(WindowHandle windowHandle, RenderBackend* pGraphicsBackend)
+void EngineImGui::init(WindowHandle windowHandle, RenderBackend& renderBackend)
 {
-    ENGINE_ASSERT(pGraphicsBackend);
-    m_pGraphicsBackend = pGraphicsBackend;
+    m_pGraphicsBackend = &renderBackend;
     ImGui::CreateContext();
 #ifdef _WIN32
     ImGui_ImplWin32_Init(windowHandle);
 #endif // _WIN32
 
 #ifdef ENGINE_PLATFORM_VULKAN
-    const VulkanRenderBackend* vkBackend = static_cast<VulkanRenderBackend*>(pGraphicsBackend);
-    const VulkanContext& vkContext = vkBackend->getVulkanContext();
+    const VulkanRenderBackend& vulkanBackend = static_cast<VulkanRenderBackend&>(renderBackend);
+    const VulkanContext& vkContext = vulkanBackend.getVulkanContext();
 
     std::array<VkDescriptorPoolSize, 1> poolSizes =
     {
@@ -45,7 +44,7 @@ void EngineImGui::init(WindowHandle windowHandle, RenderBackend* pGraphicsBacken
     descriptorPoolInfo.poolSizeCount = (uint32_t)poolSizes.size();
     descriptorPoolInfo.pPoolSizes = poolSizes.data();
     vkCreateDescriptorPool(vkContext.device, &descriptorPoolInfo, nullptr, &descriptorPool);
-    pGraphicsBackend->pushToDeletionQueue([=]() { vkDestroyDescriptorPool(vkContext.device, descriptorPool, nullptr); });
+    renderBackend.pushToDeletionQueue([=]() { vkDestroyDescriptorPool(vkContext.device, descriptorPool, nullptr); });
     ImGui_ImplVulkan_InitInfo imguiVulkanInfo = {};
     imguiVulkanInfo.Instance = vkContext.instance;
     imguiVulkanInfo.PhysicalDevice = vkContext.physicalDevice;
@@ -53,12 +52,12 @@ void EngineImGui::init(WindowHandle windowHandle, RenderBackend* pGraphicsBacken
     imguiVulkanInfo.QueueFamily = (uint32_t)QueueFamily::QF_GRAPHICS;
     imguiVulkanInfo.Queue = vkContext.queue[imguiVulkanInfo.QueueFamily];
     imguiVulkanInfo.DescriptorPool = descriptorPool;               // See requirements in note above
-    imguiVulkanInfo.MinImageCount = vkBackend->swapchain->desc.imageCount;                // >= 2
-    imguiVulkanInfo.ImageCount = vkBackend->swapchain->desc.imageCount;                   // >= MinImageCount
+    imguiVulkanInfo.MinImageCount = vulkanBackend.swapchain->desc.imageCount;                // >= 2
+    imguiVulkanInfo.ImageCount = vulkanBackend.swapchain->desc.imageCount;                   // >= MinImageCount
     imguiVulkanInfo.MSAASamples = VK_SAMPLE_COUNT_1_BIT;                  // 0 defaults to VK_SAMPLE_COUNT_1_BIT
     imguiVulkanInfo.UseDynamicRendering = true;
 #ifdef IMGUI_IMPL_VULKAN_HAS_DYNAMIC_RENDERING
-    VkFormat colorAttachementFormat = ConvertFormat(vkBackend->swapchain->desc.format);
+    VkFormat colorAttachementFormat = ConvertFormat(vulkanBackend.swapchain->desc.format);
     imguiVulkanInfo.PipelineRenderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
     imguiVulkanInfo.PipelineRenderingCreateInfo.viewMask = 0;
     imguiVulkanInfo.PipelineRenderingCreateInfo.colorAttachmentCount = 1;
@@ -112,14 +111,14 @@ void EngineImGui::cleanup()
     ImGui::DestroyContext();
 }
 
-void EngineImGui::beginWindow(const char* name, UIWindowFlags flags)
+bool EngineImGui::beginWindow(const char* name, UIWindowFlags flags)
 {
     ImGuiWindowFlags imguiWinFlags = 0;
     if (!!(flags & UIWindowFlags::WF_ALWAYS_FIT_CONTENT))
     {
         imguiWinFlags |= ImGuiWindowFlags_AlwaysAutoResize;
     }
-    ImGui::Begin(name, 0, imguiWinFlags);
+    return ImGui::Begin(name, 0, imguiWinFlags);
 }
 
 void EngineImGui::endWindow()
@@ -140,14 +139,14 @@ void EngineImGui::image(const Texture& texture, const char* name, int mipLevel)
     {
 #ifdef ENGINE_PLATFORM_VULKAN
         const VulkanTexture* pVulkanTexture = static_cast<VulkanTexture const *>(m_pGraphicsBackend->getApiTextureHandle(texture));
-        const VulkanRenderBackend* vkBackend = static_cast<VulkanRenderBackend*>(m_pGraphicsBackend);
+        const VulkanRenderBackend* vulkanBackend = static_cast<VulkanRenderBackend*>(m_pGraphicsBackend);
         if (mipLevel > -1)
         {
-            m_Textures.insert({ texture.gfxApiResourceHandle, uint64_t(ImGui_ImplVulkan_AddTexture(vkBackend->tempSampler, pVulkanTexture->mipLevelImageView[mipLevel], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)) });
+            m_Textures.insert({ texture.gfxApiResourceHandle, uint64_t(ImGui_ImplVulkan_AddTexture(vulkanBackend->tempSampler, pVulkanTexture->mipLevelImageView[mipLevel], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)) });
         }
         else
         {
-            m_Textures.insert({ texture.gfxApiResourceHandle, uint64_t(ImGui_ImplVulkan_AddTexture(vkBackend->tempSampler, pVulkanTexture->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)) });
+            m_Textures.insert({ texture.gfxApiResourceHandle, uint64_t(ImGui_ImplVulkan_AddTexture(vulkanBackend->tempSampler, pVulkanTexture->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)) });
         }
 #endif
     }

@@ -375,7 +375,6 @@ void Scene::drawSkinnedMeshes(RenderBackend& renderBackend, const DescriptorSet&
 	/* Bind global descriptor set for materials, textures that will be indexed into by the different primitives */
 
 	Mesh& mesh = m_SceneGlobalMesh;
-	renderBackend.bindDescriptorSet(cmdBuffer, 0, pipeline, frameDescriptorSet);
 	renderBackend.bindDescriptorSet(cmdBuffer, 1, pipeline, mesh.getDescriptorSet());
 	renderBackend.bindDescriptorSet(cmdBuffer, 2, pipeline, m_SceneDescriptorSet);
 

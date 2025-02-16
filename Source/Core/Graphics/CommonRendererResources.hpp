@@ -12,8 +12,9 @@ struct CommonRenderResources
 		/* Dimensions of the final render attachment */
 		uint32_t width;
 		uint32_t height;
-		Format colorFormat;
-		Format depthFormat;
+		Format offscreenColorAttachmentFormat;
+		Format offscreenDepthAttachmentFormat;
+		Camera* pActiveCamera = nullptr;
 	};
 
 	RenderPassAttachment offscreenColorAttachment;

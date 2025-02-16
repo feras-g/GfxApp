@@ -29,12 +29,12 @@ enum UIWindowFlags
 class EngineImGui
 {
 public:
-	static void init(WindowHandle windowHandle, RenderBackend* pGraphicsBackend);
+	static void init(WindowHandle windowHandle, RenderBackend& renderBackend);
 	static void update(float dt);
 	static void render(const CommandBuffer& cmdBuffer);
 	static void cleanup();
 
-	static void beginWindow(const char* name, UIWindowFlags flags = WF_NONE);
+	static bool beginWindow(const char* name, UIWindowFlags flags = WF_NONE);
 	static void endWindow();
 
 	/* 

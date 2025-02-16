@@ -133,8 +133,7 @@ void PostFXSample::update(float dt)
 
 void PostFXSample::render()
 {
-	CommandBuffer cmdBuffer;
-	pRenderBackend->beginFrameCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
+	CommandBuffer cmdBuffer = pRenderBackend->beginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 	pRenderBackend->beginRenderPassSwapchain();
 	EngineImGui::render(cmdBuffer);
 	pRenderBackend->endRenderPass();

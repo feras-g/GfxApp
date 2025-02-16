@@ -18,7 +18,7 @@ protected:
 
 void DefaultSample::sampleInit()
 {
-	EngineImGui::init(App::pWindow->getHandle(), App::pRenderBackend.get());
+	EngineImGui::init(m_pEngine->getWindowRef().getHandle(), m_pEngine->getRenderBackendRef());
 	printf("Initializing DefaultSample\n");
 }
 
@@ -31,17 +31,17 @@ void DefaultSample::update(float dt)
 
 void DefaultSample::render()
 {
-	const ViewportDesc viewportDesc{ .width = static_cast<float>(pRenderBackend->getSwapchainWidth()), .height = static_cast<float>(pRenderBackend->getSwapchainHeight()) };
-	const Rect scissorDesc{ .width = pRenderBackend->getSwapchainWidth(), .height = pRenderBackend->getSwapchainHeight() };
+	RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
+	const ViewportDesc viewportDesc{ .width = static_cast<float>(renderBackend.getSwapchainWidth()), .height = static_cast<float>(renderBackend.getSwapchainHeight()) };
+	const Rect scissorDesc{ .width = renderBackend.getSwapchainWidth(), .height = renderBackend.getSwapchainHeight() };
 
-	CommandBuffer cmdBuffer;
-	pRenderBackend->beginFrameCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
-	pRenderBackend->beginRenderPassSwapchain();
-	pRenderBackend->setViewports(1, &viewportDesc);
-	pRenderBackend->setScissors(1, &scissorDesc);
+	CommandBuffer cmdBuffer = renderBackend.beginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
+	renderBackend.beginRenderPassSwapchain();
+	renderBackend.setViewports(1, &viewportDesc);
+	renderBackend.setScissors(1, &scissorDesc);
 	EngineImGui::render(cmdBuffer);
-	pRenderBackend->endRenderPass();
-	pRenderBackend->submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
+	renderBackend.endRenderPass();
+	renderBackend.submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
 
 void DefaultSample::onWindowSizeChanged(uint32_t width, uint32_t height)

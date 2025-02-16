@@ -6,9 +6,9 @@ void BaseSampleApp::init(const char* appName)
 {
 	if (App::init(appName))
 	{
-		m_UserCamera.init(60.0f, pWindow->getAspectRatio(), 0.1f, 100.0f);
-		m_EditorCamera.init(60.0f, pWindow->getAspectRatio(), 0.1f, 100.0f);
-		m_pActiveCamera = &m_UserCamera;
+		m_UserCamera.init(60.0f, m_pEngine->getWindowRef().getAspectRatio(), 0.1f, 100.0f);
+		m_EditorCamera.init(60.0f, m_pEngine->getWindowRef().getAspectRatio(), 0.1f, 100.0f);
+		m_CommonRenderResources.pActiveCamera = &m_UserCamera;
 		sampleInit();
 	}
 }
@@ -36,34 +36,34 @@ void BaseSampleApp::onMouseMove(uint32_t x, uint32_t y)
 		{
 			if (input.isKeyDown(EngineKey::EngineKey_ModShift))
 			{
-				m_pActiveCamera->pan({ x, y });
+				m_CommonRenderResources.pActiveCamera->pan({ x, y });
 			}
 			else
 			{
-				m_pActiveCamera->rotate({ x, y });
+				m_CommonRenderResources.pActiveCamera->rotate({ x, y });
 			}
 		}
 
 		if (input.mouse.isRightButtonDown())
 		{
-			m_pActiveCamera->zoom({ x, y });
+			m_CommonRenderResources.pActiveCamera->zoom({ x, y });
 		}
 	}
 }
 
 void BaseSampleApp::onLeftMouseButtonDown(uint32_t x, uint32_t y)
 {
-	m_pActiveCamera->setIsFirstMouseLeftClick(true);
+	m_CommonRenderResources.pActiveCamera->setIsFirstMouseLeftClick(true);
 }
 
 void BaseSampleApp::onMiddleMouseButtonDown(uint32_t x, uint32_t y)
 {
-	m_pActiveCamera->setIsFirstMouseMiddleClick(true);
+	m_CommonRenderResources.pActiveCamera->setIsFirstMouseMiddleClick(true);
 }
 
 void BaseSampleApp::onRightMouseButtonDown(uint32_t x, uint32_t y)
 {
-	m_pActiveCamera->setIsFirstMouseRightClick(true);
+	m_CommonRenderResources.pActiveCamera->setIsFirstMouseRightClick(true);
 }
 
 void BaseSampleApp::onMouseWheel(int zDelta)

@@ -1022,11 +1022,13 @@ bool VulkanRenderBackend::createShader(Shader& shader)
 	return true;
 }
 
-void VulkanRenderBackend::beginFrameCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily)
+CommandBuffer VulkanRenderBackend::beginFrameCommandBuffer(QueueFamily queueFamily)
 {
 	ENGINE_ASSERT(queueFamily < QueueFamily::QF_COUNT);
 
 	Frame& frame = getCurrentFrame();
+
+	CommandBuffer cmdBuffer;
 
 	const uint32_t familyIndex = m_VulkanContext.queueFamilyIndices[queueFamily];
 
@@ -1042,6 +1044,8 @@ void VulkanRenderBackend::beginFrameCommandBuffer(CommandBuffer& cmdBuffer, Queu
 	beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
 	beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
 	VK_ASSERT_SUCCESS(vkBeginCommandBuffer(frame.cmdBuffer[familyIndex], &beginInfo));
+
+	return cmdBuffer;
 }
 
 void VulkanRenderBackend::submitFrameCommandBuffer(QueueFamily queueFamily)

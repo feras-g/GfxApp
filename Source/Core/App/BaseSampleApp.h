@@ -30,6 +30,6 @@ public:
 protected:
 	Camera m_UserCamera;
 	Camera m_EditorCamera;
-	Camera* m_pActiveCamera;
+	CommonRenderResources m_CommonRenderResources;
 	bool m_CanMoveCamera = false;
 };

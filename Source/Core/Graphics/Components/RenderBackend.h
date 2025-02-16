@@ -29,7 +29,7 @@ public:
 	virtual bool init() = 0;
 	virtual void cleanup() = 0;
 
-	virtual void beginFrameCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily) = 0;
+	virtual CommandBuffer beginFrameCommandBuffer(QueueFamily queueFamily) = 0;
 	virtual void submitFrameCommandBuffer(QueueFamily queueFamily) = 0;
 	virtual void acquireNextSwapchainImage() = 0;
 	virtual void presentSwapchainImage() = 0;

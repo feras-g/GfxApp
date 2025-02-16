@@ -15,26 +15,9 @@
 bool App::init(const char* appTitle)
 {
     /* initializes basic systems used by the derived applications i.e window, inputs, timer ... */
-    this->m_appTitle = appTitle;
-
-    /* Logger */
-    Logger::init("Engine");
-
-    /* Timer */
-    Timer::init();
-
-    /* Graphics API */
-    bool success = initGraphicsBackend();
-    ENGINE_ASSERT(success);
-
-    LOG_INFO("Initialized {} Render Backend", pRenderBackend->debugName);
-
-    /* Window */
-    success = initWindow();
-    ENGINE_ASSERT(success);
-
-    LOG_INFO("Initialized Engine subsystems");
-
+    m_appTitle = appTitle;
+    m_pEngine = std::make_unique<Engine>(); 
+    m_pEngine->init(appTitle, this);
     return true;
 }
 
@@ -55,14 +38,14 @@ void App::runMainLoop()
         }
     }
 
-    pRenderBackend->waitIdleGPU();
+    m_pEngine->getRenderBackendRef().waitIdleGPU();
     cleanup();
     App::cleanup();
 }
 
 void App::onSuspend()
 {
-    pRenderBackend->waitIdleGPU();
+    m_pEngine->getRenderBackendRef().waitIdleGPU();
     bInSuspend = true;
 }
 
@@ -77,11 +60,11 @@ void App::onWindowSizeChanged(uint32_t width, uint32_t height)
     const uint32_t clamped_width = std::max(1u, width);
     const uint32_t clamped_height = std::max(1u, height);
 
-    pRenderBackend->swapchain->desc.width  = clamped_width;
-    pRenderBackend->swapchain->desc.height = clamped_height;
-    pWindow->info.width = clamped_width;
-    pWindow->info.height = clamped_height;
-    pWindow->setAspectRatio((float)clamped_width/height);
+    m_pEngine->getRenderBackendRef().swapchain->desc.width = clamped_width;
+    m_pEngine->getRenderBackendRef().swapchain->desc.height = clamped_height;
+    m_pEngine->getWindowRef().info.width = clamped_width;
+    m_pEngine->getWindowRef().info.height = clamped_height;
+    m_pEngine->getWindowRef().setAspectRatio((float)clamped_width / height);
 }
 
 void App::onMouseMove(uint32_t x, uint32_t y)
@@ -107,53 +90,7 @@ void App::onMouseWheel(int zDelta)
 {
 }
 
-bool App::initGraphicsBackend()
-{
-#ifdef ENGINE_PLATFORM_VULKAN
-    /* Graphics Backend */
-    pRenderBackend = std::make_unique<VulkanRenderBackend>();
-#endif // ENGINE_PLATFORM_VULKAN
-
-    if (pRenderBackend->init() == false)
-    {
-        LOG_ERROR("Failed to initialize Render Backend. Quitting.");
-        return false;
-    }
-
-    return true;
-}
-
-bool App::initWindow()
-{
-#ifdef _WIN32
-    pWindow = std::make_unique<Win32Window>();
-#endif // ENGINE_PLATFORM_VULKAN
-
-    WindowInfo windowInfo
-    {
-        .width = 1920,
-        .height = 1080,
-        .title = m_appTitle,
-        .user_data = this
-    };
-
-    bool result = pWindow->init(windowInfo);
-
-    ENGINE_ASSERT(result);
-
-    pRenderBackend->swapchain = std::make_unique<Swapchain>();
-    pRenderBackend->swapchain->desc.width = windowInfo.width;
-    pRenderBackend->swapchain->desc.height = windowInfo.height;
-    pRenderBackend->swapchain->desc.format = Format::R8G8B8A8_UNORM;
-    pRenderBackend->swapchain->desc.colorSpace = ColorSpace::SRGB_NON_LINEAR;
-
-    result = pRenderBackend->createSwapchain(*pRenderBackend->swapchain.get(), pWindow->getHandle());
-    ENGINE_ASSERT(result);
-
-    return result;
-}
-
 void App::cleanup()
 {
-    pRenderBackend->cleanup();
+    m_pEngine->getRenderBackendRef().cleanup();
 }

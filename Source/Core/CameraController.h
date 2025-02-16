@@ -2,9 +2,9 @@
 
 #include <glm/glm.hpp>
 
-static constexpr float M_PI = 3.14159265;
-static constexpr float M_PI_TIMES_2 = 6.2831853;
-static constexpr float M_PI_OVER_2 = 1.57079632;
+static constexpr float M_PI = 3.141592;
+static constexpr float M_PI_TIMES_2 = 6.283185;
+static constexpr float M_PI_OVER_2 = 1.570796;
 
 class ICameraController
 {

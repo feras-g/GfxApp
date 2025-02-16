@@ -3,6 +3,7 @@
 void CommonRenderResources::create(RenderBackend& renderBackend, Config& config)
 {
 	pRenderBackend = &renderBackend;
+	pActiveCamera = config.pActiveCamera;
 
 	/* Color attachment */
 	offscreenColorAttachment = RenderPassColorAttachment();
@@ -10,7 +11,7 @@ void CommonRenderResources::create(RenderBackend& renderBackend, Config& config)
 	{
 		.width = config.width,
 		.height = config.height,
-		.format = config.colorFormat,
+		.format = config.offscreenColorAttachmentFormat,
 		.imageLayout = ImageLayout::UNDEFINED,
 		.imageAspect = ImageAspect::ASPECT_COLOR,
 		.imageType = ImageType::TEXTURE_2D,
@@ -24,7 +25,7 @@ void CommonRenderResources::create(RenderBackend& renderBackend, Config& config)
 	{
 		.width = config.width,
 		.height = config.height,
-		.format = config.depthFormat,
+		.format = config.offscreenDepthAttachmentFormat,
 		.imageLayout = ImageLayout::UNDEFINED,
 		.imageAspect = ImageAspect::ASPECT_DEPTH,
 		.imageType = ImageType::TEXTURE_2D,

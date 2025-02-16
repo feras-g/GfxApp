@@ -10,7 +10,7 @@ public:
     virtual bool init() final override;
     virtual void cleanup() final override;
 
-    virtual void beginFrameCommandBuffer(CommandBuffer& cmdBuffer, QueueFamily queueFamily) final override;
+    virtual CommandBuffer beginFrameCommandBuffer(QueueFamily queueFamily) final override;
     virtual void submitFrameCommandBuffer(QueueFamily queueFamily) final override;
     virtual void beginRenderPass(const std::span<RenderPassAttachment>& attachments) final override;
     virtual void beginRenderPassSwapchain() final override;
