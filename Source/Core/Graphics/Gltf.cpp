@@ -384,7 +384,6 @@ void Scene::drawStaticMeshes(RenderBackend& renderBackend, const DescriptorSet& 
 	DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).updateInstanceDataGPU();
 
 	renderBackend.bindPipeline(cmdBuffer, DebugLineRenderer::getGraphicsPipeline());
-	renderBackend.setPolygonMode(cmdBuffer, PolygonMode::LINE);
 	renderBackend.bindDescriptorSet(cmdBuffer, 0, DebugLineRenderer::getGraphicsPipeline(), frameDescriptorSet);
 	renderBackend.bindDescriptorSet(cmdBuffer, 1, DebugLineRenderer::getGraphicsPipeline(), DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).getDescriptorSet());
 	DebugLineRenderer::draw(DebugMeshType::UNIT_CUBE, glm::identity<glm::mat4>(), glm::vec4(1.0f, 1.0f, 0.0f, 1.0f), renderBackend, cmdBuffer);
@@ -430,13 +429,12 @@ void Scene::drawSkinnedMeshes(RenderBackend& renderBackend, const DescriptorSet&
 	DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).updateInstanceDataGPU();
 
 	renderBackend.bindPipeline(cmdBuffer, DebugLineRenderer::getGraphicsPipeline());
-	renderBackend.setPolygonMode(cmdBuffer, PolygonMode::LINE);
 	renderBackend.bindDescriptorSet(cmdBuffer, 0, DebugLineRenderer::getGraphicsPipeline(), frameDescriptorSet);
 	renderBackend.bindDescriptorSet(cmdBuffer, 1, DebugLineRenderer::getGraphicsPipeline(), DebugLineRenderer::getMesh(DebugMeshType::UNIT_CUBE).getDescriptorSet());
 	DebugLineRenderer::draw(DebugMeshType::UNIT_CUBE, glm::identity<glm::mat4>(), glm::vec4(1.0f, 1.0f, 0.0f, 1.0f), renderBackend, cmdBuffer);
 }
 
-void Scene::updateAnimation(RenderBackend& renderBackend, size_t animationIndex, float time)
+void Scene::updateSkinnedMeshAnimation(RenderBackend& renderBackend, size_t animationIndex, float time)
 {
 	if (animations.empty())
 	{
@@ -472,9 +470,12 @@ void Scene::updateAnimation(RenderBackend& renderBackend, size_t animationIndex,
 		}
 	}
 
-	for (int jointNodeIdx : skins[0].jointNodesIndices)
+	if (not skins.empty())
 	{
-		updateJoint(nodes[jointNodeIdx]);
+		for (int jointNodeIdx : skins[0].jointNodesIndices)
+		{
+			updateSkinnedMeshJoint(nodes[jointNodeIdx]);
+		}
 	}
 
 	/* Update joints GPU buffer */
@@ -482,7 +483,7 @@ void Scene::updateAnimation(RenderBackend& renderBackend, size_t animationIndex,
 	memcpy(pData, joints.data(), sizeof(Joint) * joints.size());
 }
 
-void Scene::updateJoint(Node& jointNode)
+void Scene::updateSkinnedMeshJoint(Node& jointNode)
 {
 	/*	To get the global transform of the current joint,
 	 *  we first need to get the global transform of the parent,
@@ -493,7 +494,7 @@ void Scene::updateJoint(Node& jointNode)
 
 	for (int childIdx : jointNode.childNodesIndices)
 	{
-		updateJoint(nodes[childIdx]);
+		updateSkinnedMeshJoint(nodes[childIdx]);
 	}
 }
 
@@ -628,15 +629,16 @@ static void loadAnimations(Scene& scene, cgltf_animation* cgltfAnimation, uint32
 		{
 			const cgltf_animation_sampler& gltfAnimSampler = cgltfAnimation[animIdx].samplers[samplerIdx];
 
-			anim.samplers[samplerIdx].keyframes.resize(gltfAnimSampler.input->count);
+			anim.samplers[samplerIdx].keyframes.time.resize(gltfAnimSampler.input->count);
 			for (int i = 0; i < gltfAnimSampler.input->count; i++)
 			{
-				cgltf_accessor_read_float(gltfAnimSampler.input, i, &anim.samplers[samplerIdx].keyframes[i].time, cgltf_num_components(gltfAnimSampler.input->type));
+				cgltf_accessor_read_float(gltfAnimSampler.input, i, &anim.samplers[samplerIdx].keyframes.time[i], cgltf_num_components(gltfAnimSampler.input->type));
 			}
 
+			anim.samplers[samplerIdx].keyframes.value.resize(gltfAnimSampler.output->count);
 			for (int i = 0; i < gltfAnimSampler.output->count; i++)
 			{
-				cgltf_accessor_read_float(gltfAnimSampler.output, i, &anim.samplers[samplerIdx].keyframes[i].value.x, cgltf_num_components(gltfAnimSampler.output->type));
+				cgltf_accessor_read_float(gltfAnimSampler.output, i, &anim.samplers[samplerIdx].keyframes.value[i].x, cgltf_num_components(gltfAnimSampler.output->type));
 			}
 
 			anim.samplers[samplerIdx].interpolationType = (InterpolationType)gltfAnimSampler.interpolation;

@@ -148,7 +148,7 @@ void GltfSample::update(float dt)
 	m_pActiveCamera->update(m_CanMoveCamera, dt);
 	displayUI();
 
-	m_Scene.updateAnimation(*pRenderBackend, 0, Timer::getTime());
+	m_Scene.updateSkinnedMeshAnimation(*pRenderBackend, 0, Timer::getTime());
 
 }
 
@@ -164,13 +164,11 @@ void GltfSample::render()
 
 		DescriptorSet& frameDescriptorSet = m_CommonRenderResources.perFrameData[renderBackend.getCurrentFrameIndex()].descriptorSet;
 
-
+		m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
 		{
 			/* Draw Scene */
-			m_ForwardRenderer.bindStaticMeshPipeline(renderBackend, cmdBuffer);
-			renderBackend.setPolygonMode(cmdBuffer, PolygonMode::FILL);
 
-			m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
+			m_ForwardRenderer.bindStaticMeshPipeline(renderBackend, cmdBuffer);
 			m_Scene.drawStaticMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), cmdBuffer);
 
 			m_ForwardRenderer.bindSkinnedMeshPipeline(renderBackend, cmdBuffer);
@@ -178,7 +176,6 @@ void GltfSample::render()
 
 			/* Draw camera frustum */
 			renderBackend.bindPipeline(cmdBuffer, DebugLineRenderer::getGraphicsPipeline());
-			renderBackend.setPolygonMode(cmdBuffer, PolygonMode::FILL);
 			renderBackend.bindDescriptorSet(cmdBuffer, 0, DebugLineRenderer::getGraphicsPipeline(), frameDescriptorSet);
 			renderBackend.bindDescriptorSet(cmdBuffer, 1, DebugLineRenderer::getGraphicsPipeline(), DebugLineRenderer::getMesh(DebugMeshType::NDC_CUBE).getDescriptorSet());
 			glm::mat4 T = glm::translate(glm::identity<glm::mat4>(), m_UserCamera.controller.getPosition());

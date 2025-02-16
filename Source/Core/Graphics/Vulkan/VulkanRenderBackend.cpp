@@ -175,20 +175,21 @@ bool VulkanRenderBackend::createSwapchain(Swapchain& swapchain, WindowHandle win
 			// Swapchain image views are destroyed when calling vkDestroySwapchain()
 			vkCreateImageView(m_VulkanContext.device, &imageViewCreateInfo, nullptr, &m_vkSwapchain->imageViews[i]);
 
-			VulkanTexture vkSwapchainTexture;
-			vkSwapchainTexture.image = m_vkSwapchain->images[i];
-			vkSwapchainTexture.imageView = m_vkSwapchain->imageViews[i];
-			vkSwapchainTexture.memory = VK_NULL_HANDLE;
-			vkSwapchainTexture.imageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-			vkSwapchainTexture.imageUsageFlags = ImageUsage::USAGE_COLOR_ATTACHMENT;
+			VulkanTexture vkSwapchainColorAttachment = {};
+			vkSwapchainColorAttachment.image = m_vkSwapchain->images[i];
+			vkSwapchainColorAttachment.imageView = m_vkSwapchain->imageViews[i];
+			vkSwapchainColorAttachment.memory = VK_NULL_HANDLE;
+			vkSwapchainColorAttachment.imageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+			vkSwapchainColorAttachment.imageUsageFlags = ImageUsage::USAGE_COLOR_ATTACHMENT;
 
-			Texture swapchainTexture;
-			swapchainTexture.desc.width = swapchain.desc.width;
-			swapchainTexture.desc.height = swapchain.desc.height;
-			swapchainTexture.desc.format = swapchain.desc.format;
-			swapchainTexture.gfxApiResourceHandle = createVulkanTexture(swapchainTexture.desc);
+			Texture swapchainColorAttachment = {};
+			swapchainColorAttachment.desc.width = swapchain.desc.width;
+			swapchainColorAttachment.desc.height = swapchain.desc.height;
+			swapchainColorAttachment.desc.format = swapchain.desc.format;
+			swapchainColorAttachment.desc.imageUsage = ImageUsage::USAGE_COLOR_ATTACHMENT;
+			swapchainColorAttachment.gfxApiResourceHandle = createVulkanTexture(swapchainColorAttachment.desc);
 
-			swapchain.textures.push_back(swapchainTexture);
+			swapchain.textures.push_back(swapchainColorAttachment);
 		}
 
 		/* Create semaphore on initial swapchain creation */
@@ -407,6 +408,7 @@ ResourceHandle VulkanRenderBackend::createVulkanBuffer(BufferDesc desc)
 
 ResourceHandle VulkanRenderBackend::createVulkanTexture(TextureDesc desc)
 {
+	assert(ConvertImageUsageFlags(desc.imageUsage));
 	VulkanTexture vkTexture;
 	VkImageCreateInfo imageCreateInfo =
 	{

@@ -23,8 +23,9 @@ public:
 	GraphicsPipeline const& getStaticMeshGraphicsPipeline() const { return m_StaticMeshGraphicsPipeline; }
 	GraphicsPipeline const& getSkinnedMeshGraphicsPipeline() const { return m_SkinnedMeshGraphicsPipeline; }
 
-	void bindStaticMeshPipeline(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const { renderBackend.bindPipeline(cmdBuffer, m_StaticMeshGraphicsPipeline); }
-	void bindSkinnedMeshPipeline(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const { renderBackend.bindPipeline(cmdBuffer, m_SkinnedMeshGraphicsPipeline); }
+	
+	void bindStaticMeshPipeline(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const { renderBackend.bindPipeline(cmdBuffer, m_StaticMeshGraphicsPipeline); renderBackend.setPolygonMode(cmdBuffer, PolygonMode::FILL); }
+	void bindSkinnedMeshPipeline(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const { renderBackend.bindPipeline(cmdBuffer, m_SkinnedMeshGraphicsPipeline); renderBackend.setPolygonMode(cmdBuffer, PolygonMode::FILL); }
 
 protected:
 	/* 

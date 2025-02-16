@@ -34,8 +34,8 @@ public:
 
 	void drawStaticMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer);
 	void drawSkinnedMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer);
-	void updateAnimation(RenderBackend& renderBackend, size_t animationIndex, float time);
-	void updateJoint(Node& node);
+	void updateSkinnedMeshAnimation(RenderBackend& renderBackend, size_t animationIndex, float time);
+	void updateSkinnedMeshJoint(Node& node);
 
 	bool loadFlipY() { return m_FlipY; };
 	
@@ -180,41 +180,42 @@ struct AnimationChannel
 
 struct AnimationKeyframe
 {
-	float time;
-	glm::vec4 value;
+	/* Time in seconds, stored in strictly increasing values. */
+	std::vector<float> time; 
+	std::vector<glm::vec4> value;
 };
 
 struct AnimationSampler
 {
 	InterpolationType interpolationType;
-	std::vector<AnimationKeyframe> keyframes;
+	AnimationKeyframe keyframes;
 
 	int lastKeyframeIndex = 0;
 
 	glm::vec4 sample(float time, AnimationPathType pathType) const
 	{
-		time = std::fmodf(time, keyframes.back().time);
+		time = std::fmodf(time, keyframes.time.back());
 
 		/* Find the keyframe interval surrounding the current time */
-		for (int i = 0; i < keyframes.size() - 1; i++)
+		for (int i = 0; i < keyframes.time.size() - 1; i++)
 		{
-			if (time < keyframes[i + 1].time)
+			if (time < keyframes.time[i + 1])
 			{
-				float alpha = (time - keyframes[i].time) / (keyframes[i + 1].time - keyframes[i].time);
+				float alpha = (time - keyframes.time[i]) / (keyframes.time[i+1] - keyframes.time[i]);
 
 				if (pathType == AnimationPathType::PATH_ROTATION)
 				{
 					glm::quat q1;
-					q1.x = keyframes[i].value.x;
-					q1.y = keyframes[i].value.y;
-					q1.z = keyframes[i].value.z;
-					q1.w = keyframes[i].value.w;
+					q1.x = keyframes.value[i].x;
+					q1.y = keyframes.value[i].y;
+					q1.z = keyframes.value[i].z;
+					q1.w = keyframes.value[i].w;
 
 					glm::quat q2;
-					q2.x = keyframes[i + 1].value.x;
-					q2.y = keyframes[i + 1].value.y;
-					q2.z = keyframes[i + 1].value.z;
-					q2.w = keyframes[i + 1].value.w;
+					q2.x = keyframes.value[i + 1].x;
+					q2.y = keyframes.value[i + 1].y;
+					q2.z = keyframes.value[i + 1].z;
+					q2.w = keyframes.value[i + 1].w;
 
 					glm::quat qres = glm::slerp(q1, q2, alpha);
 
@@ -222,7 +223,7 @@ struct AnimationSampler
 				}
 				else
 				{
-					return glm::mix(keyframes[i].value, keyframes[i + 1].value, alpha);
+					return glm::mix(keyframes.value[i], keyframes.value[i + 1], alpha);
 				}
 			}
 		}

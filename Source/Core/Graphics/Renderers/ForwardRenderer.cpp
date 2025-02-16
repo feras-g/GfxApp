@@ -26,7 +26,6 @@ void ForwardRenderer::beginRenderPass(RenderBackend& renderBackend, CommandBuffe
 	ENGINE_ASSERT(m_bInitSuccess);
 	m_bRenderPassStarted = true;
 
-	renderBackend.setPolygonMode(cmdBuffer, PolygonMode::FILL);
 	renderBackend.setViewports(1, &m_ViewportDesc);
 	renderBackend.setScissors(1, &m_ScissorDesc);
 
