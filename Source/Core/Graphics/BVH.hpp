@@ -3,7 +3,7 @@
 #include <span>
 
 #include "Core/Graphics/Triangle.hpp"
-#include "Core/Graphics/AxisAlignedBoundingBox.h"
+#include "Core/Graphics/AABB.h"
 
 struct BVHNode
 {

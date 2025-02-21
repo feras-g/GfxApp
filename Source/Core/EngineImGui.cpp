@@ -416,7 +416,35 @@ void TextEditorUI::render(std::string_view fileToEditPath)
     ImGui::End();
 }
 
-void UI::renderSceneViewport(Camera& camera, const Texture& viewportTexture)
+
+static void renderNodeTree(const Scene& scene, const Node* node)
+{
+    if (node != nullptr)
+    {
+        if (ImGui::TreeNode(node->name.c_str()))
+        {
+            for (int childIdx : node->childNodesIndices)
+            {
+                renderNodeTree(scene, &scene.nodes[childIdx]);
+            }
+            ImGui::TreePop();
+        }
+    }
+}
+
+void UI::renderSceneTree(const Scene& scene)
+{
+    if (ImGui::Begin("Scene Hierarchy"))
+    {
+        for (size_t nodeIdx = 0; nodeIdx < scene.rootNodeIndices.size(); nodeIdx++)
+        {
+            renderNodeTree(scene, &scene.nodes[scene.rootNodeIndices[nodeIdx]]);
+        }
+    }
+    ImGui::End();
+}
+
+void UI::renderSceneViewport(const Scene& scene, Camera& camera, const Texture& viewportTexture)
 {
     ImGuiWindowFlags imguiWinFlags = 0;
 
@@ -429,41 +457,48 @@ void UI::renderSceneViewport(Camera& camera, const Texture& viewportTexture)
     isViewportHovered = ImGui::IsItemHovered();
 
     renderGizmo(camera);
+    renderInspector(scene);
+    renderSceneTree(scene);
     ImGui::End();
 }
 
 void UI::renderGizmo(Camera& camera)
 {
-    static ImGuizmo::OPERATION currentImGuizmoOp = ImGuizmo::TRANSLATE;
+    static ImGuizmo::OPERATION currentOperation = ImGuizmo::TRANSLATE;
 
     InputManager& input = InputManager::getInstance();
-    if (input.isKeyDown(EngineKey::EngineKey_T)) { currentImGuizmoOp = ImGuizmo::OPERATION::TRANSLATE; }
-    if (input.isKeyDown(EngineKey::EngineKey_R)) { currentImGuizmoOp = ImGuizmo::OPERATION::ROTATE; }
-    if (input.isKeyDown(EngineKey::EngineKey_E)) { currentImGuizmoOp = ImGuizmo::OPERATION::SCALE; }
+    if (input.isKeyDown(EngineKey::EngineKey_W)) { currentOperation = ImGuizmo::OPERATION::TRANSLATE; }
+    if (input.isKeyDown(EngineKey::EngineKey_E)) { currentOperation = ImGuizmo::OPERATION::ROTATE; }
+    if (input.isKeyDown(EngineKey::EngineKey_R)) { currentOperation = ImGuizmo::OPERATION::SCALE; }
 
     ImGuizmo::SetOrthographic(false);
     ImGuizmo::BeginFrame();
     ImGuizmo::SetDrawlist();
     ImGuizmo::SetRect(ImGui::GetWindowPos().x, ImGui::GetWindowPos().y, viewportSize.x, viewportSize.y);
-
     canMousePick = isViewportHovered && (not ImGuizmo::IsOver());
 
     if (nullptr != pLastSelectedPrimitiveNode)
     {
         glm::mat4 proj = camera.getProjection();
         proj[1][1] *= -1.0f;
-        
-        glm::mat4& gizmoMatrix = UI::pLastSelectedPrimitiveNode->worldMatrix;
-        glm::mat4 gizmoDeltaMatrix;
 
-        if (ImGuizmo::Manipulate(&camera.getView()[0][0], &proj[0][0], currentImGuizmoOp, ImGuizmo::MODE::WORLD, &gizmoMatrix[0][0], &gizmoDeltaMatrix[0][0]))
-        {
-            if (currentImGuizmoOp != ImGuizmo::OPERATION::ROTATE)
-            {
-                UI::pLastSelectedPrimitiveAABB->pMin = gizmoDeltaMatrix * glm::vec4(UI::pLastSelectedPrimitiveAABB->pMin, 1.0f);
-                UI::pLastSelectedPrimitiveAABB->pMax = gizmoDeltaMatrix * glm::vec4(UI::pLastSelectedPrimitiveAABB->pMax, 1.0f);
-            }
-        }
+        glm::mat4 delta;
+
+        ImGuizmo::Manipulate(&camera.getView()[0][0], &proj[0][0], currentOperation, ImGuizmo::MODE::LOCAL, &UI::pLastSelectedPrimitiveNode->worldMatrix[0][0], &delta[0][0]);
+
+        /* Update bounding box */
+        glm::vec3 translation, rotation, scale;
+        ImGuizmo::DecomposeMatrixToComponents(&delta[0][0], &translation[0], &rotation[0], &scale[0]);
+
+        glm::vec3 center = UI::pLastSelectedPrimitiveAABB->center();
+        glm::vec3 halfExtent = (UI::pLastSelectedPrimitiveAABB->pMax - UI::pLastSelectedPrimitiveAABB->pMin) * 0.5f;
+        
+        /* Scale around center */
+        UI::pLastSelectedPrimitiveAABB->pMin = center - (halfExtent * scale);
+        UI::pLastSelectedPrimitiveAABB->pMax = center + (halfExtent * scale);
+
+        UI::pLastSelectedPrimitiveAABB->pMin += translation;
+        UI::pLastSelectedPrimitiveAABB->pMax += translation;
     }
 
     float camDistance = 8.f;
@@ -472,4 +507,27 @@ void UI::renderGizmo(Camera& camera)
 
     glm::mat4 view = camera.getView();
     ImGuizmo::ViewManipulate(&view[0][0], camDistance, ImVec2(viewManipulateRight - 128, viewManipulateTop), ImVec2(128, 128), ImU32(0x10101010));
+}
+
+void UI::renderInspector(const Scene& scene)
+{
+    if (ImGui::Begin("Inspector"))
+    {
+        if (nullptr != pLastSelectedPrimitiveNode)
+        {
+            GltfMeshPrimitive& primitive = *pLastSelectedPrimitiveNode;
+            AABB& primitiveAABB = *UI::pLastSelectedPrimitiveAABB;
+
+            ImGui::Text("Name : %s", primitive.name.c_str());
+
+            if (ImGui::TreeNode("AABB"))
+            {
+                ImGui::Text("Min = (X: %f, Y: %f, Z: %f) \nMax = (X: %f, Y: %f, Z: %f)", primitiveAABB.pMin.x, primitiveAABB.pMin.y, primitiveAABB.pMin.z, primitiveAABB.pMax.x, primitiveAABB.pMax.y, primitiveAABB.pMax.z);
+                ImGui::TreePop();
+            }
+
+            
+        }
+    }
+    ImGui::End();
 }

@@ -2,17 +2,17 @@
 
 #include <glm/vec3.hpp>
 
-#include <Core/Graphics/AxisAlignedBoundingBox.h>
+#include <Core/Graphics/AABB.h>
 
 struct Ray
 {
-	glm::vec3 o;
-	glm::vec3 d;
+	glm::vec3 origin;
+	glm::vec3 direction;
 };
 
-struct Ray_AABB_IntersectionResult
+struct RayBoxIntersectionResult
 {
-	bool isIntersecting = false;
+	bool success = false;
 	float tmin = FLT_MAX;
 	float tmax = -FLT_MAX;
 };
@@ -20,5 +20,5 @@ struct Ray_AABB_IntersectionResult
 class IntersectionTests
 {
 public:
-	static Ray_AABB_IntersectionResult rayAABB(const Ray& ray, const AABB& aabb);
+	static RayBoxIntersectionResult rayAABB(const Ray& ray, const AABB& aabb);
 };

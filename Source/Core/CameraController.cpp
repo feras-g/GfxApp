@@ -65,17 +65,17 @@ void OrbitCameraController::zoom(float amount)
 	m_bIsUpdated = true;
 }
 
-glm::vec3& OrbitCameraController::getPosition()
+glm::vec3 const & OrbitCameraController::getPosition() const
 {
 	return m_Position;
 }
 
-glm::vec3& OrbitCameraController::getTarget()
+glm::vec3 const & OrbitCameraController::getTarget() const
 {
 	return m_Target;
 }
 
-bool OrbitCameraController::displayUI()
+bool OrbitCameraController::ui()
 {
 	bool needsUpdate = false;
 

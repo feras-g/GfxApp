@@ -6,7 +6,7 @@
 #include <glm/glm.hpp>
 #include <Core/Graphics/VertexDesc.hpp>
 #include <Core/Graphics/Mesh.h>
-#include <Core/Graphics/AxisAlignedBoundingBox.h>
+#include <Core/Graphics/AABB.h>
 #include <Core/Graphics/Triangle.hpp>
 
 /* Forward decls */
@@ -32,15 +32,17 @@ class Scene
 public:
 	void createFromFile(RenderBackend& renderBackend, const char* filename, SceneLoadOption loadOptions);
 
+	void update();
 	void drawStaticMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer);
 	void drawSkinnedMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer);
-	void updateSkinnedMeshAnimation(RenderBackend& renderBackend, size_t animationIndex, float time);
+	void updateSkinnedMeshAnimation(size_t animationIndex, float time);
 	void updateSkinnedMeshJoint(Node& node);
 
 	bool loadFlipY() { return m_FlipY; };
 	
 	int sceneGlobalAabbIndex = -1;
 	void printSceneStats();
+
 
 	std::vector<int> rootNodeIndices;
 
@@ -123,6 +125,8 @@ struct GltfMeshPrimitive
 	};
 
 	int aabbIndex = -1;
+
+	std::string name = "";
 };
 
 struct Node

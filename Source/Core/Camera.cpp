@@ -8,7 +8,7 @@
 #include <Core/Window/Input.h>
 
 Camera::Camera(glm::vec3 pos, glm::vec3 target, glm::vec3 up, float fovDegrees, float aspectRatio, float zNear, float zFar)
-	: m_Position(pos), m_Target(target), m_Up(up), m_fovDegrees(fovDegrees), m_AspectRatio(aspectRatio), m_zNear(zNear), m_zFar(zFar), m_ProjectionNeedsUpdate(true)
+	: m_Position(pos), m_Target(target), m_Up(up), m_fovDegrees(fovDegrees), m_AspectRatio(aspectRatio), zNear(zNear), m_zFar(zFar), m_ProjectionNeedsUpdate(true)
 {
 	setPosition(m_Position);
 	setTarget(m_Target);
@@ -25,7 +25,7 @@ void Camera::init(float fovDegrees, float aspectRatio, float zNear, float zFar)
 	m_CameraCPUData.projection = glm::perspective(glm::radians(fovDegrees), m_AspectRatio, zNear, zFar);
 	m_fovDegrees = fovDegrees;
 	m_AspectRatio = aspectRatio;
-	m_zNear = zNear;
+	zNear = zNear;
 	m_zFar = zFar; 
 	m_ProjectionNeedsUpdate = true;
 }
@@ -84,13 +84,13 @@ void Camera::displayUI()
 	EngineImGui::separatorText("User Camera Projection Matrix");
 	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("Vertical FOV (degrees)", m_fovDegrees);
 	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("Aspect Ratio", m_AspectRatio);
-	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("zNear", m_zNear, 0.025f);
+	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("zNear", zNear, 0.025f);
 	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("zFar", m_zFar, 0.025f);
 
 	EngineImGui::printColumMajorMat4x4(glm::value_ptr(m_CameraCPUData.projection));
 
 	EngineImGui::separatorText("User Camera View Matrix");
-	m_ProjectionNeedsUpdate |= controller.displayUI();
+	m_ProjectionNeedsUpdate |= controller.ui();
 	EngineImGui::printColumMajorMat4x4(glm::value_ptr(m_CameraCPUData.view), "Right Vector", "Up Vector", "Forward Vector", "World Space Position");
 
 	if (m_ProjectionNeedsUpdate)
@@ -164,6 +164,6 @@ void Camera::updateView()
 
 void Camera::updateProj()
 {
-	m_CameraCPUData.projection = glm::perspective(glm::radians(m_fovDegrees), m_AspectRatio, m_zNear, m_zFar);
+	m_CameraCPUData.projection = glm::perspective(glm::radians(m_fovDegrees), m_AspectRatio, zNear, m_zFar);
 	m_CameraCPUData.projection[1][1] *= -1;
 }

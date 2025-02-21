@@ -26,7 +26,7 @@ void BaseSampleApp::onMouseMove(uint32_t x, uint32_t y)
 {
 	InputManager& input = InputManager::getInstance();
 
-	if (m_CanMoveCamera)
+	if (m_CanUpdateCamera)
 	{
 		if (InputManager::getInstance().mouse.isLeftButtonDown())
 		{

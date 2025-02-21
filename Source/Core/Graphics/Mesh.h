@@ -37,7 +37,7 @@ public:
 	 *	@param triangles	The mesh triangles, in triplets of indices
 	 */
 	template<typename T>
-	void createFromData(RenderBackend& renderBackend, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, glm::mat4 modelMatrix = {});
+	void createFromData(RenderBackend& renderBackend, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, glm::mat4 modelMatrix = glm::identity<glm::mat4>());
 	size_t addInstance(glm::mat4 modelInstance);
 	void clearInstances();
 	void updateGPUInstanceBuffer();

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Core/Graphics/AxisAlignedBoundingBox.h>
+#include <Core/Graphics/AABB.h>
 
 struct OctreeNode
 {

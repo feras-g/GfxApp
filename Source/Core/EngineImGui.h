@@ -102,15 +102,14 @@ protected:
 class UI
 {
 public:
-
-
-
 	/* 
 		Render the viewport window, can modify the camera view parameters if
 		window size has changed
 	*/
-	static void renderSceneViewport(Camera& camera, const Texture& viewportTexture);
+	static void renderSceneViewport(const Scene& scene, Camera& camera, const Texture& viewportTexture);
 	static void renderGizmo(Camera& camera);
+	static void renderInspector(const Scene& scene);
+	static void renderSceneTree(const Scene& scene);
 
 	/* Mouse position inside the viewport window */
 	static inline glm::vec2 viewportMousePos;

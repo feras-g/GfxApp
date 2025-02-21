@@ -225,7 +225,7 @@ void Scene::createSceneGlobalMesh(RenderBackend& renderBackend)
 			skinnedMeshVertices[i].jointIndices = s_GeometryData.vertexSkinningJointIndices[i];
 		}
 
-		m_SceneGlobalMesh.createFromData<SkinnedMeshVertex_PosNormalTexCoord::Element>(renderBackend, skinnedMeshVertices, s_GeometryData.indices, s_GeometryData.triangles, glm::identity<glm::mat4>());
+		m_SceneGlobalMesh.createFromData<SkinnedMeshVertex_PosNormalTexCoord::Element>(renderBackend, skinnedMeshVertices, s_GeometryData.indices, s_GeometryData.triangles);
 	}
 	else
 	{
@@ -238,7 +238,7 @@ void Scene::createSceneGlobalMesh(RenderBackend& renderBackend)
 			staticMeshVertices[i].texcoord = s_GeometryData.vertexTexCoords[i];
 		}
 
-		m_SceneGlobalMesh.createFromData<StaticMeshVertex_PosNormalTexCoord::Element>(renderBackend, staticMeshVertices, s_GeometryData.indices, s_GeometryData.triangles, glm::identity<glm::mat4>());
+		m_SceneGlobalMesh.createFromData<StaticMeshVertex_PosNormalTexCoord::Element>(renderBackend, staticMeshVertices, s_GeometryData.indices, s_GeometryData.triangles);
 	}
 
 	s_GeometryData.clear();
@@ -296,6 +296,7 @@ void Scene::createDescriptorSet(RenderBackend& renderBackend)
 		m_MeshSkeletonGPUBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
 		m_MeshSkeletonGPUBuffer.desc.sizeBytes = sizeof(Joint) * joints.size();
 		renderBackend.createBuffer(m_MeshSkeletonGPUBuffer, joints.data(), sizeof(Joint) * joints.size());
+		renderBackend.mapBuffer(m_MeshSkeletonGPUBuffer, 0, sizeof(Joint) * joints.size());
 		m_SceneDescriptorSet.addBufferDescriptorBinding(DescriptorType::STORAGE_BUFFER, ShaderStage::SHADER_STAGE_VERTEX, 1, { { m_MeshSkeletonGPUBuffer.gfxApiResourceHandle, 0, m_MeshSkeletonGPUBuffer.desc.sizeBytes } });
 	}
 
@@ -338,6 +339,12 @@ void Scene::printSceneStats()
 	LOG_DEBUG("=== SCENE STATS ===");
 }
 
+void Scene::update()
+{
+	int currentAnimationIndex = 0;
+	updateSkinnedMeshAnimation(currentAnimationIndex, Timer::getTime());
+}
+
 void Scene::drawStaticMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer)
 {
 	/*
@@ -363,7 +370,7 @@ void Scene::drawStaticMeshes(RenderBackend& renderBackend, const DescriptorSet& 
 			GltfMeshPrimitive::PushConstant primitivePushConstant;
 			primitivePushConstant.materialId = primitive.materialId;
 			primitivePushConstant.debugColor = primitive.debugColor;
-			primitivePushConstant.worldMatrix = meshes[staticMeshIdx].worldMatrix;
+			primitivePushConstant.worldMatrix = primitive.worldMatrix;
 			renderBackend.pushConstants(cmdBuffer, pipeline, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 0, sizeof(GltfMeshPrimitive::PushConstant), &primitivePushConstant);
 			renderBackend.drawIndexed(primitive.indexCount, mesh.getInstanceCount(), primitive.firstIndex, 0);
 		}
@@ -375,6 +382,7 @@ void Scene::drawSkinnedMeshes(RenderBackend& renderBackend, const DescriptorSet&
 	/* Bind global descriptor set for materials, textures that will be indexed into by the different primitives */
 
 	Mesh& mesh = m_SceneGlobalMesh;
+	renderBackend.bindDescriptorSet(cmdBuffer, 0, pipeline, frameDescriptorSet);
 	renderBackend.bindDescriptorSet(cmdBuffer, 1, pipeline, mesh.getDescriptorSet());
 	renderBackend.bindDescriptorSet(cmdBuffer, 2, pipeline, m_SceneDescriptorSet);
 
@@ -395,7 +403,7 @@ void Scene::drawSkinnedMeshes(RenderBackend& renderBackend, const DescriptorSet&
 	}
 }
 
-void Scene::updateSkinnedMeshAnimation(RenderBackend& renderBackend, size_t animationIndex, float time)
+void Scene::updateSkinnedMeshAnimation(size_t animationIndex, float time)
 {
 	if (animations.empty())
 	{
@@ -440,8 +448,7 @@ void Scene::updateSkinnedMeshAnimation(RenderBackend& renderBackend, size_t anim
 	}
 
 	/* Update joints GPU buffer */
-	void* pData = renderBackend.mapBuffer(m_MeshSkeletonGPUBuffer, 0, sizeof(Joint) * joints.size());
-	memcpy(pData, joints.data(), sizeof(Joint) * joints.size());
+	memcpy(m_MeshSkeletonGPUBuffer.mapPtr, joints.data(), sizeof(Joint) * joints.size());
 }
 
 void Scene::updateSkinnedMeshJoint(Node& jointNode)
@@ -458,8 +465,6 @@ void Scene::updateSkinnedMeshJoint(Node& jointNode)
 		updateSkinnedMeshJoint(nodes[childIdx]);
 	}
 }
-
-
 
 void Scene::createMaterials(RenderBackend& renderBackend, cgltf_material* cgltfMaterials, size_t cgltfMaterialsCount)
 {
@@ -662,8 +667,6 @@ static Node* getNode(Scene& scene, const cgltf_node& cgltfNode)
 /* Responsible of Dispatching the node type specialized processing function */
 static void processGltfNode(Scene& scene, const cgltf_node& cgltfNode, Node* pNode, int depth)
 {
-	printf("%ull", s_GeometryData.indices.size());
-
 	pNode->name = cgltfNode.name ? cgltfNode.name : "Node_" + std::to_string(pNode->nodeIndex);
 	setNodeTransform(cgltfNode, *pNode);
 
@@ -771,6 +774,8 @@ static void processGltfMeshNode(Scene& scene, GltfMesh& meshNode, GeometryData& 
 		/* Primitive information */
 		GltfMeshPrimitive primitiveNode;
 
+		primitiveNode.name = gltfMeshNode.name;
+
 		if (cgltfPrimitive.indices)
 		{
 			primitiveNode.firstIndex = geometry.indices.size();
@@ -837,6 +842,7 @@ static void processGltfMeshNode(Scene& scene, GltfMesh& meshNode, GeometryData& 
 
 				primitiveAabb.pMin = meshNode.worldMatrix * glm::vec4(attribute.data->min[0], attribute.data->min[1], attribute.data->min[2], 1.0f);
 				primitiveAabb.pMax = meshNode.worldMatrix * glm::vec4(attribute.data->max[0], attribute.data->max[1], attribute.data->max[2], 1.0f);
+				primitiveNode.worldMatrix = meshNode.worldMatrix;
 
 				if (flipY)
 				{

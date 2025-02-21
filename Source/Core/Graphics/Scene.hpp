@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include <Core/Graphics/AxisAlignedBoundingBox.h>
+#include <Core/Graphics/AABB.h>
 
 class Scene
 {

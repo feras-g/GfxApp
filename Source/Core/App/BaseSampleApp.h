@@ -31,5 +31,5 @@ protected:
 	Camera m_UserCamera;
 	Camera m_EditorCamera;
 	CommonRenderResources m_CommonRenderResources;
-	bool m_CanMoveCamera = false;
+	bool m_CanUpdateCamera = false;
 };

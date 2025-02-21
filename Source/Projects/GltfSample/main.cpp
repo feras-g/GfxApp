@@ -24,6 +24,7 @@ public:
 
 	void uiShaderEditor();
 	void uiCameraEditor();
+	void uiSceneViewport();
 
 	void displayUI();
 
@@ -94,7 +95,7 @@ void GltfSample::sampleInit()
 		BUSTER_DRONE,
 	};
 
-	m_Scene.createFromFile(renderBackend, modelPath[MIXAMO_RACER].path, modelPath[MIXAMO_RACER].loadOption);
+	m_Scene.createFromFile(renderBackend, modelPath[BISTRO].path, modelPath[BISTRO].loadOption);
 	m_Grid.createFromFile(renderBackend, modelPath[GRID].path, modelPath[GRID].loadOption);
 
 	std::array<DescriptorSetLayout, 3> forwardRendererDescSetLayout =
@@ -122,18 +123,16 @@ void GltfSample::sampleInit()
 
 void GltfSample::update(float dt)
 {
-	static RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
-
-	m_CommonRenderResources.updateFrameData();
-
 	BaseSampleApp::update(dt);
-	m_CanMoveCamera = (UI::isViewportHovered);
 	EngineImGui::update(dt);
-	InputManager& input = InputManager::getInstance();
-	m_CommonRenderResources.pActiveCamera->update(m_CanMoveCamera, dt);
+	
+	m_CanUpdateCamera = UI::isViewportHovered || (m_CommonRenderResources.pActiveCamera == &m_EditorCamera);
+
+	m_CommonRenderResources.pActiveCamera->update(m_CanUpdateCamera, dt);
+	m_CommonRenderResources.updateFrameData();
 	displayUI();
 
-	m_Scene.updateSkinnedMeshAnimation(renderBackend, 0, Timer::getTime());
+	m_Scene.update();
 
 }
 
@@ -154,7 +153,6 @@ void GltfSample::render()
 
 			m_ForwardRenderer.bindStaticMeshPipeline(renderBackend, cmdBuffer);
 			m_Scene.drawStaticMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), cmdBuffer);
-			m_Grid.drawStaticMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), cmdBuffer);
 
 			m_ForwardRenderer.bindSkinnedMeshPipeline(renderBackend, cmdBuffer);
 			m_Scene.drawSkinnedMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), cmdBuffer);
@@ -177,18 +175,10 @@ void GltfSample::render()
 	renderBackend.submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
 
-void GltfSample::cleanup()
-{
-	EngineImGui::cleanup();
-}
 
 void GltfSample::displayUI()
 {
-	if (m_bShowSceneInViewport)
-	{
-		UI::renderSceneViewport(*m_CommonRenderResources.pActiveCamera, m_ForwardRenderer.getColorAttachmentTexture());
-	}
-
+	uiSceneViewport();
 	uiShaderEditor();
 	uiCameraEditor();
 	m_ForwardRenderer.displayUI();
@@ -211,55 +201,48 @@ void GltfSample::onMouseMove(uint32_t x, uint32_t y)
 	BaseSampleApp::onMouseMove(x, y);
 }
 
-void GltfSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
+void mousePick(const Camera& camera, Scene& scene)
 {
-	BaseSampleApp::onLeftMouseButtonDown(x, y);
-
-	/* Mouse picking tests */
 	if (UI::canMousePick)
 	{
-		LOG_INFO("{} {}", InputManager::getInstance().mouse.posCursorClient.x, InputManager::getInstance().mouse.posCursorClient.y);
+		LOG_TRACE("Clicked : {} {}", InputManager::getInstance().mouse.posCursorClient.x, InputManager::getInstance().mouse.posCursorClient.y);
 
-		glm::vec3 ndcMousePos = glm::vec3((UI::viewportMousePos / UI::viewportSize) * 2.0f - 1.0f, 1.0f);
-		glm::vec4 clipMousePos = glm::vec4(ndcMousePos.x, ndcMousePos.y, 1.0f, 1.0f);
-		glm::vec4 viewMousePos = glm::inverse(m_CommonRenderResources.pActiveCamera->getProjection()) * glm::vec4(ndcMousePos, 1.0f);
-		glm::vec4 rayViewSpace = glm::vec4(viewMousePos.x, viewMousePos.y, -1.0f, 0.0f);
-		glm::vec4 rayWorldSpace = glm::inverse(m_CommonRenderResources.pActiveCamera->getView()) * rayViewSpace;
-		rayWorldSpace = glm::normalize(rayWorldSpace);
+		glm::vec3 mousePosNDC = glm::vec3((UI::viewportMousePos / UI::viewportSize) * 2.0f - 1.0f, 1.0f);
+		glm::vec4 mousePosViewSpace = glm::inverse(camera.getProjection()) * glm::vec4(mousePosNDC, 1.0f);
+		glm::vec4 targetViewSpace = glm::vec4(mousePosViewSpace.x, mousePosViewSpace.y, -1.0f, 0.0f);
+		glm::vec4 targetWorldSpace = glm::normalize(glm::inverse(camera.getView()) * targetViewSpace);
 
-		Ray ray;
-		ray.o = m_CommonRenderResources.pActiveCamera->controller.getPosition();
-		ray.d = rayWorldSpace;
-
-		bool foundIntersection = false;
+		Ray ray
+		{
+			.origin = camera.controller.getPosition(),
+			.direction = targetWorldSpace,
+		};
 
 		float closestTmin = FLT_MAX;
 		int closestMeshIdx = -1;
 		int closestPrimitiveIdx = -1;
 
-		for (size_t meshIdx = 0; meshIdx < m_Scene.meshes.size(); meshIdx++)
+		for (size_t meshIdx = 0; meshIdx < scene.meshes.size(); meshIdx++)
 		{
-			GltfMesh& mesh = m_Scene.meshes[meshIdx];
+			GltfMesh& mesh = scene.meshes[meshIdx];
 
 			for (size_t primIdx = 0; primIdx < mesh.primitives.size(); primIdx++)
 			{
 				const GltfMeshPrimitive& primitive = mesh.primitives[primIdx];
-				const AABB& aabb = m_Scene.aabbs[primitive.aabbIndex];
+				const AABB& aabb = scene.aabbs[primitive.aabbIndex];
 
-				Ray_AABB_IntersectionResult primHit = IntersectionTests::rayAABB(ray, aabb);
+				RayBoxIntersectionResult intersect = IntersectionTests::rayAABB(ray, aabb);
 
-				if (primHit.isIntersecting)
+				if (intersect.success)
 				{
-					LOG_INFO("tmin list : {}", primHit.tmin);
+					LOG_INFO("Intersected mesh with id {}: at tmin={}", meshIdx, intersect.tmin);
 
-					if (primHit.tmin < closestTmin
-						&& primHit.tmin >= 0.0f)
+					if (intersect.tmin < closestTmin && intersect.tmin >= camera.zNear)
 					{
-						closestTmin = primHit.tmin;
+						closestTmin = intersect.tmin;
 						closestMeshIdx = meshIdx;
 						closestPrimitiveIdx = primIdx;
 					}
-
 				}
 			}
 		}
@@ -267,12 +250,18 @@ void GltfSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
 		/* Closest object selected */
 		if (closestMeshIdx != -1 && closestPrimitiveIdx - 1)
 		{
-			LOG_TRACE("closest tmin = {} (Mesh : {} Primitive : {})", closestTmin, closestMeshIdx, closestPrimitiveIdx);
-			GltfMeshPrimitive& prim = m_Scene.meshes[closestMeshIdx].primitives[closestPrimitiveIdx];
-			UI::pLastSelectedPrimitiveNode = &m_Scene.meshes[closestMeshIdx].primitives[closestPrimitiveIdx];
-			UI::pLastSelectedPrimitiveAABB = &m_Scene.aabbs[prim.aabbIndex];
+			LOG_TRACE("Mouse pick : Closest tmin = {} (Mesh : {} Primitive : {})", closestTmin, closestMeshIdx, closestPrimitiveIdx);
+			GltfMeshPrimitive& prim = scene.meshes[closestMeshIdx].primitives[closestPrimitiveIdx];
+			UI::pLastSelectedPrimitiveNode = &scene.meshes[closestMeshIdx].primitives[closestPrimitiveIdx];
+			UI::pLastSelectedPrimitiveAABB = &scene.aabbs[prim.aabbIndex];
 		}
 	}
+}
+
+void GltfSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
+{
+	BaseSampleApp::onLeftMouseButtonDown(x, y);
+	mousePick(*m_CommonRenderResources.pActiveCamera, m_Scene);
 }
 
 void GltfSample::uiShaderEditor()
@@ -285,7 +274,6 @@ void GltfSample::uiCameraEditor()
 {
 	if (EngineImGui::beginWindow("Camera Controls"))
 	{
-
 		if (EngineImGui::button("Viewport Top View"))
 		{
 			m_EditorCamera.controller.setRadius(50);
@@ -326,6 +314,19 @@ void GltfSample::uiCameraEditor()
 	m_UserCamera.displayUI();
 
 	EngineImGui::endWindow();
+}
+
+void GltfSample::uiSceneViewport()
+{
+	if (m_bShowSceneInViewport)
+	{
+		UI::renderSceneViewport(m_Scene, *m_CommonRenderResources.pActiveCamera, m_ForwardRenderer.getColorAttachmentTexture());
+	}
+}
+
+void GltfSample::cleanup()
+{
+	EngineImGui::cleanup();
 }
 
 int main()

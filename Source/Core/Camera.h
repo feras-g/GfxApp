@@ -38,7 +38,7 @@ public:
 	friend class ICameraController;
 
 	OrbitCameraController controller;
-	float m_zNear = 0.1f;
+	float zNear = 0.1f;
 
 protected:
 	bool m_ProjectionNeedsUpdate = true;

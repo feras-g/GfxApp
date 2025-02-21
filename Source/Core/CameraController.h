@@ -46,8 +46,8 @@ public:
 	constexpr bool isUpdated() { return m_bIsUpdated; }
 
 	/* Returns cartesian coordinate position from spherical coordinates */
-	glm::vec3& getPosition();
-	glm::vec3& getTarget();
+	glm::vec3 const & getPosition() const;
+	glm::vec3 const & getTarget() const;
 
 	void setTarget(glm::vec3 target) { m_Target = target; m_bIsUpdated = true;}
 	void setPosition(glm::vec3 position) { m_Position = position; m_bIsUpdated = true;}
@@ -56,7 +56,7 @@ public:
 	void setAzimuthAngle(float angleRadians) { m_Theta = angleRadians;	updatePosition(); }
 	void setPolarAngle(float angleRadians) { m_Phi = angleRadians;	updatePosition(); }
 
-	bool displayUI();
+	bool ui();
 
 protected:
 	void rotateAzimuth(float radians);
