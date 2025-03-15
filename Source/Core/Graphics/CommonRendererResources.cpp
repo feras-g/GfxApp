@@ -36,12 +36,12 @@ void CommonRenderResources::create(RenderBackend& renderBackend, Config& config)
 	/* Per-frame data */
 	for (size_t frameIdx = 0; frameIdx < perFrameData.size(); frameIdx++)
 	{
-		perFrameData[frameIdx].GPUData.uniformBuffer.desc.usageFlags = BufferDesc::UNIFORM_BUFFER;
-		perFrameData[frameIdx].GPUData.uniformBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
-		perFrameData[frameIdx].GPUData.uniformBuffer.desc.sizeBytes = sizeof(FrameData::CPUData);
-		renderBackend.createBuffer(perFrameData[frameIdx].GPUData.uniformBuffer, &perFrameData[frameIdx].CPUData, sizeof(FrameData::CPUData));
+		perFrameData[frameIdx].uniformBuffer.desc.usageFlags = BufferDesc::UNIFORM_BUFFER;
+		perFrameData[frameIdx].uniformBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
+		perFrameData[frameIdx].uniformBuffer.desc.sizeBytes = sizeof(FrameData::CPU);
+		renderBackend.createBuffer(perFrameData[frameIdx].uniformBuffer, &perFrameData[frameIdx].CPU, sizeof(FrameData::CPU));
 
-		perFrameData[frameIdx].descriptorSet.addBufferDescriptorBinding(DescriptorType::UNIFORM_BUFFER, ShaderStage::SHADER_STAGE_VERTEX, 1, { { perFrameData[frameIdx].GPUData.uniformBuffer.gfxApiResourceHandle, 0, perFrameData[frameIdx].GPUData.uniformBuffer.desc.sizeBytes } });
+		perFrameData[frameIdx].descriptorSet.addBufferDescriptorBinding(DescriptorType::UNIFORM_BUFFER, ShaderStage::SHADER_STAGE_VERTEX, 1, { { perFrameData[frameIdx].uniformBuffer.gfxApiResourceHandle, 0, perFrameData[frameIdx].uniformBuffer.desc.sizeBytes } });
 		
 		renderBackend.createDescriptorSet(perFrameData[frameIdx].descriptorSet);
 		renderBackend.updateDescriptorSet(perFrameData[frameIdx].descriptorSet);
@@ -54,10 +54,10 @@ void CommonRenderResources::create(RenderBackend& renderBackend, Config& config)
 void CommonRenderResources::updateFrameData()
 {
 	uint32_t frameIndex = pRenderBackend->getCurrentFrameIndex();
-	perFrameData[frameIndex].CPUData.viewProjection = pActiveCamera->getProjection() * pActiveCamera->getView();
-	perFrameData[frameIndex].CPUData.viewInv = glm::inverse(pActiveCamera->getView());
-	perFrameData[frameIndex].CPUData.projectionInv = glm::inverse(pActiveCamera->getProjection());
-	perFrameData[frameIndex].CPUData.dt = Timer::getTime();
-	memcpy(perFrameData[frameIndex].GPUData.uniformBuffer.mapPtr, &perFrameData[frameIndex].CPUData, sizeof(perFrameData[frameIndex].CPUData));
+	perFrameData[frameIndex].CPU.data.viewProjection = pActiveCamera->getProjection() * pActiveCamera->getView();
+	perFrameData[frameIndex].CPU.data.viewInv = glm::inverse(pActiveCamera->getView());
+	perFrameData[frameIndex].CPU.data.projectionInv = glm::inverse(pActiveCamera->getProjection());
+	perFrameData[frameIndex].CPU.data.dt = Timer::getTime();
+	memcpy(perFrameData[frameIndex].uniformBuffer.mapPtr, &perFrameData[frameIndex].CPU, sizeof(perFrameData[frameIndex].CPU));
 }
 

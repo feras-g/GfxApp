@@ -1,3 +1,6 @@
+#include "Frame.h"
+#include "Instance.h"
+
 #define kMaxInstancesPerMesh 32
 
 struct VSInput
@@ -8,14 +11,6 @@ struct VSInput
 	uint instanceId : SV_InstanceID;
 };
 
-struct FrameInfo
-{
-    float4x4 viewProjection;
-    float4x4 viewInv;
-    float4x4 projectionInv;
-	float dt;
-};
-
 struct PushConstants
 {
     float4x4 worldMatrix;
@@ -24,11 +19,6 @@ struct PushConstants
 };
 
 [[vk::push_constant]] ConstantBuffer<PushConstants> pc;
-
-struct InstanceInfo
-{
-	float4x4 model;
-};
 
 cbuffer frameInfo : register(b0, space0) { FrameInfo frameInfo; }
 StructuredBuffer<InstanceInfo> instanceBuffer : register(t0, space1);

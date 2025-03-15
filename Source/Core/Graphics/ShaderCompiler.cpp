@@ -8,9 +8,8 @@
 
 #include <filesystem>
 
-ComPtr<IDxcCompiler3> ShaderCompiler::m_dxcCompiler;
-
 const std::string shaderBaseFolder = EngineConfig::get().assetsBasePath + "/Shaders/";
+const std::string engineRootFolder = EngineConfig::get().engineRoot;
 
 /*
 	https://github.com/microsoft/hlsl-specs/blob/main/proposals/0016-c-interface-compiler-library.md 
@@ -19,19 +18,6 @@ const std::string shaderBaseFolder = EngineConfig::get().assetsBasePath + "/Shad
 std::vector<uint32_t> ShaderCompiler::compileHLSLtoSPIRV(std::string filename, ShaderStage stage)
 {
 	std::vector<LPCWSTR> arguments;
-
-	// -E for the entry point (eg. 'main')
-	arguments.push_back(L"-E");
-	arguments.push_back(L"main");
-
-	// Include directory
-	arguments.push_back(L"-H");
-	arguments.push_back(L"-Vi");
-	arguments.push_back(L"-I");
-	std::string includeDir = EngineConfig::get().assetsBasePath + "/Shaders/";
-	std::wstring stemp = std::wstring(includeDir.begin(), includeDir.end());
-	arguments.push_back(stemp.c_str());
-
 	// -T : shader model/profile
 	arguments.push_back(L"-T");
 	if (stage == ShaderStage::SHADER_STAGE_VERTEX)
@@ -47,11 +33,22 @@ std::vector<uint32_t> ShaderCompiler::compileHLSLtoSPIRV(std::string filename, S
 		arguments.push_back(L"cs_6_6");
 	}
 
-	// Target spirv
+	arguments.push_back(L"-E");
+	arguments.push_back(L"main");
+
+	arguments.push_back(L"-I");
+
+	std::string includeDir = engineRootFolder + "Source/Core/Graphics/ShaderDefinitions/";
+	std::wstring includeDirW = std::wstring(includeDir.begin(), includeDir.end());
+
+	arguments.push_back(includeDirW.c_str());
+
 	arguments.push_back(L"-spirv");
 	arguments.push_back(L"-fspv-target-env=vulkan1.3");
 
-	// Other options
+	arguments.push_back(L"-H");
+	arguments.push_back(L"-Vi");
+
 	arguments.push_back(DXC_ARG_WARNINGS_ARE_ERRORS); //-WX
 #ifdef ENGINE_DEBUG_BUILD
 	arguments.push_back(DXC_ARG_DEBUG);               //-Zi
@@ -81,6 +78,13 @@ ComPtr<IDxcBlob> ShaderCompiler::compileHLSL(std::string filename, std::span<LPC
 		DxcCreateInstance(CLSID_DxcCompiler, IID_PPV_ARGS(&m_dxcCompiler));
 	}
 
+	if (nullptr == m_dxcUtils)
+	{
+		DxcCreateInstance(CLSID_DxcUtils, IID_PPV_ARGS(&m_dxcUtils));
+
+		m_dxcUtils->CreateDefaultIncludeHandler(&m_dxcIncludeHandler);
+	}
+
 	std::string shaderSource = FileUtils::readBinary(shaderBaseFolder + filename);
 
 	DxcBuffer sourceBuffer =
@@ -91,7 +95,7 @@ ComPtr<IDxcBlob> ShaderCompiler::compileHLSL(std::string filename, std::span<LPC
 	};
 
 	ComPtr<IDxcResult> result = nullptr;
-	m_dxcCompiler->Compile(&sourceBuffer, arguments.data(), static_cast<uint32_t>(arguments.size()), nullptr, IID_PPV_ARGS(&result));
+	m_dxcCompiler->Compile(&sourceBuffer, arguments.data(), static_cast<uint32_t>(arguments.size()), m_dxcIncludeHandler.Get(), IID_PPV_ARGS(&result));
 
 	/* Print stdout */
 	ComPtr<IDxcBlobUtf8> dxcStdout = nullptr;

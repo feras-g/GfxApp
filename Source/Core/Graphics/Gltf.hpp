@@ -8,7 +8,7 @@
 #include <Core/Graphics/Mesh.h>
 #include <Core/Graphics/AABB.h>
 #include <Core/Graphics/Triangle.hpp>
-#include <Core/Graphics/Material.h>
+#include <Core/Graphics/ShaderDefinitions/Material.h>
 
 /* Forward decls */
 struct AnimationData;

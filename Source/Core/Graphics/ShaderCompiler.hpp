@@ -34,5 +34,7 @@ protected:
 	 */
 	static ComPtr<IDxcBlob> compileHLSL(std::string filename, std::span<LPCWSTR> arguments);
 
-	static ComPtr<IDxcCompiler3> m_dxcCompiler;
+	static inline ComPtr<IDxcCompiler3> m_dxcCompiler;
+	static inline ComPtr<IDxcIncludeHandler> m_dxcIncludeHandler = nullptr;
+	static inline ComPtr<IDxcUtils> m_dxcUtils = nullptr;
 };

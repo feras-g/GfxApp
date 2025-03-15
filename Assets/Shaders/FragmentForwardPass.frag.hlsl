@@ -1,25 +1,10 @@
-// #include "LightDefinitions.h"
+#include "Material.h"
 
 struct PSInput
 {
 	[[vk::location(0)]] float3 PosWS : POSITION0;
 	[[vk::location(1)]] float3 Normal : NORMAL0;
 	[[vk::location(2)]] float2 TexCoord : TEXCOORD0;
-};
-
-struct Material
-{
-    int baseColorTexId;
-    int metallicRoughnessTexId;
-    int roughnessTexId;
-    int emissiveTexId;
-    float3 emissiveFactor;
-    int normalTexId;
-    float4 baseColorFactor;
-    // bool doubleSided;
-    // bool unlit;
-    // float emissiveFactor[3];
-    // float emissiveStrength;
 };
 
 StructuredBuffer<Material> sceneMaterials : register(t0, space2);
