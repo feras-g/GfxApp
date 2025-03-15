@@ -17,15 +17,14 @@ struct CommonRenderResources
 		Camera* pActiveCamera = nullptr;
 	};
 
-	RenderPassAttachment offscreenColorAttachment;
-	RenderPassAttachment offscreenDepthAttachment;
+	std::array<RenderPassAttachment, RenderBackend::NUM_FRAMES_IN_FLIGHT> offscreenColorAttachment;
+	std::array<RenderPassAttachment, RenderBackend::NUM_FRAMES_IN_FLIGHT> offscreenDepthAttachment;
 
 	Camera* pActiveCamera = nullptr;
 
 	/* Contains data that is uniform in a given frame (camera, time) */
-	std::array<FrameData, RenderBackend::NUM_FRAMES_IN_FLIGHT> perFrameData;
-
 	DescriptorSetLayout perFrameDataDescriptorLayout;
+	std::array<FrameData, RenderBackend::NUM_FRAMES_IN_FLIGHT> perFrameData;
 
 	void create(RenderBackend& renderBackend, Config& config);
 

@@ -7,7 +7,6 @@
 #include <Core/Graphics/Renderers/DebugLineRenderer.hpp>
 
 #include <Core/Graphics/CommonRendererResources.hpp>
-#include <Core/Graphics/Renderers/FullscreenPass.h>
 #include <Core/Graphics/Intersection.hpp>
 #include <Core/Util/Timer.h>
 
@@ -37,8 +36,6 @@ protected:
 	ForwardRenderer m_ForwardRenderer;
 
 	DescriptorSetLayout m_FrameDescriptorSetLayout;
-
-	FullscreenQuadRenderer m_FullscreenQuad;
 
 	/* True if the renderer scene is shown inside a UI viewport window, instead of swapchain */
 	bool m_bShowSceneInViewport = true;
@@ -99,7 +96,7 @@ void GltfSample::sampleInit()
 		COUNTACH,
 	};
 
-	m_Scene.createFromFile(renderBackend, modelPath[BISTRO].path, modelPath[BISTRO].loadOption);
+	m_Scene.createFromFile(renderBackend, modelPath[CESIUM_MAN].path, modelPath[CESIUM_MAN].loadOption);
 	m_Grid.createFromFile(renderBackend, modelPath[GRID].path, modelPath[GRID].loadOption);
 
 	std::array<DescriptorSetLayout, 3> forwardRendererDescSetLayout =
@@ -121,9 +118,6 @@ void GltfSample::sampleInit()
 		float aspectRatio = renderBackend.swapchain->desc.width / renderBackend.swapchain->desc.height;
 		m_UserCamera.setAspectRatio(aspectRatio);
 	}
-
-	/* Setup fullscreen quad renderer */
-	m_FullscreenQuad.init(renderBackend, m_CommonRenderResources, "TriangleFullscreenTexture.frag.hlsl", {});
 }
 
 void GltfSample::update(float dt)
@@ -152,7 +146,6 @@ void GltfSample::render()
 		m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
 		{
 			/* Draw Scene */
-
 			m_ForwardRenderer.bindStaticMeshPipeline(renderBackend, cmdBuffer);
 			m_Scene.drawStaticMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), cmdBuffer);
 
@@ -166,9 +159,6 @@ void GltfSample::render()
 		{
 			renderBackend.setViewports(1, &viewportDesc);
 			renderBackend.setScissors(1, &scissorDesc);
-			//m_FullscreenQuad.bindPipeline(renderBackend, cmdBuffer);
-			//renderBackend.setPolygonMode(cmdBuffer, PolygonMode::FILL);
-			//m_FullscreenQuad.render(renderBackend, cmdBuffer);
 			EngineImGui::render(cmdBuffer);
 		}
 		renderBackend.endRenderPass();
@@ -323,7 +313,9 @@ void GltfSample::uiSceneViewport()
 {
 	if (m_bShowSceneInViewport)
 	{
-		UI::renderSceneViewport(m_Scene, *m_CommonRenderResources.pActiveCamera, m_ForwardRenderer.getColorAttachmentTexture(), m_pEngine->getRenderBackendRef().GetSampler(SamplerType::CLAMP_LINEAR));
+		UI::renderSceneViewport(m_Scene, *m_CommonRenderResources.pActiveCamera, 
+			m_ForwardRenderer.getColorAttachmentTexture(m_pEngine->getRenderBackendRef().getCurrentFrameIndex()), 
+			m_pEngine->getRenderBackendRef().GetSampler(SamplerType::CLAMP_LINEAR));
 	}
 }
 

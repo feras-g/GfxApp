@@ -5,37 +5,38 @@ void CommonRenderResources::create(RenderBackend& renderBackend, Config& config)
 	pRenderBackend = &renderBackend;
 	pActiveCamera = config.pActiveCamera;
 
-	/* Color attachment */
-	offscreenColorAttachment = RenderPassColorAttachment();
-	offscreenColorAttachment.texture.desc =
-	{
-		.width = config.width,
-		.height = config.height,
-		.format = config.offscreenColorAttachmentFormat,
-		.imageLayout = ImageLayout::UNDEFINED,
-		.imageAspect = ImageAspect::ASPECT_COLOR,
-		.imageType = ImageType::TEXTURE_2D,
-		.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_COLOR_ATTACHMENT | ImageUsage::USAGE_SAMPLED)
-	};
-	renderBackend.createTexture(offscreenColorAttachment.texture, nullptr, 0, false);
-
-	/* Depth attachment */
-	offscreenDepthAttachment = RenderPassDepthAttachment();
-	offscreenDepthAttachment.texture.desc =
-	{
-		.width = config.width,
-		.height = config.height,
-		.format = config.offscreenDepthAttachmentFormat,
-		.imageLayout = ImageLayout::UNDEFINED,
-		.imageAspect = ImageAspect::ASPECT_DEPTH,
-		.imageType = ImageType::TEXTURE_2D,
-		.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_DEPTH_STENCIL_ATTACHMENT | ImageUsage::USAGE_SAMPLED)
-	};
-	renderBackend.createTexture(offscreenDepthAttachment.texture, nullptr, 0, false);
-
 	/* Per-frame data */
 	for (size_t frameIdx = 0; frameIdx < perFrameData.size(); frameIdx++)
 	{
+		/* Color attachment */
+		offscreenColorAttachment[frameIdx] = RenderPassColorAttachment();
+		offscreenColorAttachment[frameIdx].texture.desc =
+		{
+			.width = config.width,
+			.height = config.height,
+			.format = config.offscreenColorAttachmentFormat,
+			.imageLayout = ImageLayout::UNDEFINED,
+			.imageAspect = ImageAspect::ASPECT_COLOR,
+			.imageType = ImageType::TEXTURE_2D,
+			.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_COLOR_ATTACHMENT | ImageUsage::USAGE_SAMPLED)
+		};
+		renderBackend.createTexture(offscreenColorAttachment[frameIdx].texture, nullptr, 0, false);
+
+		/* Depth attachment */
+		offscreenDepthAttachment[frameIdx] = RenderPassDepthAttachment();
+		offscreenDepthAttachment[frameIdx].texture.desc =
+		{
+			.width = config.width,
+			.height = config.height,
+			.format = config.offscreenDepthAttachmentFormat,
+			.imageLayout = ImageLayout::UNDEFINED,
+			.imageAspect = ImageAspect::ASPECT_DEPTH,
+			.imageType = ImageType::TEXTURE_2D,
+			.imageUsage = static_cast<ImageUsage>(ImageUsage::USAGE_DEPTH_STENCIL_ATTACHMENT | ImageUsage::USAGE_SAMPLED)
+		};
+		renderBackend.createTexture(offscreenDepthAttachment[frameIdx].texture, nullptr, 0, false);
+
+		/* Per Frame Data */
 		perFrameData[frameIdx].uniformBuffer.desc.usageFlags = BufferDesc::UNIFORM_BUFFER;
 		perFrameData[frameIdx].uniformBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
 		perFrameData[frameIdx].uniformBuffer.desc.sizeBytes = sizeof(FrameData::CPU);
@@ -48,7 +49,6 @@ void CommonRenderResources::create(RenderBackend& renderBackend, Config& config)
 	}
 
 	perFrameDataDescriptorLayout = perFrameData[0].descriptorSet.layout;
-
 }
 
 void CommonRenderResources::updateFrameData()

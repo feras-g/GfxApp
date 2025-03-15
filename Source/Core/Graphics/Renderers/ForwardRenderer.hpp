@@ -15,10 +15,10 @@ public:
 	virtual void displayUI() final override;
 	virtual void destroy() final override;
 
-	Texture const& getColorAttachmentTexture();
-	Texture const& getDepthAttachmentTexture();
-	RenderPassAttachment const& getColorAttachment();
-	RenderPassAttachment const& getDepthAttachment();
+	Texture const& getColorAttachmentTexture(uint32_t frameIndex);
+	Texture const& getDepthAttachmentTexture(uint32_t frameIndex);
+	RenderPassAttachment const& getColorAttachment(uint32_t frameIndex);
+	RenderPassAttachment const& getDepthAttachment(uint32_t frameIndex);
 
 	GraphicsPipeline const& getStaticMeshGraphicsPipeline() const { return m_StaticMeshGraphicsPipeline; }
 	GraphicsPipeline const& getSkinnedMeshGraphicsPipeline() const { return m_SkinnedMeshGraphicsPipeline; }
@@ -37,20 +37,15 @@ protected:
 	virtual void createShaders(RenderBackend& renderBackend) final override;
 	virtual void createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, std::span<DescriptorSetLayout> descriptorSetLayouts, std::span<PushConstantRange> pushConstantRanges) final override;
 
-	const uint32_t m_ColorAttachmentIndex = 0;
-	const uint32_t m_DepthAttachmentIndex = 1;
-
 	Shader m_StaticMeshVertexShader;
 	GraphicsPipeline m_StaticMeshGraphicsPipeline;
 
 	Shader m_SkinnedMeshVertexShader;
 	GraphicsPipeline m_SkinnedMeshGraphicsPipeline;
 
-	/*
-		0 : Color
-		1 : Depth
-	*/
-	std::array<RenderPassAttachment*, 2> m_Attachments;
+	std::array<RenderPassAttachment*, RenderBackend::NUM_FRAMES_IN_FLIGHT> m_ColorAttachments;
+	std::array<RenderPassAttachment*, RenderBackend::NUM_FRAMES_IN_FLIGHT> m_DepthAttachments;
+
 	uint32_t m_RenderWidth;
 	uint32_t m_RenderHeight;
 

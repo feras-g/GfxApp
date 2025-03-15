@@ -4,14 +4,17 @@
 
 void ForwardRenderer::init(RenderBackend& renderBackend, CommonRenderResources& rendererCommon, std::span<DescriptorSetLayout> descriptorSetLayouts, std::span<PushConstantRange> pushConstantRanges)
 {
-	m_RenderWidth = rendererCommon.offscreenColorAttachment.texture.desc.width;
-	m_RenderHeight = rendererCommon.offscreenColorAttachment.texture.desc.height;
+	m_RenderWidth = rendererCommon.offscreenColorAttachment[0].texture.desc.width;
+	m_RenderHeight = rendererCommon.offscreenColorAttachment[0].texture.desc.height;
 
 	m_ViewportDesc.width = m_ScissorDesc.width = m_RenderWidth;
 	m_ViewportDesc.height = m_ScissorDesc.height = m_RenderHeight;
 
-	m_Attachments[m_ColorAttachmentIndex] = &rendererCommon.offscreenColorAttachment;
-	m_Attachments[m_DepthAttachmentIndex] = &rendererCommon.offscreenDepthAttachment;
+	for (uint32_t i = 0; i < RenderBackend::NUM_FRAMES_IN_FLIGHT; i++)
+	{
+		m_ColorAttachments[i] = &rendererCommon.offscreenColorAttachment[i];
+		m_DepthAttachments[i] = &rendererCommon.offscreenDepthAttachment[i];
+	}
 
 	createAttachments(renderBackend);
 	createRenderPass(renderBackend);
@@ -29,10 +32,12 @@ void ForwardRenderer::beginRenderPass(RenderBackend& renderBackend, CommandBuffe
 	renderBackend.setViewports(1, &m_ViewportDesc);
 	renderBackend.setScissors(1, &m_ScissorDesc);
 
-	std::array<RenderPassAttachment, 2> attachments{ *m_Attachments[m_ColorAttachmentIndex], *m_Attachments[m_DepthAttachmentIndex] };
+	uint32_t frameIndex = renderBackend.getCurrentFrameIndex();
 
-	renderBackend.addImageMemoryBarrier(cmdBuffer, m_Attachments[m_ColorAttachmentIndex]->texture, ImageLayout::COLOR_ATTACHMENT);
-	renderBackend.addImageMemoryBarrier(cmdBuffer, m_Attachments[m_DepthAttachmentIndex]->texture, ImageLayout::DEPTH_ATTACHMENT);
+	std::array<RenderPassAttachment, 2> attachments{ *m_ColorAttachments[frameIndex], *m_DepthAttachments[frameIndex] };
+
+	renderBackend.addImageMemoryBarrier(cmdBuffer, m_ColorAttachments[frameIndex]->texture, ImageLayout::COLOR_ATTACHMENT);
+	renderBackend.addImageMemoryBarrier(cmdBuffer, m_DepthAttachments[frameIndex]->texture, ImageLayout::DEPTH_ATTACHMENT);
 
 	renderBackend.beginRenderPass(attachments);
 }
@@ -44,8 +49,8 @@ void ForwardRenderer::endRenderPass(RenderBackend& renderBackend, CommandBuffer 
 	{
 		renderBackend.endRenderPass();
 		m_bRenderPassStarted = false;
-		renderBackend.addImageMemoryBarrier(cmdBuffer, m_Attachments[m_ColorAttachmentIndex]->texture, ImageLayout::SHADER_READ_ONLY);
-		renderBackend.addImageMemoryBarrier(cmdBuffer, m_Attachments[m_DepthAttachmentIndex]->texture, ImageLayout::SHADER_READ_ONLY);
+		renderBackend.addImageMemoryBarrier(cmdBuffer, m_ColorAttachments[renderBackend.getCurrentFrameIndex()]->texture, ImageLayout::SHADER_READ_ONLY);
+		renderBackend.addImageMemoryBarrier(cmdBuffer, m_DepthAttachments[renderBackend.getCurrentFrameIndex()]->texture, ImageLayout::SHADER_READ_ONLY);
 	}
 }
 
@@ -59,30 +64,30 @@ void ForwardRenderer::destroy()
 
 }
 
-Texture const& ForwardRenderer::getColorAttachmentTexture()
+Texture const& ForwardRenderer::getColorAttachmentTexture(uint32_t frameIndex)
 {
-	return m_Attachments[m_ColorAttachmentIndex]->texture;
+	return m_ColorAttachments[frameIndex]->texture;
 }
 
-Texture const& ForwardRenderer::getDepthAttachmentTexture()
+Texture const& ForwardRenderer::getDepthAttachmentTexture(uint32_t frameIndex)
 {
-	return m_Attachments[m_DepthAttachmentIndex]->texture;
+	return m_DepthAttachments[frameIndex]->texture;
 }
 
-RenderPassAttachment const& ForwardRenderer::getColorAttachment()
+RenderPassAttachment const& ForwardRenderer::getColorAttachment(uint32_t frameIndex)
 {
-	return *m_Attachments[m_ColorAttachmentIndex];
+	return *m_ColorAttachments[frameIndex];
 }
 
-RenderPassAttachment const& ForwardRenderer::getDepthAttachment()
+RenderPassAttachment const& ForwardRenderer::getDepthAttachment(uint32_t frameIndex)
 {
-	return *m_Attachments[m_DepthAttachmentIndex];
+	return *m_DepthAttachments[frameIndex];
 }
 
 void ForwardRenderer::createRenderPass(RenderBackend& renderBackend)
 {
-	m_RenderPassDesc.colorFormats = { m_Attachments[m_ColorAttachmentIndex]->getFormat() };
-	m_RenderPassDesc.depthStencilFormat = m_Attachments[m_DepthAttachmentIndex]->getFormat();
+	m_RenderPassDesc.colorFormats = { m_ColorAttachments[0]->getFormat() };
+	m_RenderPassDesc.depthStencilFormat = m_DepthAttachments[0]->getFormat();
 	m_bRenderPassCreated = true;
 }
 
