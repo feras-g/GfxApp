@@ -6,7 +6,7 @@
 #include <glm/vec2.hpp>
 #include <glm/vec4.hpp>
 
-struct Vertex_PosOnly
+struct Vertex
 {
 	/* Pos only */
 	struct Element
@@ -37,21 +37,21 @@ struct Vertex_PosOnly
 	};
 };
 
-struct StaticMeshVertex_PosNormalTexCoord
+struct StaticMeshVertex
 {
 	/* Pos + Normal + Texcoord */
 	struct Element
 	{
 		glm::vec3 position{ 0.0f, 0.0f, 0.0f};
 		glm::vec3 normal{ 0.0f, 0.0f, 0.0f };
-		glm::vec2 texcoord{ 0.0f, 0.0f };
+		glm::vec2 texcoord_0{ 0.0f, 0.0f };
 	};
 
 	static inline std::array<VertexInputBindingDesc, 1> bindings
 	{
 		{
 			0,								/* index */
-			sizeof(Element),		/* stride */
+			sizeof(Element),				/* stride */
 			VertexInputRate::PER_VERTEX,	/* inputRate */
 		}
 	};
@@ -59,7 +59,7 @@ struct StaticMeshVertex_PosNormalTexCoord
 	static inline std::array<VertexInputAttributeDesc, 3> attributes
 	{
 		{
-			/* Position */
+			/* POSITION */
 			{
 				0,												/* bindingIndex */
 				0,												/* location */
@@ -67,7 +67,7 @@ struct StaticMeshVertex_PosNormalTexCoord
 				Format::R32G32B32_SFLOAT,						/* format */
 			},
 
-			/* Normal */
+			/* NORMAL */
 			{
 				0,
 				1,
@@ -75,18 +75,18 @@ struct StaticMeshVertex_PosNormalTexCoord
 				Format::R32G32B32_SFLOAT,
 			},
 
-			/* TexCoord */
+			/* TEXCOORD_0 */
 			{
 				0,
 				2,
-				offsetof(Element, texcoord),
+				offsetof(Element, texcoord_0),
 				Format::R32G32_SFLOAT,
-			}
+			},
 		}
 	};
 };
 
-struct SkinnedMeshVertex_PosNormalTexCoord
+struct SkinnedMeshVertex
 {
 	struct Element
 	{
@@ -109,7 +109,7 @@ struct SkinnedMeshVertex_PosNormalTexCoord
 	static inline std::array<VertexInputAttributeDesc, 5> attributes
 	{
 		{
-			/* Position */
+			/* POSITION */
 			{
 				0,													/* bindingIndex */
 				0,													/* location */
@@ -117,7 +117,7 @@ struct SkinnedMeshVertex_PosNormalTexCoord
 				Format::R32G32B32_SFLOAT,							/* format */
 			},
 
-			/* Normal */
+			/* NORMAL */
 			{
 				0,
 				1,
@@ -125,7 +125,7 @@ struct SkinnedMeshVertex_PosNormalTexCoord
 				Format::R32G32B32_SFLOAT,
 			},
 
-			/* TexCoord */
+			/* TEXCOORD */
 			{
 				0,
 				2,

@@ -32,8 +32,8 @@ void DefaultSample::update(float dt)
 void DefaultSample::render()
 {
 	RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
-	const ViewportDesc viewportDesc{ .width = static_cast<float>(renderBackend.getSwapchainWidth()), .height = static_cast<float>(renderBackend.getSwapchainHeight()) };
-	const Rect scissorDesc{ .width = renderBackend.getSwapchainWidth(), .height = renderBackend.getSwapchainHeight() };
+	const ViewportDesc viewportDesc{ .width = static_cast<float>(renderBackend.swapchain->desc.width), .height = static_cast<float>(renderBackend.swapchain->desc.height) };
+	const Rect scissorDesc{ .width = renderBackend.swapchain->desc.width, .height = renderBackend.swapchain->desc.height };
 
 	CommandBuffer cmdBuffer = renderBackend.beginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 	renderBackend.beginRenderPassSwapchain();

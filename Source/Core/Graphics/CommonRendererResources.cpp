@@ -48,6 +48,7 @@ void CommonRenderResources::create(RenderBackend& renderBackend, Config& config)
 	}
 
 	perFrameDataDescriptorLayout = perFrameData[0].descriptorSet.layout;
+
 }
 
 void CommonRenderResources::updateFrameData()
@@ -59,3 +60,4 @@ void CommonRenderResources::updateFrameData()
 	perFrameData[frameIndex].CPUData.dt = Timer::getTime();
 	memcpy(perFrameData[frameIndex].GPUData.uniformBuffer.mapPtr, &perFrameData[frameIndex].CPUData, sizeof(perFrameData[frameIndex].CPUData));
 }
+

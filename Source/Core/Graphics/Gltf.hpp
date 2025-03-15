@@ -8,18 +8,17 @@
 #include <Core/Graphics/Mesh.h>
 #include <Core/Graphics/AABB.h>
 #include <Core/Graphics/Triangle.hpp>
+#include <Core/Graphics/Material.h>
 
 /* Forward decls */
-struct Node;
-struct GltfMesh;
-struct Skin;
-struct Joint;
 struct AnimationData;
-
 struct cgltf_material;
 struct cgltf_texture;
-
+struct GltfMesh;
+struct Joint;
+struct Node;
 class RenderBackend;
+struct Skin;
 
 enum SceneLoadOption
 {
@@ -43,6 +42,8 @@ public:
 	int sceneGlobalAabbIndex = -1;
 	void printSceneStats();
 
+	/* From the materials and textures arrays, create the descriptor set. Must be called after createMaterial/createTextures */
+	DescriptorSet descriptorSet;
 
 	std::vector<int> rootNodeIndices;
 
@@ -52,14 +53,13 @@ public:
 	std::vector<AnimationData> animations;
 
 	std::vector<AABB> aabbs;
-	std::vector<Material> materials;
 	std::vector<Texture> textures;
 	std::vector<Skin> skins;
 
 	std::vector<int> staticMeshList;
 	std::vector<int> skinnedMeshList;
-
-	DescriptorSet& getDescriptorSet() { return m_SceneDescriptorSet; }
+	std::vector<Material> materials;
+	std::vector<std::string> materialNames;
 
 	glm::mat4 getGlobalMatrix(const Node& node);
 
@@ -80,15 +80,13 @@ protected:
 	Mesh m_SceneGlobalMesh;
 	void createSceneGlobalMesh(RenderBackend& renderBackend);
 
-	/* From the materials and textures arrays, create the descriptor set. Must be called after createMaterial/createTextures */
-	DescriptorSet m_SceneDescriptorSet;
+
 	void createDescriptorSet(RenderBackend& renderBackend);
 	
 	/* List of all resources in this model */
 	DescriptorSet m_BindlesssTexturesDescriptorSet;
 
 	/* Material used when the created mesh doesn't have materials */
-	Material m_DefaultMaterial;
 	Buffer m_MaterialsGPUBuffer;
 	DescriptorSet m_MaterialsDescriptorSet;
 
@@ -125,8 +123,6 @@ struct GltfMeshPrimitive
 	};
 
 	int aabbIndex = -1;
-
-	std::string name = "";
 };
 
 struct Node

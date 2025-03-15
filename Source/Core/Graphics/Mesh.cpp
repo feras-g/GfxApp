@@ -1,6 +1,7 @@
 #include "Mesh.h"
 
 #include <Core/Graphics/VertexDesc.hpp>
+#include <Core/Graphics/Material.h>
 
 Buffer& Mesh::getVertexBuffer()
 {

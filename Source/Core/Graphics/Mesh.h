@@ -1,6 +1,5 @@
 #pragma once
 
-#include <Core/Graphics/Material.h>
 #include <Core/Graphics/GraphicsResources.hpp>
 
 #include <glm/glm.hpp>
@@ -12,7 +11,6 @@
 #include <Core/Graphics/ShaderArraySizesDefinitions.h>
 #include <Core/Graphics/Components/RenderBackend.h>
 #include <Core/Graphics/Triangle.hpp>
-#include <Core/Graphics/Material.h>
 #include <Core/Graphics/GraphicsResources.hpp>
 #include <Core/Graphics/BVH.hpp>
 

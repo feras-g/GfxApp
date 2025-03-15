@@ -39,10 +39,8 @@ public:
 
     virtual void createDescriptorSetLayout(DescriptorSetLayout& layout) final override;
 
-    virtual void createSampler(Sampler& sampler) final override;
-
-    virtual void const * getApiTextureHandle(const Texture& texture) final override;
-    virtual void const * getApiSamplerHandle(const Sampler& sampler) final override;
+    virtual void const * getApiTexture(const Texture& texture) final override;
+    virtual void const * getApiSampler(const Sampler& sampler) final override;
 
     /* Draw commands */
     virtual void draw(uint32_t vertexCount, uint32_t firstVertex, uint32_t instanceCount, uint32_t firstInstance) final override;
@@ -71,7 +69,9 @@ public:
 
 	~VulkanRenderBackend() final override;
 protected:
-  
+
+    virtual void getOrCreateSampler(Sampler& sampler) final override;
+
     /* The vulkan swapchain */
     std::unique_ptr<VulkanSwapchain> m_vkSwapchain;
 
@@ -171,8 +171,15 @@ static constexpr VkFormat ConvertFormat(Format format)
         return VK_FORMAT_R32G32B32A32_SFLOAT;
     case Format::R32G32_UINT:
         return VK_FORMAT_R32G32_UINT;
+    case Format::R16G16_UNORM:
+        return VK_FORMAT_R16G16_UNORM;
+    case Format::R8_UNORM:
+        return VK_FORMAT_R8_UNORM;
+    case Format::R8G8_UNORM:
+        return VK_FORMAT_R8G8_UNORM;
     }
 
+    __debugbreak();
     return VK_FORMAT_UNDEFINED;
 }
 

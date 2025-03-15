@@ -133,20 +133,23 @@ int EngineImGui::listBox(const char* name, const char* items[], size_t itemCount
     return currentSelectedItem;
 }
 
-void EngineImGui::image(const Texture& texture, const char* name, int mipLevel)
+void EngineImGui::image(const Texture& texture, const Sampler& sampler, const char* name, int mipLevel)
 {
     if (not m_Textures.contains(texture.gfxApiResourceHandle))
     {
 #ifdef ENGINE_PLATFORM_VULKAN
-        const VulkanTexture* pVulkanTexture = static_cast<VulkanTexture const *>(m_pGraphicsBackend->getApiTextureHandle(texture));
+        const VulkanTexture* pVulkanTexture = static_cast<VulkanTexture const *>(m_pGraphicsBackend->getApiTexture(texture));
         const VulkanRenderBackend* vulkanBackend = static_cast<VulkanRenderBackend*>(m_pGraphicsBackend);
+
+        VulkanSampler const * vulkanSampler = static_cast<VulkanSampler const *>(m_pGraphicsBackend->getApiSampler(sampler));
+        
         if (mipLevel > -1)
         {
-            m_Textures.insert({ texture.gfxApiResourceHandle, uint64_t(ImGui_ImplVulkan_AddTexture(vulkanBackend->tempSampler, pVulkanTexture->mipLevelImageView[mipLevel], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)) });
+            m_Textures.insert({ texture.gfxApiResourceHandle, uint64_t(ImGui_ImplVulkan_AddTexture(vulkanSampler->sampler, pVulkanTexture->mipLevelImageView[mipLevel], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL))});
         }
         else
         {
-            m_Textures.insert({ texture.gfxApiResourceHandle, uint64_t(ImGui_ImplVulkan_AddTexture(vulkanBackend->tempSampler, pVulkanTexture->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)) });
+            m_Textures.insert({ texture.gfxApiResourceHandle, uint64_t(ImGui_ImplVulkan_AddTexture(vulkanSampler->sampler, pVulkanTexture->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)) });
         }
 #endif
     }
@@ -421,14 +424,22 @@ static void renderNodeTree(const Scene& scene, const Node* node)
 {
     if (node != nullptr)
     {
-        if (ImGui::TreeNode(node->name.c_str()))
+        if (node->childNodesIndices.empty())
         {
-            for (int childIdx : node->childNodesIndices)
-            {
-                renderNodeTree(scene, &scene.nodes[childIdx]);
-            }
-            ImGui::TreePop();
+            ImGui::MenuItem(node->name.c_str());
         }
+        else
+        {
+            if (ImGui::TreeNode(node->name.c_str()))
+            {
+                for (int childIdx : node->childNodesIndices)
+                {
+                    renderNodeTree(scene, &scene.nodes[childIdx]);
+                }
+                ImGui::TreePop();
+            }
+        }
+
     }
 }
 
@@ -436,15 +447,15 @@ void UI::renderSceneTree(const Scene& scene)
 {
     if (ImGui::Begin("Scene Hierarchy"))
     {
-        for (size_t nodeIdx = 0; nodeIdx < scene.rootNodeIndices.size(); nodeIdx++)
+        for (int rootNodeIdx : scene.rootNodeIndices)
         {
-            renderNodeTree(scene, &scene.nodes[scene.rootNodeIndices[nodeIdx]]);
+            renderNodeTree(scene, &scene.nodes[rootNodeIdx]);
         }
     }
     ImGui::End();
 }
 
-void UI::renderSceneViewport(const Scene& scene, Camera& camera, const Texture& viewportTexture)
+void UI::renderSceneViewport(const Scene& scene, Camera& camera, const Texture& viewportTexture, const Sampler& sampler)
 {
     ImGuiWindowFlags imguiWinFlags = 0;
 
@@ -453,7 +464,7 @@ void UI::renderSceneViewport(const Scene& scene, Camera& camera, const Texture& 
     ImGui::Begin("Viewport", 0, imguiWinFlags);
 
     viewportMousePos = EngineImGui::getMousePosInsideItem();
-    EngineImGui::image(viewportTexture, viewportTexture.debugName);
+    EngineImGui::image(viewportTexture, sampler, viewportTexture.debugName);
     isViewportHovered = ImGui::IsItemHovered();
 
     renderGizmo(camera);
@@ -517,8 +528,6 @@ void UI::renderInspector(const Scene& scene)
         {
             GltfMeshPrimitive& primitive = *pLastSelectedPrimitiveNode;
             AABB& primitiveAABB = *UI::pLastSelectedPrimitiveAABB;
-
-            ImGui::Text("Name : %s", primitive.name.c_str());
 
             if (ImGui::TreeNode("AABB"))
             {

@@ -60,6 +60,50 @@ enum class ImageType
 	TEXTURE_3D,
 };
 
+/* https://learn.microsoft.com/en-us/windows/uwp/graphics-concepts/texture-filtering */
+/* https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkSamplerMipmapMode.html */
+enum class TexelFilter
+{
+	NEAREST = 0,
+	LINEAR = 1,
+};
+
+/* https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_sampler_desc */
+/* https://registry.khronos.org/vulkan/specs/latest/man/html/VkSamplerAddressMode.html */
+
+enum class SamplerAddressMode
+{
+	REPEAT = 0,	// Aka Wrap for D3D12
+	MIRRORED_REPEAT = 1,
+	CLAMP_TO_EDGE = 2,
+	CLAMP_TO_BORDER = 3,
+};
+
+struct SamplerDesc
+{
+	struct MinMagMip
+	{
+		TexelFilter minFilter = TexelFilter::LINEAR;
+		TexelFilter magFilter = TexelFilter::LINEAR;
+		TexelFilter mipFilter = TexelFilter::LINEAR;
+	} filtering;
+
+	struct AddressMode // Wrap mode
+	{
+		/* Specifies the method to use for resolving a U, V, or W texture coordinate that is outside the 0 to 1 range */
+		SamplerAddressMode U = SamplerAddressMode::REPEAT;
+		SamplerAddressMode V = SamplerAddressMode::REPEAT;
+		SamplerAddressMode W = SamplerAddressMode::REPEAT;
+	} addressMode;
+
+	bool enableAnisotropy = true;
+};
+
+struct Sampler : GraphicsApiResource
+{
+	SamplerDesc desc;
+};
+
 struct TextureDesc
 {
 	uint32_t width = 1;
@@ -78,13 +122,10 @@ struct TextureDesc
 struct Texture : GraphicsApiResource
 {
 	TextureDesc desc;
+	Sampler sampler; // optional
 };
 
-enum class TexelFilter
-{
-	NEAREST = 0,
-	LINEAR = 1,
-};
+
 
 struct SwapchainDesc
 {
@@ -101,37 +142,6 @@ struct Swapchain
 	std::vector<Texture> textures; /* One for each color buffer */
 	void* gfxApiObjectPtr = nullptr;
 	uint32_t currentImageIndex = 0; /* The currently acquired swapchain index set by the graphics API */
-};
-
-
-// https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_sampler_desc
-// https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkSamplerMipmapMode.html
-enum class SamplerAddressMode
-{
-	REPEAT = 0,	// Aka Wrap in D3D12
-	MIRRORED_REPEAT = 1,
-	CLAMP_TO_EDGE = 2,
-	CLAMP_TO_BORDER = 3,
-};
-
-struct SamplerDesc
-{
-	/* https://learn.microsoft.com/en-us/windows/uwp/graphics-concepts/texture-filtering */
-	TexelFilter minFilter;
-	TexelFilter magFilter;
-	TexelFilter mipFilter;
-
-	/* Specifies the method to use for resolving a U, V, or W texture coordinate that is outside the 0 to 1 range */
-	SamplerAddressMode addressModeU;
-	SamplerAddressMode addressModeV;
-	SamplerAddressMode addressModeW;
-
-	bool enableAnisotropy = true;
-};
-
-struct Sampler : GraphicsApiResource
-{
-	SamplerDesc desc;
 };
 
 struct RenderPassAttachment
@@ -244,6 +254,7 @@ struct ImageDescriptor
 	ResourceHandle imageHandle;
 	ImageLayout imageLayout = ImageLayout::UNDEFINED;
 	int mipLevel = -1; /* If mipLevel is -1, the image descriptor uses the image view to the whole image, otherwise, it uses the image view corresponding to the mip level */
+	Sampler sampler;
 };
 
 struct BufferDescriptor

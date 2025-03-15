@@ -32,6 +32,8 @@ protected:
 	Scene m_Scene;
 	Scene m_Grid;
 
+	Sampler m_LinearSampler;
+
 	ForwardRenderer m_ForwardRenderer;
 
 	DescriptorSetLayout m_FrameDescriptorSetLayout;
@@ -50,9 +52,9 @@ void GltfSample::sampleInit()
 	Window& window = m_pEngine->getWindowRef();
 
 	CommonRenderResources::Config config;
-	config.width = renderBackend.getSwapchainWidth();
-	config.height = renderBackend.getSwapchainHeight();
-	config.offscreenColorAttachmentFormat = renderBackend.getSwapchainFormat();
+	config.width = renderBackend.swapchain->desc.width;
+	config.height = renderBackend.swapchain->desc.height;
+	config.offscreenColorAttachmentFormat = renderBackend.swapchain->desc.format;
 	config.offscreenDepthAttachmentFormat = Format::D16_UNORM;
 	config.pActiveCamera = &m_UserCamera;
 	m_CommonRenderResources.create(renderBackend, config);
@@ -71,13 +73,14 @@ void GltfSample::sampleInit()
 		{ "test/mousePicking/shapes.glb",  SceneLoadOption::LOAD_OPTION_NONE },
 		{ "sponza-gltf-pbr/sponza.glb",  SceneLoadOption::LOAD_OPTION_NONE },
 		{ "sphere/sphere.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
-		{ "bistro/bistro.glb",  SceneLoadOption::LOAD_OPTION_NONE },
+		{ "bistro/glb/bistro.glb",  SceneLoadOption::LOAD_OPTION_NONE },
 		{ "test/animation/simple_vertex_skinning.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
 		{ "test/animation/simple_animation.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
 		{ "CesiumMan/CesiumMan.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
 		{ "test/animation/mixamo/racer/racer.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
 		{ "grid/grid.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
 		{ "buster_drone/scene.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
+		{ "countach/scene.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
 	};
 
 	enum modelNames
@@ -93,6 +96,7 @@ void GltfSample::sampleInit()
 		MIXAMO_RACER,
 		GRID,
 		BUSTER_DRONE,
+		COUNTACH,
 	};
 
 	m_Scene.createFromFile(renderBackend, modelPath[BISTRO].path, modelPath[BISTRO].loadOption);
@@ -102,7 +106,7 @@ void GltfSample::sampleInit()
 	{
 		m_CommonRenderResources.perFrameDataDescriptorLayout,
 		Mesh::getOrCreateDescriptorSetLayout(renderBackend),
-		m_Scene.getDescriptorSet().layout,
+		m_Scene.descriptorSet.layout,
 	};
 
 	std::array<PushConstantRange, 1> forwardRendererPushConstantRanges =
@@ -114,26 +118,24 @@ void GltfSample::sampleInit()
 
 	if (not m_bShowSceneInViewport)
 	{
-		m_UserCamera.setAspectRatio(renderBackend.getSwapchainAspectRatio());
+		float aspectRatio = renderBackend.swapchain->desc.width / renderBackend.swapchain->desc.height;
+		m_UserCamera.setAspectRatio(aspectRatio);
 	}
 
 	/* Setup fullscreen quad renderer */
-	m_FullscreenQuad.init(renderBackend, m_CommonRenderResources.offscreenColorAttachment, "FullscreenTexture.frag.hlsl", {});
+	m_FullscreenQuad.init(renderBackend, m_CommonRenderResources, "TriangleFullscreenTexture.frag.hlsl", {});
 }
 
 void GltfSample::update(float dt)
 {
 	BaseSampleApp::update(dt);
 	EngineImGui::update(dt);
-	
-	m_CanUpdateCamera = UI::isViewportHovered || (m_CommonRenderResources.pActiveCamera == &m_EditorCamera);
-
-	m_CommonRenderResources.pActiveCamera->update(m_CanUpdateCamera, dt);
-	m_CommonRenderResources.updateFrameData();
 	displayUI();
 
 	m_Scene.update();
-
+	m_CanUpdateCamera = UI::isViewportHovered || (m_CommonRenderResources.pActiveCamera == &m_EditorCamera);
+	m_CommonRenderResources.pActiveCamera->update(m_CanUpdateCamera, dt);
+	m_CommonRenderResources.updateFrameData();
 }
 
 void GltfSample::render()
@@ -142,8 +144,8 @@ void GltfSample::render()
 
 	CommandBuffer cmdBuffer = renderBackend.beginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 	{
-		const ViewportDesc viewportDesc{ .width = static_cast<float>(renderBackend.getSwapchainWidth()), .height = static_cast<float>(renderBackend.getSwapchainHeight()) };
-		const Rect scissorDesc{ .width = renderBackend.getSwapchainWidth(), .height = renderBackend.getSwapchainHeight() };
+		const ViewportDesc viewportDesc{ .width = static_cast<float>(renderBackend.swapchain->desc.width), .height = static_cast<float>(renderBackend.swapchain->desc.height) };
+		const Rect scissorDesc{ .width = renderBackend.swapchain->desc.width, .height = renderBackend.swapchain->desc.height };
 
 		DescriptorSet& frameDescriptorSet = m_CommonRenderResources.perFrameData[renderBackend.getCurrentFrameIndex()].descriptorSet;
 
@@ -192,7 +194,8 @@ void GltfSample::onWindowSizeChanged(uint32_t width, uint32_t height)
 
 	if (not m_bShowSceneInViewport)
 	{
-		m_UserCamera.setAspectRatio(renderBackend.getSwapchainAspectRatio());
+		float aspectRatio = renderBackend.swapchain->desc.width / renderBackend.swapchain->desc.height;
+		m_UserCamera.setAspectRatio(aspectRatio);
 	}
 }
 
@@ -320,7 +323,7 @@ void GltfSample::uiSceneViewport()
 {
 	if (m_bShowSceneInViewport)
 	{
-		UI::renderSceneViewport(m_Scene, *m_CommonRenderResources.pActiveCamera, m_ForwardRenderer.getColorAttachmentTexture());
+		UI::renderSceneViewport(m_Scene, *m_CommonRenderResources.pActiveCamera, m_ForwardRenderer.getColorAttachmentTexture(), m_pEngine->getRenderBackendRef().GetSampler(SamplerType::CLAMP_LINEAR));
 	}
 }
 

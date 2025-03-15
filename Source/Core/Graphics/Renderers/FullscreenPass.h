@@ -5,13 +5,12 @@
 class FullscreenQuadRenderer
 {
 public:
-	virtual void init(RenderBackend& renderBackend, const RenderPassAttachment& colorAttachment, std::string_view fragmentShaderFilename, std::span<DescriptorSet> fragmentShaderDescriptorSets);
+	virtual void init(RenderBackend& renderBackend, const CommonRenderResources& commonRenderResources, std::string_view fragmentShaderFilename, std::span<DescriptorSet> fragmentShaderDescriptorSets);
 	virtual void render(RenderBackend& renderBackend, CommandBuffer& cmdBuffer);
 
 	std::vector<DescriptorSet> descriptorSets;
 	GraphicsPipeline graphicsPipeline;
 	RenderPassDesc renderPassDesc;
-	RenderPassAttachment colorAttachment;
 
 protected:
 	void createShaders(RenderBackend& renderBackend, std::string_view fragmentShaderFilename);

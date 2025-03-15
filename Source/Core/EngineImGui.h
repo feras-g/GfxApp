@@ -43,7 +43,7 @@ public:
 	static int listBox(const char* name, const char* items[], size_t itemCount);
 	
 	/* Displays an image */
-	static void image(const Texture& texture, const char* name, int mipLevel = -1);
+	static void image(const Texture& texture, const Sampler& sampler, const char* name, int mipLevel = -1);
 
 	/* Returns true if button was clicked */
 	static bool button(const char* name);
@@ -106,7 +106,7 @@ public:
 		Render the viewport window, can modify the camera view parameters if
 		window size has changed
 	*/
-	static void renderSceneViewport(const Scene& scene, Camera& camera, const Texture& viewportTexture);
+	static void renderSceneViewport(const Scene& scene, Camera& camera, const Texture& viewportTexture, const Sampler& sampler);
 	static void renderGizmo(Camera& camera);
 	static void renderInspector(const Scene& scene);
 	static void renderSceneTree(const Scene& scene);

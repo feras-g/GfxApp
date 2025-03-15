@@ -17,13 +17,6 @@ bool VulkanRenderBackend::init()
 	success = createVulkanFrames();
 	createSingleUseCmdBuffers();
 
-	// TODO : REMOVE
-	SamplerDesc linearSampler;
-	linearSampler.minFilter = linearSampler.magFilter = linearSampler.mipFilter = TexelFilter::NEAREST;
-	linearSampler.addressModeU = linearSampler.addressModeV = linearSampler.addressModeW = SamplerAddressMode::REPEAT;
-	linearSampler.enableAnisotropy = false;
-	ResourceHandle samplerHandle = createVulkanSampler(linearSampler);
-	tempSampler = m_samplerManager.getPtrToResource(samplerHandle)->sampler;
     return success;
 }
 
@@ -129,7 +122,7 @@ bool VulkanRenderBackend::createSwapchain(Swapchain& swapchain, WindowHandle win
 		swapchainCreateInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
 		swapchainCreateInfo.preTransform = surfaceCapabilities.currentTransform;
 		swapchainCreateInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
-		swapchainCreateInfo.presentMode = VK_PRESENT_MODE_FIFO_KHR;
+		swapchainCreateInfo.presentMode = VK_PRESENT_MODE_IMMEDIATE_KHR;
 		swapchainCreateInfo.clipped = VK_TRUE;
 		swapchainCreateInfo.oldSwapchain = oldSwapchain;
 
@@ -714,12 +707,12 @@ ResourceHandle VulkanRenderBackend::createVulkanSampler(const SamplerDesc& desc)
 	{
 		.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
 		.flags = 0,
-		.magFilter = static_cast<VkFilter>(desc.magFilter),
-		.minFilter = static_cast<VkFilter>(desc.minFilter),
-		.mipmapMode = static_cast<VkSamplerMipmapMode>(desc.mipFilter),
-		.addressModeU = static_cast<VkSamplerAddressMode>(desc.addressModeU),
-		.addressModeV = static_cast<VkSamplerAddressMode>(desc.addressModeV),
-		.addressModeW = static_cast<VkSamplerAddressMode>(desc.addressModeW),
+		.magFilter = static_cast<VkFilter>(desc.filtering.magFilter),
+		.minFilter = static_cast<VkFilter>(desc.filtering.minFilter),
+		.mipmapMode = static_cast<VkSamplerMipmapMode>(desc.filtering.mipFilter),
+		.addressModeU = static_cast<VkSamplerAddressMode>(desc.addressMode.U),
+		.addressModeV = static_cast<VkSamplerAddressMode>(desc.addressMode.V),
+		.addressModeW = static_cast<VkSamplerAddressMode>(desc.addressMode.W),
 		.mipLodBias = 0.0f, // hardcoded
 		.anisotropyEnable = desc.enableAnisotropy,
 		.maxAnisotropy = m_VulkanContext.limits.maxSamplerAnisotropy,
@@ -897,70 +890,85 @@ void VulkanRenderBackend::updateVulkanDescriptorSet(const VulkanDescriptorSet& v
 		std::vector<VkDescriptorImageInfo> currBindingImageDescriptorsInfos;
 
 		const DescriptorBinding& currBinding = descriptorSet.layout.bindings[bindingIdx];
-		VkWriteDescriptorSet& writeDescriptorBindingData = writeDescriptorSets[bindingIdx];
 
-		writeDescriptorBindingData =
+		if (currBinding.descriptorCount > 0)
 		{
-			.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-			.dstSet = vulkanDescriptorSet.descriptorSet,
-			.dstBinding = currBinding.bindingNumber,
-			.dstArrayElement = 0,
-			.descriptorCount = static_cast<uint32_t>(currBinding.descriptorCount),
-			.descriptorType = ConvertDescriptorType(currBinding.descriptorType),
-		};
+			VkWriteDescriptorSet& writeDescriptorBindingData = writeDescriptorSets[bindingIdx];
 
-		if (currBinding.descriptorType == DescriptorType::UNIFORM_BUFFER || currBinding.descriptorType == DescriptorType::STORAGE_BUFFER)
-		{
-			for (size_t i = 0; i < currBinding.descriptorCount; i++)
+			writeDescriptorBindingData =
 			{
-				const BufferDescriptor& bufferDescriptor = descriptorSet.getBufferDescriptor(currBinding.bindingNumber, i);
-				VulkanBuffer const* pVulkanBuffer = m_bufferManager.getPtrToConstResource(bufferDescriptor.bufferHandle);
-				ENGINE_ASSERT(pVulkanBuffer);
-				currBindingBufferDescriptorsInfos.emplace_back(
-					VkDescriptorBufferInfo
+				.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+				.dstSet = vulkanDescriptorSet.descriptorSet,
+				.dstBinding = currBinding.bindingNumber,
+				.dstArrayElement = 0,
+				.descriptorCount = static_cast<uint32_t>(currBinding.descriptorCount),
+				.descriptorType = ConvertDescriptorType(currBinding.descriptorType),
+			};
+
+			if (currBinding.descriptorType == DescriptorType::UNIFORM_BUFFER || currBinding.descriptorType == DescriptorType::STORAGE_BUFFER)
+			{
+				for (size_t i = 0; i < currBinding.descriptorCount; i++)
+				{
+					const BufferDescriptor& bufferDescriptor = descriptorSet.getBufferDescriptor(currBinding.bindingNumber, i);
+					VulkanBuffer const* pVulkanBuffer = m_bufferManager.getPtrToConstResource(bufferDescriptor.bufferHandle);
+					ENGINE_ASSERT(pVulkanBuffer);
+					currBindingBufferDescriptorsInfos.emplace_back(
+						VkDescriptorBufferInfo
+						{
+							.buffer = pVulkanBuffer->buffer,
+							.offset = bufferDescriptor.offset,
+							.range = bufferDescriptor.range,
+						}
+						);
+				}
+				writeDescriptorBindingData.pBufferInfo = currBindingBufferDescriptorsInfos.data();
+			}
+			else if (currBinding.descriptorType == DescriptorType::COMBINED_IMAGE_SAMPLER || currBinding.descriptorType == DescriptorType::STORAGE_IMAGE)
+			{
+				for (size_t i = 0; i < currBinding.descriptorCount; i++)
+				{
+					const ImageDescriptor& imageDescriptor = descriptorSet.getImageDescriptor(currBinding.bindingNumber, i);
+					LOG_INFO("{} {}", imageDescriptor.imageHandle.index, imageDescriptor.imageHandle.magicNumber);
+					VulkanTexture const* pVulkanTexture = m_textureManager.getPtrToConstResource(imageDescriptor.imageHandle);
+					ENGINE_ASSERT(pVulkanTexture);
+
+					VulkanSampler const* pVulkanSampler = static_cast<VulkanSampler const*>(getApiSampler(imageDescriptor.sampler));
+
+					VkSampler sampler = VK_NULL_HANDLE;
+
+					if (currBinding.descriptorType == DescriptorType::COMBINED_IMAGE_SAMPLER)
 					{
-						.buffer = pVulkanBuffer->buffer,
-						.offset = bufferDescriptor.offset,
-						.range = bufferDescriptor.range,
+						sampler = pVulkanSampler->sampler;
 					}
-					);
+
+					VkDescriptorImageInfo vkImageDescriptor
+					{
+						.sampler = sampler,
+						.imageLayout = ConvertImageLayout(imageDescriptor.imageLayout),
+					};
+
+					if (imageDescriptor.mipLevel == -1)
+					{
+						vkImageDescriptor.imageView = pVulkanTexture->imageView;
+					}
+					else
+					{
+						vkImageDescriptor.imageView = pVulkanTexture->mipLevelImageView[imageDescriptor.mipLevel];
+					}
+
+					currBindingImageDescriptorsInfos.push_back(vkImageDescriptor);
+				}
+				writeDescriptorBindingData.pImageInfo = currBindingImageDescriptorsInfos.data();
 			}
-			writeDescriptorBindingData.pBufferInfo = currBindingBufferDescriptorsInfos.data();
-		}
-		else if (currBinding.descriptorType == DescriptorType::COMBINED_IMAGE_SAMPLER || currBinding.descriptorType == DescriptorType::STORAGE_IMAGE)
-		{
-			for (size_t i = 0; i < currBinding.descriptorCount; i++)
+			else
 			{
-				const ImageDescriptor& imageDescriptor = descriptorSet.getImageDescriptor(currBinding.bindingNumber, i);
-				LOG_INFO("{} {}", imageDescriptor.imageHandle.index, imageDescriptor.imageHandle.magicNumber);
-				VulkanTexture const* pVulkanTexture = m_textureManager.getPtrToConstResource(imageDescriptor.imageHandle);
-				ENGINE_ASSERT(pVulkanTexture);
-
-				VkDescriptorImageInfo vkImageDescriptor
-				{
-					.sampler = tempSampler,
-					.imageLayout = ConvertImageLayout(imageDescriptor.imageLayout),
-				};
-
-				if (imageDescriptor.mipLevel == -1)
-				{
-					vkImageDescriptor.imageView = pVulkanTexture->imageView;
-				}
-				else
-				{
-					vkImageDescriptor.imageView = pVulkanTexture->mipLevelImageView[imageDescriptor.mipLevel];
-				}
-
-				currBindingImageDescriptorsInfos.push_back(vkImageDescriptor);
+				ENGINE_ASSERT_NOT_IMPLEMENTED();
 			}
-			writeDescriptorBindingData.pImageInfo = currBindingImageDescriptorsInfos.data();
-		}
-		else
-		{
-			ENGINE_ASSERT_NOT_IMPLEMENTED();
+
+			vkUpdateDescriptorSets(m_VulkanContext.device, 1, &writeDescriptorBindingData, 0, VK_NULL_HANDLE);
 		}
 
-		vkUpdateDescriptorSets(m_VulkanContext.device, 1, &writeDescriptorBindingData, 0, VK_NULL_HANDLE);
+
 	}
 }
 
@@ -1070,11 +1078,11 @@ void VulkanRenderBackend::submitFrameCommandBuffer(QueueFamily queueFamily)
 	transitionToPresent.subresourceRange.layerCount = 1;
 	const uint32_t familyIndex = m_VulkanContext.queueFamilyIndices[queueFamily];
 
-	vkCmdPipelineBarrier(getCurrentFrame().cmdBuffer[familyIndex], VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, VK_NULL_HANDLE, 0, VK_NULL_HANDLE, 1, &transitionToPresent);
+	VkCommandBuffer& cmdBuffer = frame.cmdBuffer[familyIndex];
 
-	VkCommandBuffer& cmdBuffer = getCurrentFrame().cmdBuffer[familyIndex];
+	vkCmdPipelineBarrier(cmdBuffer, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, VK_NULL_HANDLE, 0, VK_NULL_HANDLE, 1, &transitionToPresent);
 
-	vkEndCommandBuffer(getCurrentFrame().cmdBuffer[familyIndex]);
+	vkEndCommandBuffer(cmdBuffer);
 
 	VkSubmitInfo submitInfo = {};
 	submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
@@ -1473,17 +1481,29 @@ void VulkanRenderBackend::updateDescriptorSet(DescriptorSet& descriptorSet)
 	updateVulkanDescriptorSet(*pVulkanDescriptorSet, descriptorSet);
 }
 
-void VulkanRenderBackend::createSampler(Sampler& sampler)
+void VulkanRenderBackend::getOrCreateSampler(Sampler& sampler)
 {
-	sampler.gfxApiResourceHandle = createVulkanSampler(sampler.desc);
+	Hash<Sampler> hash(sampler);
+
+	static std::unordered_map<HashValue, ResourceHandle> cachedTextureSampler;
+
+	if (cachedTextureSampler.find(hash.value) == cachedTextureSampler.end())
+	{
+		sampler.gfxApiResourceHandle = createVulkanSampler(sampler.desc);
+		cachedTextureSampler[hash.value] = sampler.gfxApiResourceHandle;
+	}
+	else
+	{
+		sampler.gfxApiResourceHandle = cachedTextureSampler.at(hash.value);
+	}
 }
 
-void const * VulkanRenderBackend::getApiTextureHandle(const Texture& texture)
+void const * VulkanRenderBackend::getApiTexture(const Texture& texture)
 {
 	return m_textureManager.getPtrToConstResource(texture.gfxApiResourceHandle);
 }
 
-void const* VulkanRenderBackend::getApiSamplerHandle(const Sampler& sampler)
+void const* VulkanRenderBackend::getApiSampler(const Sampler& sampler)
 {
 	return m_samplerManager.getPtrToConstResource(sampler.gfxApiResourceHandle);
 }

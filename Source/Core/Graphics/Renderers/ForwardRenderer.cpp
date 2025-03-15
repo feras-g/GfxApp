@@ -88,13 +88,13 @@ void ForwardRenderer::createRenderPass(RenderBackend& renderBackend)
 
 void ForwardRenderer::createShaders(RenderBackend& renderBackend)
 {
-	m_StaticMeshVertexShader.desc = { .stage = ShaderStage::SHADER_STAGE_VERTEX, .shaderFilename = "StaticMesh.vert.hlsl" };
+	m_StaticMeshVertexShader.desc = { .stage = ShaderStage::SHADER_STAGE_VERTEX, .shaderFilename = "VertexStatic.vert.hlsl" };
 	renderBackend.createShader(m_StaticMeshVertexShader);
 
-	m_SkinnedMeshVertexShader.desc = { .stage = ShaderStage::SHADER_STAGE_VERTEX, .shaderFilename = "SkinnedMesh.vert.hlsl" };
+	m_SkinnedMeshVertexShader.desc = { .stage = ShaderStage::SHADER_STAGE_VERTEX, .shaderFilename = "VertexSkinned.vert.hlsl" };
 	renderBackend.createShader(m_SkinnedMeshVertexShader);
 
-	m_FragmentShader.desc = { .stage = ShaderStage::SHADER_STAGE_FRAGMENT, .shaderFilename = "ForwardRendering.frag.hlsl" };
+	m_FragmentShader.desc = { .stage = ShaderStage::SHADER_STAGE_FRAGMENT, .shaderFilename = "FragmentForwardPass.frag.hlsl" };
 	renderBackend.createShader(m_FragmentShader);
 
 	m_bShadersCreated = true;
@@ -109,8 +109,8 @@ void ForwardRenderer::createGraphicsPipeline(RenderBackend& renderBackend, const
 
 	/* Static mesh graphics pipeline */
 	m_StaticMeshGraphicsPipeline.debugName = "Forward Renderer Pipeline";
-	m_StaticMeshGraphicsPipeline.desc.vertexInputState.vertexBindings = std::span(StaticMeshVertex_PosNormalTexCoord::bindings);
-	m_StaticMeshGraphicsPipeline.desc.vertexInputState.vertexAttributes = std::span(StaticMeshVertex_PosNormalTexCoord::attributes);
+	m_StaticMeshGraphicsPipeline.desc.vertexInputState.vertexBindings = std::span(StaticMeshVertex::bindings);
+	m_StaticMeshGraphicsPipeline.desc.vertexInputState.vertexAttributes = std::span(StaticMeshVertex::attributes);
 	m_StaticMeshGraphicsPipeline.desc.VS = m_StaticMeshVertexShader.gfxApiResourceHandle;
 	m_StaticMeshGraphicsPipeline.desc.FS = m_FragmentShader.gfxApiResourceHandle;
 	m_StaticMeshGraphicsPipeline.desc.descriptorSetLayouts.assign(descriptorSetLayouts.begin(), descriptorSetLayouts.end());
@@ -121,8 +121,8 @@ void ForwardRenderer::createGraphicsPipeline(RenderBackend& renderBackend, const
 
 	/* Skinned mesh graphics pipeline */
 	m_SkinnedMeshGraphicsPipeline.debugName = "Forward Renderer Pipeline";
-	m_SkinnedMeshGraphicsPipeline.desc.vertexInputState.vertexBindings = std::span(SkinnedMeshVertex_PosNormalTexCoord::bindings);
-	m_SkinnedMeshGraphicsPipeline.desc.vertexInputState.vertexAttributes = std::span(SkinnedMeshVertex_PosNormalTexCoord::attributes);
+	m_SkinnedMeshGraphicsPipeline.desc.vertexInputState.vertexBindings = std::span(SkinnedMeshVertex::bindings);
+	m_SkinnedMeshGraphicsPipeline.desc.vertexInputState.vertexAttributes = std::span(SkinnedMeshVertex::attributes);
 	m_SkinnedMeshGraphicsPipeline.desc.VS = m_SkinnedMeshVertexShader.gfxApiResourceHandle;
 	m_SkinnedMeshGraphicsPipeline.desc.FS = m_FragmentShader.gfxApiResourceHandle;
 	m_SkinnedMeshGraphicsPipeline.desc.descriptorSetLayouts.assign(descriptorSetLayouts.begin(), descriptorSetLayouts.end());

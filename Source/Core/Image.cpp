@@ -36,9 +36,3 @@ void Image::loadFromMemory(unsigned char* buffer, size_t bufferSizeBytes)
         stbi_image_free(imdata);
     }
 }
-
-
-void Image::getImageInfo(std::string filename, ImageInfo& imageInfo)
-{
-    stbi_info(filename.c_str(), &imageInfo.width, &imageInfo.height, &imageInfo.channels);
-}

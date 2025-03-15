@@ -29,9 +29,7 @@ public:
 	}
 	void loadFromFile(std::string filename);
 	void loadFromMemory(unsigned char* buffer, size_t bufferSizeBytes);
-	static void getImageInfo(std::string filename, ImageInfo& imageInfo);
 
-	void clear() { data.clear(); }
 protected:
 	std::vector<unsigned char> data;
 };

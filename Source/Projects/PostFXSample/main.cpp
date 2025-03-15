@@ -172,7 +172,7 @@ void PostFXSample::initComputeTechniques()
 
 		// Create shader
 		parallelReductionConfig.shader.desc.stage = ShaderStage::SHADER_STAGE_COMPUTE;
-		parallelReductionConfig.shader.desc.shaderFilename = "TextureDownscale_ParallelReduction.comp.hlsl";
+		parallelReductionConfig.shader.desc.shaderFilename = "ParallelReductionTextureDownscale.comp.hlsl";
 		pRenderBackend->createShader(parallelReductionConfig.shader);
 
 		// Create output texture

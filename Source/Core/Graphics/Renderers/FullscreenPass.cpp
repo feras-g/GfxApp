@@ -1,15 +1,22 @@
 #include "FullscreenPass.h"
 
-void FullscreenQuadRenderer::init(RenderBackend& renderBackend, const RenderPassAttachment& colorAttachment, std::string_view fragmentShaderFilename, std::span<DescriptorSet> fragmentShaderDescriptorSets)
+void FullscreenQuadRenderer::init(RenderBackend& renderBackend, const CommonRenderResources& commonRenderResources, std::string_view fragmentShaderFilename, std::span<DescriptorSet> fragmentShaderDescriptorSets)
 {
-	m_ViewportDesc.width = m_ScissorDesc.width = renderBackend.getSwapchainWidth();
-	m_ViewportDesc.height = m_ScissorDesc.height = renderBackend.getSwapchainHeight();
+	m_ViewportDesc.width = m_ScissorDesc.width = renderBackend.swapchain->desc.width;
+	m_ViewportDesc.height = m_ScissorDesc.height = renderBackend.swapchain->desc.height;
 	
-	renderPassDesc.colorFormats = { colorAttachment.getFormat() };
+	renderPassDesc.colorFormats = { commonRenderResources.offscreenColorAttachment.getFormat() };
 
 	/* Default descriptor set */
 	DescriptorSet& descriptorSet = descriptorSets.emplace_back(DescriptorSet());
-	descriptorSet.addImageDescriptorBinding(DescriptorType::COMBINED_IMAGE_SAMPLER, ShaderStage::SHADER_STAGE_FRAGMENT, 1, { { colorAttachment.texture.gfxApiResourceHandle, ImageLayout::SHADER_READ_ONLY } });
+	descriptorSet.addImageDescriptorBinding(DescriptorType::COMBINED_IMAGE_SAMPLER, ShaderStage::SHADER_STAGE_FRAGMENT, 1, 
+		{{ 
+			commonRenderResources.offscreenColorAttachment.texture.gfxApiResourceHandle, 
+			ImageLayout::SHADER_READ_ONLY, 
+			-1, 
+			renderBackend.GetSampler(SamplerType::CLAMP_NEAREST)
+		}});
+
 	renderBackend.createDescriptorSet(descriptorSet);
 
 	for (DescriptorSet& set : fragmentShaderDescriptorSets)
@@ -34,7 +41,7 @@ void FullscreenQuadRenderer::createShaders(RenderBackend& renderBackend, std::st
 	m_FragmentShader.desc.stage = ShaderStage::SHADER_STAGE_FRAGMENT;
 	renderBackend.createShader(m_FragmentShader);
 
-	m_VertexShader.desc = { .stage = ShaderStage::SHADER_STAGE_VERTEX, .shaderFilename = "FullscreenTriangle.vert.hlsl" };
+	m_VertexShader.desc = { .stage = ShaderStage::SHADER_STAGE_VERTEX, .shaderFilename = "TriangleFullscreen.vert.hlsl" };
 	renderBackend.createShader(m_VertexShader);
 }
 

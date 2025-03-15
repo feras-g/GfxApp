@@ -5,6 +5,19 @@
 #include <Core/Graphics/ResourceManager/ResourceManager.hpp>
 #include <Core/Util/ResourceDeletionQueue.hpp>
 #include <Core/Util/Singleton.hpp>
+#include <Core/Util/Hash.hpp>
+
+#include <unordered_set>
+
+enum class SamplerType
+{
+	CLAMP_LINEAR = 0,
+	CLAMP_NEAREST = 1,
+	REPEAT_LINEAR = 2,
+	REPEAT_NEAREST = 3,
+	COUNT,
+	INVALID
+};
 
 /*
  * RenderBackend is a Graphics API agnostic interface responsible 
@@ -25,6 +38,12 @@ public:
 	 *   This number is NOT linked to the number of swapchain images.
 	 */
 	static constexpr uint32_t NUM_FRAMES_IN_FLIGHT = 2;
+
+	std::unique_ptr<Swapchain> swapchain;
+
+protected:
+	uint32_t m_CurrentFrameIndex = 0;
+	ResouceDeletionQueue m_deletionQueue;
 public:
 	virtual bool init() = 0;
 	virtual void cleanup() = 0;
@@ -46,19 +65,6 @@ public:
 	virtual void bindPipeline(const CommandBuffer& cmdBuffer, const GraphicsPipeline& graphicsPipeline) = 0;
 	virtual void bindPipeline(const CommandBuffer& cmdBuffer, const ComputePipeline& computePipeline) = 0;
 	virtual bool recompileShader(Shader& shader) = 0;
-	Format getSwapchainFormat() { if (swapchain) { return swapchain->desc.format; } else { return Format::NONE; } }
-	constexpr uint32_t getSwapchainWidth() { if (swapchain) { return swapchain->desc.width; } return 0; }
-	constexpr uint32_t getSwapchainHeight() { if (swapchain) { return swapchain->desc.height; } return 0; }
-	constexpr float getSwapchainAspectRatio() 
-	{ 
-		if (swapchain) 
-		{ 
-			if (swapchain->desc.height == 0.0f) 
-				return 1.0f; 
-			return (float)swapchain->desc.width / swapchain->desc.height; 
-		} 
-	}
-	constexpr const Swapchain& getSwapchain() { return *swapchain.get(); }
 
 	constexpr uint32_t getCurrentFrameIndex() { return m_CurrentFrameIndex; }
 
@@ -70,8 +76,8 @@ public:
 	virtual void unmapBuffer(Buffer& buffer) = 0;
 
 	/* Return the API specific object handles corresponding to the generic object */
-	virtual void const * getApiTextureHandle(const Texture& texture) = 0;
-	virtual void const * getApiSamplerHandle(const Sampler& sampler) = 0;
+	virtual void const * getApiTexture(const Texture& texture) = 0;
+	virtual void const * getApiSampler(const Sampler& sampler) = 0;
 
 	/* Waits for the GPU to complete work on all its the queues and become idle */
 	virtual void waitIdleGPU() = 0;
@@ -149,7 +155,7 @@ public:
 	 * param[in, out] sampler The sampler wrapper
 	 *
 	 */
-	virtual void createSampler(Sampler& sampler) = 0;
+	virtual void getOrCreateSampler(Sampler& sampler) = 0;
 
 	/* Creates a compute pipeline
 	 *
@@ -172,11 +178,7 @@ public:
 
 	virtual ~RenderBackend() = default;
 
-	std::unique_ptr<Swapchain> swapchain;
-
 	virtual void pushToDeletionQueue(const std::function<void()>& destroyFunctionCall) { m_deletionQueue.push(destroyFunctionCall); };
 
-protected:
-	ResouceDeletionQueue m_deletionQueue;
-	uint32_t m_CurrentFrameIndex = 0;
+	Sampler GetSampler(SamplerType samplerType);
 };
