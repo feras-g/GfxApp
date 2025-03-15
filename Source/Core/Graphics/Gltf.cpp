@@ -701,7 +701,7 @@ static void loadGltfTexturesImages(std::string textureDirectory, cgltf_texture* 
 	for (uint32_t i = 0; i < textureCount; i++)
 	{
 		s_cgltfTextureToTextureInfo[&gltfTextures[i]].id = i;
-		s_cgltfTextureToTextureInfo[&gltfTextures[i]].name = gltfTextures[i].image->name;
+		s_cgltfTextureToTextureInfo[&gltfTextures[i]].name = gltfTextures[i].image->name ? gltfTextures[i].image->name : "Unnamed Texture " + std::to_string(i);
 
 		std::future<void> f;
 
