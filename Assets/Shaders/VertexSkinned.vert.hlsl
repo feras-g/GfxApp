@@ -33,7 +33,7 @@ struct VSOutput
 {
 	float4 Pos : SV_POSITION;
 	[[vk::location(0)]] float3 PosWS : POSITION0;
-	[[vk::location(1)]] float3 Normal : NORMAL0;
+	[[vk::location(1)]] float3 NormalWS : NORMAL0;
 	[[vk::location(2)]] float2 TexCoord : TEXCOORD0;
 };
 
@@ -50,7 +50,7 @@ VSOutput main(VSInput input)
         input.Weights.w * joints[int(input.Joints.w)].mat;
 
 	output.Pos = mul(frameInfo.viewProjection, mul(worldMatrix, mul(skinMat, float4(input.Pos.xyz, 1.0))));
-	output.Normal = input.Normal;
+	output.NormalWS = input.Normal;
 	output.TexCoord = input.TexCoord;
 	output.PosWS = mul(worldMatrix, float4(input.Pos.xyz, 1.0)).xyz;
 	return output;

@@ -13,7 +13,7 @@ struct VSInput
 
 struct PushConstants
 {
-    float4x4 worldMatrix;
+    float4x4 worldTransform;
     float4 debugColor;
     uint materialId;
 };
@@ -27,7 +27,7 @@ struct VSOutput
 {
 	float4 Pos : SV_POSITION;
 	[[vk::location(0)]] float3 PosWS : POSITION0;
-	[[vk::location(1)]] float3 Normal : NORMAL0;
+	[[vk::location(1)]] float3 NormalWS : NORMAL0;
 	[[vk::location(2)]] float2 TexCoord : TEXCOORD0;
 };
 
@@ -35,11 +35,11 @@ VSOutput main(VSInput input)
 {
 	VSOutput output = (VSOutput)0;
 
-	float4x4 worldMatrix = mul(pc.worldMatrix, instanceBuffer[input.instanceId].model);
+	float4x4 worldMatrix = mul(pc.worldTransform, instanceBuffer[input.instanceId].model);
 
-	output.Pos = mul(frameInfo.viewProjection, mul(worldMatrix, float4(input.Pos.xyz, 1.0)));
-	output.Normal = input.Normal;
+	output.Pos = mul(frameInfo.viewProjection, mul(worldMatrix, float4(input.Pos.xyz, 1.0f)));
+	output.PosWS = mul(worldMatrix, float4(input.Pos.xyz, 1.0f)).xyz;
+	output.NormalWS = mul(worldMatrix, float4(input.Normal, 0.0f)).xyz;
 	output.TexCoord = input.TexCoord;
-	output.PosWS = mul(worldMatrix, float4(input.Pos.xyz, 1.0)).xyz;
 	return output;
 }

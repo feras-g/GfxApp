@@ -3,7 +3,7 @@
 struct PSInput
 {
 	[[vk::location(0)]] float3 PosWS : POSITION0;
-	[[vk::location(1)]] float3 Normal : NORMAL0;
+	[[vk::location(1)]] float3 NormalWS : NORMAL0;
 	[[vk::location(2)]] float2 TexCoord : TEXCOORD0;
 };
 
@@ -31,20 +31,20 @@ static const float PI = 3.14159265359;
 
 float4 main(PSInput input) : SV_TARGET
 {
-    const Material mat = sceneMaterials[pc.materialId];
-    const float4 albedo = mat.baseColorTexId == -1 ? mat.baseColorFactor : SampleMaterial(mat.baseColorTexId, input.TexCoord) * mat.baseColorFactor;
+    Material mat = sceneMaterials[pc.materialId];
+    float4 albedo = mat.baseColorTexId == -1 ? mat.baseColorFactor : SampleMaterial(mat.baseColorTexId, input.TexCoord) * mat.baseColorFactor;
 
     if (albedo.w < 0.9) discard;
 
-	const float3 lightDir = float3(0.0f, -1.0f, 0.0f); // light direction
-    const float3 lightColor = float3(0.7f, 0.7f, 0.7f);  // light emission
-    const float3 N = normalize(input.Normal.xyz);
+	float3 lightDir = float3(0.0f, -1.0f, 0.0f); // light direction
+    float3 lightColor = float3(0.7f, 0.7f, 0.7f);  // light emission
+    float3 N = normalize(input.NormalWS.xyz);
 
-	const float cosTheta = max(0.0f, dot(normalize(input.Normal.xyz), -lightDir));
-    const float3 emissive = mat.emissiveTexId == -1 ? mat.emissiveFactor : SampleMaterial(mat.emissiveTexId, input.TexCoord).rgb * mat.emissiveFactor;
-    const float3 normal = mat.normalTexId == -1 ? float3(0.0, 1.0, 0.0) : SampleMaterial(mat.normalTexId, input.TexCoord).rgb;
+	float cosTheta = max(0.0f, dot(N, -lightDir));
+    float3 emissive = mat.emissiveTexId == -1 ? mat.emissiveFactor : SampleMaterial(mat.emissiveTexId, input.TexCoord).rgb * mat.emissiveFactor;
+    float3 normal = mat.normalTexId == -1 ? float3(0.0, 1.0, 0.0) : SampleMaterial(mat.normalTexId, input.TexCoord).rgb;
 
-    const float brdf = 1.0f / PI;
+    float brdf = 1.0f / PI;
     float3 color = albedo.rgb * brdf * lightColor * cosTheta;
     color += emissive;
 
