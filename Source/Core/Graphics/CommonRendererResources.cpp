@@ -12,9 +12,9 @@ void CommonRenderResources::create(RenderBackend& renderBackend, Config& config)
 		offscreenColorAttachment[frameIdx] = RenderPassColorAttachment();
 		offscreenColorAttachment[frameIdx].texture.desc =
 		{
-			.width = config.width,
-			.height = config.height,
-			.format = config.offscreenColorAttachmentFormat,
+			.width = config.renderWidth,
+			.height = config.renderHeight,
+			.format = config.colorAttachmentFormat,
 			.imageLayout = ImageLayout::UNDEFINED,
 			.imageAspect = ImageAspect::ASPECT_COLOR,
 			.imageType = ImageType::TEXTURE_2D,
@@ -26,9 +26,9 @@ void CommonRenderResources::create(RenderBackend& renderBackend, Config& config)
 		offscreenDepthAttachment[frameIdx] = RenderPassDepthAttachment();
 		offscreenDepthAttachment[frameIdx].texture.desc =
 		{
-			.width = config.width,
-			.height = config.height,
-			.format = config.offscreenDepthAttachmentFormat,
+			.width = config.renderWidth,
+			.height = config.renderHeight,
+			.format = config.depthAttachmentFormat,
 			.imageLayout = ImageLayout::UNDEFINED,
 			.imageAspect = ImageAspect::ASPECT_DEPTH,
 			.imageType = ImageType::TEXTURE_2D,

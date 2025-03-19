@@ -49,10 +49,10 @@ void GltfSample::sampleInit()
 	Window& window = m_pEngine->getWindowRef();
 
 	CommonRenderResources::Config config;
-	config.width = renderBackend.swapchain->desc.width;
-	config.height = renderBackend.swapchain->desc.height;
-	config.offscreenColorAttachmentFormat = renderBackend.swapchain->desc.format;
-	config.offscreenDepthAttachmentFormat = Format::D16_UNORM;
+	config.renderWidth = renderBackend.swapchain->desc.width;
+	config.renderHeight = renderBackend.swapchain->desc.height;
+	config.colorAttachmentFormat = renderBackend.swapchain->desc.format;
+	config.depthAttachmentFormat = Format::D16_UNORM;
 	config.pActiveCamera = &m_UserCamera;
 	m_CommonRenderResources.create(renderBackend, config);
 
@@ -96,7 +96,7 @@ void GltfSample::sampleInit()
 		COUNTACH,
 	};
 
-	m_Scene.createFromFile(renderBackend, modelPath[CESIUM_MAN].path, modelPath[CESIUM_MAN].loadOption);
+	m_Scene.createFromFile(renderBackend, modelPath[BISTRO].path, modelPath[BISTRO].loadOption);
 	m_Grid.createFromFile(renderBackend, modelPath[GRID].path, modelPath[GRID].loadOption);
 
 	std::array<DescriptorSetLayout, 3> forwardRendererDescSetLayout =
@@ -245,8 +245,8 @@ void mousePick(const Camera& camera, Scene& scene)
 		{
 			LOG_TRACE("Mouse pick : Closest tmin = {} (Mesh : {} Primitive : {})", closestTmin, closestMeshIdx, closestPrimitiveIdx);
 			GltfMeshPrimitive& prim = scene.meshes[closestMeshIdx].primitives[closestPrimitiveIdx];
-			UI::pLastSelectedPrimitiveNode = &scene.meshes[closestMeshIdx].primitives[closestPrimitiveIdx];
-			UI::pLastSelectedPrimitiveAABB = &scene.aabbs[prim.aabbIndex];
+			UI::pSelectedMesh = &scene.meshes[closestMeshIdx];
+			UI::pSelectedAABB = &scene.aabbs[prim.aabbIndex];
 		}
 	}
 }

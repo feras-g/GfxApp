@@ -10,15 +10,14 @@ public:
 	void onWindowSizeChanged(uint32_t width, uint32_t height) override;
 	void onMouseMove(uint32_t x, uint32_t y) override;
 	void onLeftMouseButtonDown(uint32_t x, uint32_t y) override;
-
 	void cleanup() override;
 
-protected:
+
 };
 
 void DefaultSample::sampleInit()
 {
-	EngineImGui::init(m_pEngine->getWindowRef().getHandle(), m_pEngine->getRenderBackendRef());
+	EngineImGui::init(m_pEngine->getWindowRef().getHandle(), *m_pRenderBackend);
 	printf("Initializing DefaultSample\n");
 }
 
@@ -31,7 +30,7 @@ void DefaultSample::update(float dt)
 
 void DefaultSample::render()
 {
-	RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
+	RenderBackend& renderBackend = *m_pRenderBackend;
 	const ViewportDesc viewportDesc{ .width = static_cast<float>(renderBackend.swapchain->desc.width), .height = static_cast<float>(renderBackend.swapchain->desc.height) };
 	const Rect scissorDesc{ .width = renderBackend.swapchain->desc.width, .height = renderBackend.swapchain->desc.height };
 

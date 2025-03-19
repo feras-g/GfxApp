@@ -9,6 +9,7 @@ void BaseSampleApp::init(const char* appName)
 		m_UserCamera.init(60.0f, m_pEngine->getWindowRef().getAspectRatio(), 0.1f, 100.0f);
 		m_EditorCamera.init(60.0f, m_pEngine->getWindowRef().getAspectRatio(), 0.1f, 100.0f);
 		m_CommonRenderResources.pActiveCamera = &m_UserCamera;
+		m_pRenderBackend = &m_pEngine->getRenderBackendRef();
 		sampleInit();
 	}
 }

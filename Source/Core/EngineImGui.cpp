@@ -488,28 +488,29 @@ void UI::renderGizmo(Camera& camera)
     ImGuizmo::SetRect(ImGui::GetWindowPos().x, ImGui::GetWindowPos().y, viewportSize.x, viewportSize.y);
     canMousePick = isViewportHovered && (not ImGuizmo::IsOver());
 
-    if (nullptr != pLastSelectedPrimitiveNode)
+    if (nullptr != pSelectedMesh)
     {
         glm::mat4 proj = camera.getProjection();
         proj[1][1] *= -1.0f;
 
-        glm::mat4 delta;
+        glm::mat4 delta(0);
+        if (ImGuizmo::Manipulate(&camera.getView()[0][0], &proj[0][0], currentOperation, ImGuizmo::MODE::LOCAL, &UI::pSelectedMesh->worldMatrix[0][0], &delta[0][0]))
+        {
+            glm::vec3 translation, rotation, scale;
+            ImGuizmo::DecomposeMatrixToComponents(&delta[0][0], &translation[0], &rotation[0], &scale[0]);
 
-        ImGuizmo::Manipulate(&camera.getView()[0][0], &proj[0][0], currentOperation, ImGuizmo::MODE::LOCAL, &UI::pLastSelectedPrimitiveNode->worldMatrix[0][0], &delta[0][0]);
+            /* Update bounding box */
+            const glm::vec3& center = UI::pSelectedAABB->center();
+            const glm::vec3& halfExtent = (UI::pSelectedAABB->pMax - UI::pSelectedAABB->pMin) * 0.5f;
 
-        /* Update bounding box */
-        glm::vec3 translation, rotation, scale;
-        ImGuizmo::DecomposeMatrixToComponents(&delta[0][0], &translation[0], &rotation[0], &scale[0]);
+            /* Scale around center */
+            UI::pSelectedAABB->pMin = center - (halfExtent * scale);
+            UI::pSelectedAABB->pMax = center + (halfExtent * scale);
 
-        glm::vec3 center = UI::pLastSelectedPrimitiveAABB->center();
-        glm::vec3 halfExtent = (UI::pLastSelectedPrimitiveAABB->pMax - UI::pLastSelectedPrimitiveAABB->pMin) * 0.5f;
-        
-        /* Scale around center */
-        UI::pLastSelectedPrimitiveAABB->pMin = center - (halfExtent * scale);
-        UI::pLastSelectedPrimitiveAABB->pMax = center + (halfExtent * scale);
-
-        UI::pLastSelectedPrimitiveAABB->pMin += translation;
-        UI::pLastSelectedPrimitiveAABB->pMax += translation;
+            /* Translation */
+            UI::pSelectedAABB->pMin += translation;
+            UI::pSelectedAABB->pMax += translation;
+        }
     }
 
     float camDistance = 8.f;
@@ -524,14 +525,13 @@ void UI::renderInspector(const Scene& scene)
 {
     if (ImGui::Begin("Inspector"))
     {
-        if (nullptr != pLastSelectedPrimitiveNode)
+        if (nullptr != pSelectedMesh)
         {
-            GltfMeshPrimitive& primitive = *pLastSelectedPrimitiveNode;
-            AABB& primitiveAABB = *UI::pLastSelectedPrimitiveAABB;
+            const AABB& aabb = *UI::pSelectedAABB;
 
             if (ImGui::TreeNode("AABB"))
             {
-                ImGui::Text("Min = (X: %f, Y: %f, Z: %f) \nMax = (X: %f, Y: %f, Z: %f)", primitiveAABB.pMin.x, primitiveAABB.pMin.y, primitiveAABB.pMin.z, primitiveAABB.pMax.x, primitiveAABB.pMax.y, primitiveAABB.pMax.z);
+                ImGui::Text("Min = (X: %f, Y: %f, Z: %f) \nMax = (X: %f, Y: %f, Z: %f)", aabb.pMin.x, aabb.pMin.y, aabb.pMin.z, aabb.pMax.x, aabb.pMax.y, aabb.pMax.z);
                 ImGui::TreePop();
             }
 

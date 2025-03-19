@@ -12,29 +12,28 @@ public:
 
 void ExampleImGuiApp::sampleInit()
 {
-	EngineImGui::init(App::pWindow->getHandle(), App::pRenderBackend.get());
+	EngineImGui::init(m_pEngine->getWindowRef().getHandle(), *m_pRenderBackend);
 	LOG_INFO("Initialized ExampleImGuiApp");
 }
 
 void ExampleImGuiApp::update(float dt)
 {
 	EngineImGui::update(dt);
-	//printf("Updating ExampleImGuiApp\n");
 }
 
 void ExampleImGuiApp::render()
 {
-	CommandBuffer cmdBuffer;
-	pRenderBackend->beginFrameCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
-	pRenderBackend->beginRenderPassSwapchain();
+	RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
+	CommandBuffer cmdBuffer = renderBackend.beginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
+	renderBackend.beginRenderPassSwapchain();
 	EngineImGui::render(cmdBuffer);
-	pRenderBackend->endRenderPass();
-	pRenderBackend->submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
+	renderBackend.endRenderPass();
+	renderBackend.submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
 
 void ExampleImGuiApp::cleanup()
 {
-	pRenderBackend->waitIdleGPU();
+	m_pRenderBackend->waitIdleGPU();
 	EngineImGui::cleanup();
 	App::cleanup();
 }

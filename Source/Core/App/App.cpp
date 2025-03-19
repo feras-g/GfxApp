@@ -40,7 +40,6 @@ void App::runMainLoop()
 
     m_pEngine->getRenderBackendRef().waitIdleGPU();
     cleanup();
-    App::cleanup();
 }
 
 void App::onSuspend()

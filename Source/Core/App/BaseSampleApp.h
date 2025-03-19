@@ -31,5 +31,6 @@ protected:
 	Camera m_UserCamera;
 	Camera m_EditorCamera;
 	CommonRenderResources m_CommonRenderResources;
+	RenderBackend* m_pRenderBackend = nullptr;
 	bool m_CanUpdateCamera = false;
 };

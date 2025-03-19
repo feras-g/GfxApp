@@ -10,10 +10,10 @@ struct CommonRenderResources
 	struct Config
 	{
 		/* Dimensions of the final render attachment */
-		uint32_t width;
-		uint32_t height;
-		Format offscreenColorAttachmentFormat;
-		Format offscreenDepthAttachmentFormat;
+		uint32_t renderWidth;
+		uint32_t renderHeight;
+		Format colorAttachmentFormat;
+		Format depthAttachmentFormat;
 		Camera* pActiveCamera = nullptr;
 	};
 

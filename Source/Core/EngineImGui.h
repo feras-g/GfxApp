@@ -121,8 +121,8 @@ public:
 	/* True if mouse is hovering the viewport window */
 	static inline bool isViewportHovered = false;
 	static inline bool canMousePick = false;
-
-	static inline GltfMeshPrimitive* pLastSelectedPrimitiveNode = nullptr;
-	static inline AABB* pLastSelectedPrimitiveAABB = nullptr;
+	
+	static inline GltfMesh* pSelectedMesh = nullptr;
+	static inline AABB* pSelectedAABB = nullptr;
 protected:
 };

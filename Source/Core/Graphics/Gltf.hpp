@@ -107,9 +107,6 @@ struct GltfMeshPrimitive
 	uint32_t materialId = 0;
 
 	glm::vec4 debugColor{ 1.0f, 1.0f, 1.0f, 1.0f };
-
-	glm::mat4 worldMatrix = glm::identity<glm::mat4>(); /* Additional world matrix for this primitive only. Different from the world matrix of the whole mesh. */
-
 	struct PushConstant
 	{
 		glm::mat4 worldMatrix;

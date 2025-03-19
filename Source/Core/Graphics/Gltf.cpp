@@ -487,7 +487,7 @@ void Scene::drawStaticMeshes(RenderBackend& renderBackend, const DescriptorSet& 
 			GltfMeshPrimitive::PushConstant primitivePushConstant;
 			primitivePushConstant.materialId = primitive.materialId;
 			primitivePushConstant.debugColor = primitive.debugColor;
-			primitivePushConstant.worldMatrix = primitive.worldMatrix;
+			primitivePushConstant.worldMatrix = meshes[staticMeshIdx].worldMatrix;
 			renderBackend.pushConstants(cmdBuffer, pipeline, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 0, sizeof(GltfMeshPrimitive::PushConstant), &primitivePushConstant);
 			renderBackend.drawIndexed(primitive.indexCount, mesh.getInstanceCount(), primitive.firstIndex, 0);
 		}
@@ -513,7 +513,7 @@ void Scene::drawSkinnedMeshes(RenderBackend& renderBackend, const DescriptorSet&
 			GltfMeshPrimitive::PushConstant primitivePushConstant;
 			primitivePushConstant.materialId = primitive.materialId;
 			primitivePushConstant.debugColor = primitive.debugColor;
-			primitivePushConstant.worldMatrix = primitive.worldMatrix;
+			primitivePushConstant.worldMatrix = meshes[skinnedMeshIdx].worldMatrix;
 			renderBackend.pushConstants(cmdBuffer, pipeline, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 0, sizeof(GltfMeshPrimitive::PushConstant), &primitivePushConstant);
 			renderBackend.drawIndexed(primitive.indexCount, mesh.getInstanceCount(), primitive.firstIndex, 0);
 		}
@@ -859,7 +859,6 @@ static void processGltfNode(Scene& scene, const cgltf_node& cgltfNode, Node* pNo
 		}
 
 		processGltfMeshNode(scene, *pMeshNode, s_GeometryData, *cgltfNode.mesh);
-
 	}
 
 	if (cgltfNode.camera)
@@ -913,9 +912,6 @@ static void processGltfNode(Scene& scene, const cgltf_node& cgltfNode, Node* pNo
 	{
 		pNode->name = cgltfNode.name ? cgltfNode.name : "WeightsNode_" + std::to_string(pNode->nodeIndex);
 	}
-
-
-
 }
 
 static void processGltfMeshNode(Scene& scene, GltfMesh& meshNode, GeometryData& geometry, const cgltf_mesh& gltfMeshNode)
@@ -999,7 +995,6 @@ static void processGltfMeshNode(Scene& scene, GltfMesh& meshNode, GeometryData& 
 
 				primitiveAabb.pMin = meshNode.worldMatrix * glm::vec4(attribute.data->min[0], attribute.data->min[1], attribute.data->min[2], 1.0f);
 				primitiveAabb.pMax = meshNode.worldMatrix * glm::vec4(attribute.data->max[0], attribute.data->max[1], attribute.data->max[2], 1.0f);
-				primitiveNode.worldMatrix = meshNode.worldMatrix;
 
 				if (flipY)
 				{
