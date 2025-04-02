@@ -2,6 +2,10 @@
 
 #include <glm/vec2.hpp>
 
+#ifdef _WIN32
+#include <Core/Window/Win32Event.h>
+#endif
+
 enum EngineKey : int
 {
 	EngineKey_Tab,
@@ -132,10 +136,6 @@ struct MouseInput
 	glm::ivec2 posCursorClient;
 	glm::ivec2 posLeftButtonClick;
 
-	bool isLeftButtonDown() { return  isLeftMouseButtonDown; };
-	bool isMiddleButtonDown() { return  isMiddleMouseButtonDown; };
-	bool isRightButtonDown() { return  isRightMouseButtonDown; };
-
 	int wheelDelta = 0;
 	bool isLeftMouseButtonDown = false;
 	bool isMiddleMouseButtonDown = false;
@@ -147,10 +147,21 @@ struct KeyboardInput
 	bool keyState[EngineKey_Count];
 };
 
-struct InputManager : public Singleton<InputManager>
+class InputManager : public Singleton<InputManager>
 {
-	bool isKeyDown(EngineKey key) { return keyboard.keyState[key]; }
+public:
+	bool IsKeyDown(EngineKey key) { return keyboard.keyState[key]; }
+	bool IsLeftMouseButtonDown() { return mouse.isLeftMouseButtonDown; }
+	bool IsMiddleMouseButtonDown() { return mouse.isMiddleMouseButtonDown; }
+	bool IsRightMouseButtonDown() { return mouse.isRightMouseButtonDown; }
 
+	glm::ivec2 PosMouseCursorClient() { return mouse.posCursorClient; }
+	glm::ivec2 PosLeftMouseButtonClick() { return mouse.posLeftButtonClick; }
+
+#ifdef _WIN32
+	friend Win32Event;
+#endif
+private:
 	MouseInput mouse;
 	KeyboardInput keyboard;
 };

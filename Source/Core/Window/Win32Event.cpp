@@ -12,7 +12,7 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg
 static float s_ClientWidth = 0.0f;
 static float s_ClientHeight = 0.0f;
 
-LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+LRESULT CALLBACK Win32Event::HandleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	if (ImGui_ImplWin32_WndProcHandler(hwnd, uMsg, wParam, lParam))
 	{
@@ -32,7 +32,7 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 
 	auto app = reinterpret_cast<App*>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
 
-	InputManager& input = InputManager::getInstance();
+	InputManager& input = InputManager::Get();
 
 	switch (uMsg)
 	{
@@ -57,7 +57,7 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 		break;
 		case WM_CLOSE:
 		{
-			onClose();
+			OnClose();
 			return 0;
 		}
 		break;
@@ -161,17 +161,17 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 		break;
 		case WM_KEYDOWN:
 		{
-            onKeyDown(wParam);
+            OnKeyDown(wParam);
 		}
 		break;
 		case WM_KEYUP:
 		{
-			onKeyUp(wParam);
+			OnKeyUp(wParam);
 		};
 		break;
 		case WM_MOUSEWHEEL:
 		{
-			onMouseWheel(wParam);
+			OnMouseWheel(wParam);
 			app->onMouseWheel(GET_WHEEL_DELTA_WPARAM(wParam) / WHEEL_DELTA);
 		};
 		break;
@@ -180,27 +180,27 @@ LRESULT CALLBACK Win32Event::handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 	return DefWindowProcA(hwnd, uMsg, wParam, lParam);
 }
 
-void Win32Event::onClose()
+void Win32Event::OnClose()
 {
 	DestroyWindow(m_hwnd);
 	PostQuitMessage(0);
 }
 
-void Win32Event::onMouseMove(LPARAM lParam)
+void Win32Event::OnMouseMove(LPARAM lParam)
 {
 
 
 	
 }
 
-void Win32Event::onWindowSizeChanged(LPARAM lParam)
+void Win32Event::OnWindowSizeChanged(LPARAM lParam)
 {
 
 }
 
-static void setKeyState(WPARAM wParam, bool isKeyDown)
+void Win32Event::SetKeyState(WPARAM wParam, bool isKeyDown)
 {
-	InputManager& input = InputManager::getInstance();
+	InputManager& input = InputManager::Get();
 
 	switch (wParam)
 	{
@@ -328,30 +328,30 @@ static void setKeyState(WPARAM wParam, bool isKeyDown)
 }
 
 
-void Win32Event::onKeyDown(WPARAM wParam)
+void Win32Event::OnKeyDown(WPARAM wParam)
 {
-	setKeyState(wParam, true);
+	SetKeyState(wParam, true);
 }
 
-void Win32Event::onKeyUp(WPARAM wParam)
+void Win32Event::OnKeyUp(WPARAM wParam)
 {
-	setKeyState(wParam, false);
+	SetKeyState(wParam, false);
 }
 
-void Win32Event::onMouseWheel(WPARAM wParam)
+void Win32Event::OnMouseWheel(WPARAM wParam)
 {
-	InputManager& input = InputManager::getInstance();
+	InputManager& input = InputManager::Get();
 	input.mouse.wheelDelta = GET_WHEEL_DELTA_WPARAM(wParam) / WHEEL_DELTA;
 }
 
-void Win32Event::onLeftMouseButtonDown(LPARAM lParam)
+void Win32Event::OnLeftMouseButtonDown(LPARAM lParam)
 {
-	InputManager& input = InputManager::getInstance();
+	InputManager& input = InputManager::Get();
 	input.mouse.posLeftButtonClick.x = GET_X_LPARAM(lParam);
 	input.mouse.posLeftButtonClick.y = GET_Y_LPARAM(lParam);
 }
 
-void Win32Event::onMiddleMouseButtonDown(LPARAM lParam)
+void Win32Event::OnMiddleMouseButtonDown(LPARAM lParam)
 {
 }
 

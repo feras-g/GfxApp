@@ -9,7 +9,7 @@ protected:
 	Singleton() = default;
 	~Singleton() = default;
 public:
-	static T& getInstance()
+	static T& Get()
 	{
 		static T instance;
 		return instance;

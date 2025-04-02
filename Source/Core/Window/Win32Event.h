@@ -7,17 +7,19 @@
 class Win32Event : public Event
 {
 public:
-	LRESULT CALLBACK handleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+	LRESULT CALLBACK HandleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 	
-	void onClose();
-	void onMouseMove(LPARAM lParam);
-	void onWindowSizeChanged(LPARAM lParam);
-	void onKeyDown(WPARAM wParam);
-	void onKeyUp(WPARAM wParam);
-	void onMouseWheel(WPARAM wParam);
-	void onLeftMouseButtonDown(LPARAM lParam);
-	void onMiddleMouseButtonDown(LPARAM lParam);
+	void OnClose();
+	void OnMouseMove(LPARAM lParam);
+	void OnWindowSizeChanged(LPARAM lParam);
+	void OnKeyDown(WPARAM wParam);
+	void OnKeyUp(WPARAM wParam);
+	void OnMouseWheel(WPARAM wParam);
+	void OnLeftMouseButtonDown(LPARAM lParam);
+	void OnMiddleMouseButtonDown(LPARAM lParam);
 
 private:
 	HWND m_hwnd = nullptr;
+
+	void SetKeyState(WPARAM wParam, bool isKeyDown);
 };

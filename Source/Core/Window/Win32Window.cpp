@@ -10,7 +10,7 @@
 
 static LRESULT CALLBACK StaticWndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-	return static_cast<Win32Event*>(&Event::getInstance())->handleEvents(hwnd, uMsg, wParam, lParam);
+	return static_cast<Win32Event*>(&Event::Get())->HandleEvents(hwnd, uMsg, wParam, lParam);
 }
 
 bool Win32Window::init(const WindowInfo& info)
