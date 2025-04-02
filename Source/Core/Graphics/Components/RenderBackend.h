@@ -44,6 +44,12 @@ public:
 protected:
 	uint32_t m_CurrentFrameIndex = 0;
 	ResouceDeletionQueue m_deletionQueue;
+
+	static inline Texture defaultTexture;
+	static inline ImageDescriptor defaultImageDescriptor;
+
+	void createDefaultResources();
+
 public:
 	virtual bool init() = 0;
 	virtual void cleanup() = 0;
@@ -83,7 +89,7 @@ public:
 	virtual void waitIdleGPU() = 0;
 
 	/* Draw commands */
-	virtual void draw(uint32_t vertexCount, uint32_t firstVertex, uint32_t instanceCount, uint32_t firstInstance) = 0;
+	virtual void draw(uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex, uint32_t firstInstance) = 0;
 	virtual void drawIndexed(uint32_t indexCount, uint32_t instanceCount, uint32_t firstIndex, uint32_t firstInstance) = 0;
 	virtual void dispatch(const CommandBuffer& cmdBuffer, uint32_t numWorkgroupsX, uint32_t numWorkgroupsY, uint32_t numWorkgroupsZ) = 0;
 
@@ -167,6 +173,8 @@ public:
 	/* Creates a descriptor set
 	 *
 	 * param[in, out] descriptorSet The descriptor set wrapper
+	 * 
+	 * Note : Only creates the descriptor set, doesn't update it on creation.
 	 *
 	 */
 	virtual void createDescriptorSet(DescriptorSet& descriptorSet) = 0;

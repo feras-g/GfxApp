@@ -43,6 +43,7 @@ bool Engine::initWindow(const char* title, App* pUserData)
 	ENGINE_ASSERT(result);
 
 	m_pRenderBackend->swapchain = std::make_unique<Swapchain>();
+	m_pRenderBackend->swapchain->debugName = "Swapchain";
 	m_pRenderBackend->swapchain->desc.width = windowInfo.width;
 	m_pRenderBackend->swapchain->desc.height = windowInfo.height;
 	m_pRenderBackend->swapchain->desc.format = Format::R8G8B8A8_UNORM;

@@ -43,6 +43,21 @@ void Mesh::updateGPUInstanceBuffer()
 	memcpy(m_MeshInstanceBufferGPU.mapPtr, m_MeshInstanceBufferCPU.data(), m_MeshInstanceBufferCPU.size() * sizeof(MeshInstanceData));
 }
 
+void Mesh::draw(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const
+{
+	renderBackend.bindVertexBuffer(cmdBuffer, m_VertexBuffer);
+
+	if (hasIndexBuffer)
+	{
+		renderBackend.bindIndexBuffer(cmdBuffer, m_IndexBuffer);
+		renderBackend.drawIndexed(m_IndexCount, m_InstanceCount, 0, 0);
+	}
+	else
+	{
+		renderBackend.draw(m_VertexCount, m_InstanceCount, 0, 0);
+	}
+}
+
 void Mesh::updateInstanceData(RenderBackend& renderBackend, size_t instanceIndex, MeshInstanceData instanceData)
 {
 	/* Update CPU buffer */
@@ -75,6 +90,8 @@ DescriptorSetLayout& Mesh::getOrCreateDescriptorSetLayout(RenderBackend& renderB
 		{
 			instanceDataBinding,
 		};
+
+		s_MeshDescriptorSetLayout.debugName = "Mesh";
 
 		renderBackend.createDescriptorSetLayout(s_MeshDescriptorSetLayout);
 	}

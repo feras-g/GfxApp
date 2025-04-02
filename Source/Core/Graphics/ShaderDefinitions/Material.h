@@ -7,7 +7,7 @@
 /*
  *    Default values :
  * 
- *    INT baseColorTexId : -1
+ *    INT baseColorTexId : 0 (fallback texture)
  *    INT metallicRoughnessTexId : -1
  *    INT roughnessTexId : -1
  *    INT emissiveTexId : -1
@@ -25,7 +25,7 @@ struct Material
     INT emissiveTexId = -1;
     /* -- 16 bytes -- */
     FLOAT3 emissiveFactor{ 0, 0, 0 };
-    INT normalTexId;
+    INT normalTexId = -1;
     /* -- 16 bytes -- */
     FLOAT4 baseColorFactor{ 1, 1, 1, 1 };
     /* -- 16 bytes -- */

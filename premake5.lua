@@ -74,15 +74,15 @@ workspace "Engine"
 	end
 
 	-- Generates a Visual Studio Project for the engine's main library.
-	group("Core")
+	group("Engine")
 	dxcompiler_lib_path = thirdparty_source_root .. "dxc_2024_07_31/lib/x64/dxcompiler.lib"
 	generate_project("StaticLib", corelib_name, subsystems_source_root, { dxcompiler_lib_path })
 
 	-- Generates a Visual Studio Project for each engine project. Each project is a console app.
 
+	group("Projects")
 	for i, name in ipairs(projects) do
 		local kind = "ConsoleApp"
 		local location = projects_source_root .. "/%{prj.name}/"
-		group("Samples")
 		generate_project(kind, name, location, { corelib_name, "imgui" }) -- Projects are linked against the subsystems static libraries
 	end

@@ -6,6 +6,7 @@
 #include <string>
 #include <unordered_set>
 #include <future>
+#include <fstream>
 
 #include <Core/Config.hpp>
 #include <Core/Util/Assert.hpp>
@@ -16,11 +17,12 @@
 #include <Core/Graphics/Renderers/DebugLineRenderer.hpp>
 #include <Core/Graphics/Mesh.h>
 
+
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/quaternion.hpp>
 
 /* Temporary mesh geometry data filled during node traversal, used at mesh creation time, deleted after. */
-struct GeometryData
+struct MeshGeometryData
 {
 	std::vector<uint32_t> indices;
 	std::vector<TriangleIndices> triangles;
@@ -195,18 +197,18 @@ static std::unordered_map<cgltf_material*, Material> s_cgltfMaterialToMaterial; 
 static std::unordered_map<cgltf_material*, size_t> s_cgltfMaterialToMaterialId;
 static std::unordered_map<cgltf_node const *, size_t> s_cgltfNodeToNodeIndex; /* Node index into the scene's node array */
 static std::vector<Image> s_Images;
-static GeometryData s_GeometryData;
+static std::vector<MeshGeometryData> s_MeshGeometryData;
 
 static void loadGltfTexturesImages(std::string textureDirectory, cgltf_texture* gltfTextures, uint32_t textureCount);
-static void processGltfNode(Scene& scene, const cgltf_node& cgltfNode, Node* pNode, int depth);
-static void processGltfMeshNode(Scene& scene, GltfMesh& meshNode, GeometryData& geometry, const cgltf_mesh& gltfMeshNode);
-static void traverseGltfNodes(Scene& model, const cgltf_node& cgltfNode, int parentNodeIndex);
-static void loadAnimations(Scene& scene, cgltf_animation* animation, uint32_t animationsCount);
+static void processGltfNode(GLTFScene& scene, const cgltf_node& cgltfNode, Node* pNode, int depth);
+static void processGltfMeshNode(GLTFScene& scene, GltfMesh& meshNode, MeshGeometryData& geometry, const cgltf_mesh& gltfMeshNode);
+static void traverseGltfNodes(GLTFScene& model, const cgltf_node& cgltfNode, int parentNodeIndex);
+static void loadAnimations(GLTFScene& scene, cgltf_animation* animation, uint32_t animationsCount);
 static void destroyStaticResources();
 
-void Scene::createFromFile(RenderBackend& renderBackend, const char* filename, SceneLoadOption loadOptions)
+bool GLTFScene::createFromFile(RenderBackend& renderBackend, const char* filename, SceneLoadOption loadOptions)
 {
-	static const std::string modelBaseFolder(EngineConfig::get().assetsBasePath + "/Models/");
+	static const std::string modelBaseFolder(EngineConfig::getAssetsBasePath() + "/Models/");
 
 	if ((loadOptions & SceneLoadOption::LOAD_OPTION_FLIP_Y_COORD) == SceneLoadOption::LOAD_OPTION_FLIP_Y_COORD)
 	{
@@ -215,63 +217,72 @@ void Scene::createFromFile(RenderBackend& renderBackend, const char* filename, S
 
 	/* Absolute path containing the model name */
 	std::string fullAbsolutePath = modelBaseFolder + filename;
-	/* Absolute Path of the working directory of the model file */
-	m_ModelWorkingDirAbsPath = fullAbsolutePath.substr(0, fullAbsolutePath.find_last_of("/") + 1);
 
-	cgltf_options options = { 0 };
-	cgltf_data* data = nullptr;
-	cgltf_result result = cgltf_parse_file(&options, fullAbsolutePath.c_str(), &data);
-	if (result == cgltf_result_success)
+	std::ifstream f(fullAbsolutePath.c_str());
+	if (not f.good())
 	{
-		result = cgltf_load_buffers(&options, data, (modelBaseFolder + filename).c_str());
+		LOG_ERROR("Error GLTFScene::createFromFile : %s", strerror(errno));
+		return false;
+	}
+	
+	{
+		/* Absolute Path of the working directory of the model file */
+		m_ModelWorkingDirAbsPath = fullAbsolutePath.substr(0, fullAbsolutePath.find_last_of("/") + 1);
 
-		/* 
-			Links cgltf_node* -> Node* 
-		*/
-		nodes.resize(data->nodes_count);
-		for (size_t nodeIndex = 0; nodeIndex < data->nodes_count; nodeIndex++)
-		{
-			nodes[nodeIndex].nodeIndex = nodeIndex;
-			s_cgltfNodeToNodeIndex[&data->nodes[nodeIndex]] = nodeIndex;
-		}
-		
-		/* Create API objects (Textures, Descriptor sets ...) */
-		loadGltfTexturesImages(m_ModelWorkingDirAbsPath, data->textures, data->textures_count);
-		createMaterials(renderBackend, data->materials, data->materials_count);
-		createTextures(renderBackend, data->textures, data->textures_count);
-
-		/* Traverse cgltf_nodes to populate Node array with data */
+		cgltf_options options = { 0 };
+		cgltf_data* data = nullptr;
+		cgltf_result result = cgltf_parse_file(&options, fullAbsolutePath.c_str(), &data);
 		if (result == cgltf_result_success)
 		{
-			for (size_t sceneIdx = 0; sceneIdx < data->scenes_count; sceneIdx++)
+			result = cgltf_load_buffers(&options, data, (modelBaseFolder + filename).c_str());
+
+			/*
+				Links cgltf_node* -> Node*
+			*/
+			nodes.resize(data->nodes_count);
+			for (size_t nodeIndex = 0; nodeIndex < data->nodes_count; nodeIndex++)
 			{
-				for (size_t nodeIdx = 0; nodeIdx < data->scene[sceneIdx].nodes_count; nodeIdx++)
+				nodes[nodeIndex].nodeIndex = nodeIndex;
+				s_cgltfNodeToNodeIndex[&data->nodes[nodeIndex]] = nodeIndex;
+			}
+
+			/* Create API objects (Textures, Descriptor sets ...) */
+			loadGltfTexturesImages(m_ModelWorkingDirAbsPath, data->textures, data->textures_count);
+			createMaterials(renderBackend, data->materials, data->materials_count);
+			createTextures(renderBackend, data->textures, data->textures_count);
+
+			/* Traverse cgltf_nodes to populate Node array with data */
+			if (result == cgltf_result_success)
+			{
+				for (size_t sceneIdx = 0; sceneIdx < data->scenes_count; sceneIdx++)
 				{
-					traverseGltfNodes(*this, *data->scene[sceneIdx].nodes[nodeIdx], 0);
+					for (size_t nodeIdx = 0; nodeIdx < data->scene[sceneIdx].nodes_count; nodeIdx++)
+					{
+						traverseGltfNodes(*this, *data->scene[sceneIdx].nodes[nodeIdx], 0);
+					}
 				}
 			}
+
+			loadAnimations(*this, data->animations, data->animations_count);
+
+			cgltf_free(data);
+		}
+		else
+		{
+			LOG_ERROR("[GLTFModel::createFromFile] Could not parse file : {} (error : {})", fullAbsolutePath, (int)result);
+			return false;
 		}
 
-		loadAnimations(*this, data->animations, data->animations_count);
-
-		cgltf_free(data);
-	}
-	else
-	{
-		LOG_ERROR("[GLTFModel::createFromFile] Could not parse file : {} (error : {})", fullAbsolutePath, (int)result);
-		return;
+		createDescriptorSet(renderBackend);
+		createSceneMeshes(renderBackend);
+		printSceneStats();
+		destroyStaticResources();
 	}
 
-	createDescriptorSet(renderBackend);
-	createSceneGlobalMesh(renderBackend);
-
-
-	printSceneStats();
-
-	destroyStaticResources();
+	return true;
 }
 
-glm::mat4 Scene::getGlobalMatrix(const Node& node)
+glm::mat4 GLTFScene::getGlobalMatrix(const Node& node)
 {
 	glm::mat4 globalMat = node.getLocalMatrix();
 
@@ -285,7 +296,7 @@ glm::mat4 Scene::getGlobalMatrix(const Node& node)
 	return globalMat;
 }
 
-void Scene::createTextures(RenderBackend& renderBackend, cgltf_texture* gltfTextures, uint32_t textureCount)
+void GLTFScene::createTextures(RenderBackend& renderBackend, cgltf_texture* gltfTextures, uint32_t textureCount)
 {
 	/* Create textures */
 	textures.resize(textureCount);
@@ -306,6 +317,7 @@ void Scene::createTextures(RenderBackend& renderBackend, cgltf_texture* gltfText
 	for (size_t i = 0; i < textureCount; i++)
 	{
 		const TextureInfo& textureInfo = s_cgltfTextureToTextureInfo.at(&gltfTextures[i]);
+		textures[i].debugName = textureInfo.name.c_str();
 		textures[i].desc =
 		{
 			.width = (uint32_t)s_Images[i].imageInfo.width,
@@ -333,46 +345,78 @@ void Scene::createTextures(RenderBackend& renderBackend, cgltf_texture* gltfText
 	s_Images.clear();
 }
 
-void Scene::createSceneGlobalMesh(RenderBackend& renderBackend)
+void GLTFScene::createSceneMeshes(RenderBackend& renderBackend)
 {
-	if (s_GeometryData.skinJointIndices.size() > 0)
+	static int meshCount = 0;
+	for (size_t geometryIdx = 0; geometryIdx < s_MeshGeometryData.size(); geometryIdx++)
 	{
-		std::vector<SkinnedMeshVertex::Element> skinnedMeshVertices(s_GeometryData.positions.size());
+		MeshGeometryData& geometryData = s_MeshGeometryData[geometryIdx];
+		Mesh& mesh = meshes[geometryIdx];
 
-		for (size_t i = 0; i < skinnedMeshVertices.size(); i++)
+		std::string name = "GLTF Mesh %" + std::to_string(meshCount++);
+
+		if (geometryData.skinJointIndices.size() > 0)
 		{
-			skinnedMeshVertices[i].position = s_GeometryData.positions[i];
-			skinnedMeshVertices[i].normal = s_GeometryData.normals[i];
-			skinnedMeshVertices[i].texcoord = s_GeometryData.texcoord_0[i];
-			skinnedMeshVertices[i].weights = s_GeometryData.skinWeights[i];
-			skinnedMeshVertices[i].jointIndices = s_GeometryData.skinJointIndices[i];
+			std::vector<SkinnedMeshVertex::Element> skinnedMeshVertices(geometryData.positions.size());
+
+			for (size_t i = 0; i < skinnedMeshVertices.size(); i++)
+			{
+				skinnedMeshVertices[i].position = geometryData.positions[i];
+				skinnedMeshVertices[i].normal = geometryData.normals[i];
+				skinnedMeshVertices[i].texcoord = geometryData.texcoord_0[i];
+				skinnedMeshVertices[i].weights = geometryData.skinWeights[i];
+				skinnedMeshVertices[i].jointIndices = geometryData.skinJointIndices[i];
+			}
+
+
+			mesh.createFromData<SkinnedMeshVertex::Element>(renderBackend, name.c_str(), skinnedMeshVertices, geometryData.indices, geometryData.triangles);
 		}
-
-		m_SceneGlobalMesh.createFromData<SkinnedMeshVertex::Element>(renderBackend, skinnedMeshVertices, s_GeometryData.indices, s_GeometryData.triangles);
-	}
-	else
-	{
-		std::vector<StaticMeshVertex::Element> staticMeshVertices(s_GeometryData.positions.size());
-
-		for (size_t i = 0; i < staticMeshVertices.size(); i++)
+		else
 		{
-			staticMeshVertices[i].position = s_GeometryData.positions[i];
-			staticMeshVertices[i].normal = s_GeometryData.normals[i];
-			staticMeshVertices[i].texcoord_0 = s_GeometryData.texcoord_0[i];
-			//staticMeshVertices[i].texcoord_1 = s_GeometryData.texcoord_1[i];
-		}
+			std::vector<StaticMeshVertex::Element> staticMeshVertices(geometryData.positions.size());
 
-		m_SceneGlobalMesh.createFromData<StaticMeshVertex::Element>(renderBackend, staticMeshVertices, s_GeometryData.indices, s_GeometryData.triangles);
+			for (size_t i = 0; i < staticMeshVertices.size(); i++)
+			{
+				staticMeshVertices[i].position = geometryData.positions[i];
+				staticMeshVertices[i].normal = geometryData.normals[i];
+				staticMeshVertices[i].texcoord_0 = geometryData.texcoord_0[i];
+				//staticMeshVertices[i].texcoord_1 = geometryData.texcoord_1[i];
+			}
+
+			mesh.createFromData<StaticMeshVertex::Element>(renderBackend, name.c_str(), staticMeshVertices, geometryData.indices, geometryData.triangles);
+		}
 	}
 
-	s_GeometryData.clear();
+	s_MeshGeometryData.clear();
 }
 
-void Scene::createDescriptorSet(RenderBackend& renderBackend)
+void GLTFScene::createDescriptorSetLayouts(RenderBackend& renderBackend)
+{
+	static uint32_t defaultTextureDescriptorArraySize = 2048;
+	DescriptorBinding m_MaterialsBufferBinding = { "Materials", MATERIALS_BUFFER_BINDING_INDEX, 1,  DescriptorType::STORAGE_BUFFER, ShaderStage::SHADER_STAGE_FRAGMENT };
+	DescriptorBinding m_BindlessTexturesBinding = { "Bindless Textures", TEXTURES_BUFFER_BINDING_INDEX, defaultTextureDescriptorArraySize, DescriptorType::COMBINED_IMAGE_SAMPLER, ShaderStage::SHADER_STAGE_FRAGMENT };
+	DescriptorBinding m_JointsBufferBinding = { "Joints", JOINTS_BUFFER_BINDING_INDEX, 1, DescriptorType::STORAGE_BUFFER, ShaderStage::SHADER_STAGE_VERTEX };
+
+	if (not s_StaticMeshDescriptorSetLayout.gfxApiResourceHandle.isValid())
+	{
+		s_StaticMeshDescriptorSetLayout.debugName = "Static Mesh Descriptor Set Layout";
+		s_StaticMeshDescriptorSetLayout.bindings = { m_MaterialsBufferBinding, m_BindlessTexturesBinding };
+		renderBackend.createDescriptorSetLayout(s_StaticMeshDescriptorSetLayout);
+	}
+
+	if (not s_SkinnedMeshDescriptorSetLayout.gfxApiResourceHandle.isValid())
+	{
+		s_SkinnedMeshDescriptorSetLayout.debugName = "Skinned Mesh Descriptor Set Layout";
+		s_SkinnedMeshDescriptorSetLayout.bindings = { m_MaterialsBufferBinding, m_BindlessTexturesBinding, m_JointsBufferBinding };
+		renderBackend.createDescriptorSetLayout(s_SkinnedMeshDescriptorSetLayout);
+	}
+}
+
+void GLTFScene::createDescriptorSet(RenderBackend& renderBackend)
 {
 	/* Create scene materials buffer */
 	size_t materialCount = materials.empty() ? 1 : materials.size();
-	m_MaterialsGPUBuffer.debugName = "Scene Materials Storage Buffer";
+	m_MaterialsGPUBuffer.debugName = "Scene Materials";
 	m_MaterialsGPUBuffer.desc.usageFlags = BufferDesc::Usage::STORAGE_BUFFER;
 	m_MaterialsGPUBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_DEVICE_LOCAL;
 	m_MaterialsGPUBuffer.desc.sizeBytes = sizeof(Material) * materialCount;
@@ -396,28 +440,54 @@ void Scene::createDescriptorSet(RenderBackend& renderBackend)
 	 *	2 : Mesh skinning data 
 	 */
 
-	descriptorSet.addBufferDescriptorBinding(DescriptorType::STORAGE_BUFFER, ShaderStage::SHADER_STAGE_FRAGMENT, 1, { { m_MaterialsGPUBuffer.gfxApiResourceHandle, 0, m_MaterialsGPUBuffer.desc.sizeBytes } });
-
-	std::vector<ImageDescriptor> textureDescriptors(textures.size());
+	std::vector<ImageDescriptor> textureDescriptorsArray(textures.size());
 	for (size_t i = 0; i < textures.size(); i++)
 	{
-		textureDescriptors[i].imageHandle = textures[i].gfxApiResourceHandle;
-		textureDescriptors[i].imageLayout = ImageLayout::SHADER_READ_ONLY;
-		textureDescriptors[i].sampler = textures[i].sampler;
+		textureDescriptorsArray[i].imageHandle = textures[i].gfxApiResourceHandle;
+		textureDescriptorsArray[i].imageLayout = ImageLayout::SHADER_READ_ONLY;
+		textureDescriptorsArray[i].sampler = textures[i].sampler;
 	}
-	descriptorSet.addImageDescriptorBinding(DescriptorType::COMBINED_IMAGE_SAMPLER, ShaderStage::SHADER_STAGE_FRAGMENT, (uint32_t)textures.size(), textureDescriptors);
 
-	if (joints.size() > 0)
+	BufferDescriptor materialsBufferDescriptor = { m_MaterialsGPUBuffer.gfxApiResourceHandle, 0, m_MaterialsGPUBuffer.desc.sizeBytes };
+
 	{
-		m_MeshSkeletonGPUBuffer.desc.usageFlags = BufferDesc::Usage::STORAGE_BUFFER;
-		m_MeshSkeletonGPUBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
-		m_MeshSkeletonGPUBuffer.desc.sizeBytes = sizeof(Joint) * joints.size();
-		renderBackend.createBuffer(m_MeshSkeletonGPUBuffer, joints.data(), sizeof(Joint) * joints.size());
-		renderBackend.mapBuffer(m_MeshSkeletonGPUBuffer, 0, sizeof(Joint) * joints.size());
-		descriptorSet.addBufferDescriptorBinding(DescriptorType::STORAGE_BUFFER, ShaderStage::SHADER_STAGE_VERTEX, 1, { { m_MeshSkeletonGPUBuffer.gfxApiResourceHandle, 0, m_MeshSkeletonGPUBuffer.desc.sizeBytes } });
-	}
+		createDescriptorSetLayouts(renderBackend);
 
-	renderBackend.createDescriptorSet(descriptorSet);
+		/* Static Mesh Descriptor Set */
+		{
+			m_StaticSceneDescriptorSet.debugName = "GLTF Static Scene";
+			m_StaticSceneDescriptorSet.assignLayout(s_StaticMeshDescriptorSetLayout);
+			renderBackend.createDescriptorSet(m_StaticSceneDescriptorSet);
+			m_StaticSceneDescriptorSet.writeDescriptorBindingData(0, { materialsBufferDescriptor });
+			m_StaticSceneDescriptorSet.writeDescriptorBindingData(1, textureDescriptorsArray);
+			renderBackend.updateDescriptorSet(m_StaticSceneDescriptorSet);
+		}
+
+		/* Skinned Mesh Descriptor Set */
+		{
+			if (joints.size() > 0)
+			{
+				m_MeshSkeletonGPUBuffer.debugName = "Mesh Skeletal Info";
+				m_MeshSkeletonGPUBuffer.desc.usageFlags = BufferDesc::Usage::STORAGE_BUFFER;
+				m_MeshSkeletonGPUBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
+				m_MeshSkeletonGPUBuffer.desc.sizeBytes = sizeof(Joint) * joints.size();
+				renderBackend.createBuffer(m_MeshSkeletonGPUBuffer, joints.data(), sizeof(Joint) * joints.size());
+				renderBackend.mapBuffer(m_MeshSkeletonGPUBuffer, 0, sizeof(Joint) * joints.size());
+
+				BufferDescriptor jointsBufferDescriptor = { m_MeshSkeletonGPUBuffer.gfxApiResourceHandle, 0, m_MeshSkeletonGPUBuffer.desc.sizeBytes };
+
+				m_SceneWithSkinningDescriptorSet.debugName = "GLTF Scene with Skinning";
+				m_SceneWithSkinningDescriptorSet.assignLayout(s_SkinnedMeshDescriptorSetLayout);
+				renderBackend.createDescriptorSet(m_SceneWithSkinningDescriptorSet);
+				m_SceneWithSkinningDescriptorSet.writeDescriptorBindingData(0, { materialsBufferDescriptor });
+				m_SceneWithSkinningDescriptorSet.writeDescriptorBindingData(1, textureDescriptorsArray);
+				m_SceneWithSkinningDescriptorSet.writeDescriptorBindingData(2, { jointsBufferDescriptor });
+				renderBackend.updateDescriptorSet(m_SceneWithSkinningDescriptorSet);
+			}
+
+
+		}
+	}
 }
 
 static void printChildren(std::span<Node> nodes, Node& node, int depth)
@@ -435,13 +505,13 @@ static void printChildren(std::span<Node> nodes, Node& node, int depth)
 	}
 }
 
-void Scene::printSceneStats()
+void GLTFScene::printSceneStats()
 {
 	LOG_DEBUG("=== SCENE STATS ===");
 	LOG_DEBUG("{} aabb(s)", aabbs.size());
 	LOG_DEBUG("{} rootNodes(s)", rootNodeIndices.size());
 	LOG_DEBUG("{} node(s)", nodes.size());
-	LOG_DEBUG("{} mesh node(s)", meshes.size());
+	LOG_DEBUG("{} mesh node(s)", meshNodes.size());
 	LOG_DEBUG("{} visited node(s)", s_cgltfNodeToNodeIndex.size());
 	LOG_DEBUG("{} material(s)", materials.size());
 	LOG_DEBUG("{} texture(s)", textures.size());
@@ -456,71 +526,75 @@ void Scene::printSceneStats()
 	LOG_DEBUG("=== SCENE STATS ===");
 }
 
-void Scene::update()
+void GLTFScene::update()
 {
 	int currentAnimationIndex = 0;
 	updateSkinnedMeshAnimation(currentAnimationIndex, Timer::getTime());
 }
 
-void Scene::drawStaticMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer)
+void GLTFScene::drawStaticMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer)
 {
-	/*
-		Descriptor Set 0 : Per Frame info (current frame camera view, projection etc..)
-		Descriptor Set 1 : Per Mesh info (current mesh instance info etc..)
-		Descriptor Set 2 : Per Scene info (current scene materials, textures etc ..)
-	*/
+	if (staticMeshList.empty())
+	{
+		return;
+	}
 
-	/* Bind global descriptor set for materials, textures that will be indexed into by the different primitives */
-
-	Mesh& mesh = m_SceneGlobalMesh;
-	renderBackend.bindDescriptorSet(cmdBuffer, 0, pipeline, frameDescriptorSet);
-	renderBackend.bindDescriptorSet(cmdBuffer, 1, pipeline, mesh.getDescriptorSet());
-	renderBackend.bindDescriptorSet(cmdBuffer, 2, pipeline, descriptorSet);
-
-	renderBackend.bindVertexBuffer(cmdBuffer, mesh.getVertexBuffer());
-	renderBackend.bindIndexBuffer(cmdBuffer, mesh.getIndexBuffer());
+	renderBackend.bindPipeline(cmdBuffer, pipeline);
+	renderBackend.bindDescriptorSet(cmdBuffer, FRAME_DESCRIPTOR_SET_INDEX, pipeline, frameDescriptorSet);
+	renderBackend.bindDescriptorSet(cmdBuffer, SCENE_DESCRIPTOR_SET_INDEX, pipeline, m_StaticSceneDescriptorSet);
 
 	for (int staticMeshIdx : staticMeshList)
 	{
-		for (const GltfMeshPrimitive& primitive : meshes[staticMeshIdx].primitives)
+		Mesh& mesh = meshes[meshNodes[staticMeshIdx].meshIndex];
+
+		renderBackend.bindDescriptorSet(cmdBuffer, MESH_DESCRIPTOR_SET_INDEX, pipeline, mesh.getDescriptorSet());
+		renderBackend.bindVertexBuffer(cmdBuffer, mesh.getVertexBuffer());
+		renderBackend.bindIndexBuffer(cmdBuffer, mesh.getIndexBuffer());
+
+		for (const GltfMeshPrimitive& primitive : meshNodes[staticMeshIdx].primitives)
 		{
-			GltfMeshPrimitive::PushConstant primitivePushConstant;
+			MeshPushConstant primitivePushConstant;
 			primitivePushConstant.materialId = primitive.materialId;
 			primitivePushConstant.debugColor = primitive.debugColor;
-			primitivePushConstant.worldMatrix = meshes[staticMeshIdx].worldMatrix;
-			renderBackend.pushConstants(cmdBuffer, pipeline, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 0, sizeof(GltfMeshPrimitive::PushConstant), &primitivePushConstant);
+			primitivePushConstant.worldMatrix = meshNodes[staticMeshIdx].worldMatrix;
+			renderBackend.pushConstants(cmdBuffer, pipeline, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 0, sizeof(MeshPushConstant), &primitivePushConstant);
 			renderBackend.drawIndexed(primitive.indexCount, mesh.getInstanceCount(), primitive.firstIndex, 0);
 		}
 	}
 }
 
-void Scene::drawSkinnedMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer)
+void GLTFScene::drawSkinnedMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer)
 {
-	/* Bind global descriptor set for materials, textures that will be indexed into by the different primitives */
+	if (skinnedMeshList.empty())
+	{
+		return;
+	}
 
-	Mesh& mesh = m_SceneGlobalMesh;
-	renderBackend.bindDescriptorSet(cmdBuffer, 0, pipeline, frameDescriptorSet);
-	renderBackend.bindDescriptorSet(cmdBuffer, 1, pipeline, mesh.getDescriptorSet());
-	renderBackend.bindDescriptorSet(cmdBuffer, 2, pipeline, descriptorSet);
-
-	renderBackend.bindVertexBuffer(cmdBuffer, mesh.getVertexBuffer());
-	renderBackend.bindIndexBuffer(cmdBuffer, mesh.getIndexBuffer());
+	renderBackend.bindPipeline(cmdBuffer, pipeline);
+	renderBackend.bindDescriptorSet(cmdBuffer, FRAME_DESCRIPTOR_SET_INDEX, pipeline, frameDescriptorSet);
+	renderBackend.bindDescriptorSet(cmdBuffer, SCENE_DESCRIPTOR_SET_INDEX, pipeline, m_SceneWithSkinningDescriptorSet);
 
 	for (int skinnedMeshIdx : skinnedMeshList)
 	{
-		for (const GltfMeshPrimitive& primitive : meshes[skinnedMeshIdx].primitives)
+		Mesh& mesh = meshes[meshNodes[skinnedMeshIdx].meshIndex];
+
+		renderBackend.bindDescriptorSet(cmdBuffer, MESH_DESCRIPTOR_SET_INDEX, pipeline, mesh.getDescriptorSet());
+		renderBackend.bindVertexBuffer(cmdBuffer, mesh.getVertexBuffer());
+		renderBackend.bindIndexBuffer(cmdBuffer, mesh.getIndexBuffer());
+
+		for (const GltfMeshPrimitive& primitive : meshNodes[skinnedMeshIdx].primitives)
 		{
-			GltfMeshPrimitive::PushConstant primitivePushConstant;
+			MeshPushConstant primitivePushConstant;
 			primitivePushConstant.materialId = primitive.materialId;
 			primitivePushConstant.debugColor = primitive.debugColor;
-			primitivePushConstant.worldMatrix = meshes[skinnedMeshIdx].worldMatrix;
-			renderBackend.pushConstants(cmdBuffer, pipeline, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 0, sizeof(GltfMeshPrimitive::PushConstant), &primitivePushConstant);
+			primitivePushConstant.worldMatrix = meshNodes[skinnedMeshIdx].worldMatrix;
+			renderBackend.pushConstants(cmdBuffer, pipeline, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 0, sizeof(MeshPushConstant), &primitivePushConstant);
 			renderBackend.drawIndexed(primitive.indexCount, mesh.getInstanceCount(), primitive.firstIndex, 0);
 		}
 	}
 }
 
-void Scene::updateSkinnedMeshAnimation(size_t animationIndex, float time)
+void GLTFScene::updateSkinnedMeshAnimation(size_t animationIndex, float time)
 {
 	if (animations.empty())
 	{
@@ -568,7 +642,7 @@ void Scene::updateSkinnedMeshAnimation(size_t animationIndex, float time)
 	memcpy(m_MeshSkeletonGPUBuffer.mapPtr, joints.data(), sizeof(Joint) * joints.size());
 }
 
-void Scene::updateSkinnedMeshJoint(Node& jointNode)
+void GLTFScene::updateSkinnedMeshJoint(Node& jointNode)
 {
 	/*	To get the global transform of the current joint,
 	 *  we first need to get the global transform of the parent,
@@ -583,7 +657,7 @@ void Scene::updateSkinnedMeshJoint(Node& jointNode)
 	}
 }
 
-void Scene::createMaterials(RenderBackend& renderBackend, cgltf_material* cgltfMaterials, size_t cgltfMaterialsCount)
+void GLTFScene::createMaterials(RenderBackend& renderBackend, cgltf_material* cgltfMaterials, size_t cgltfMaterialsCount)
 {
 	materials.resize(cgltfMaterialsCount);
 	materialNames.resize(cgltfMaterialsCount);
@@ -730,7 +804,7 @@ static void loadGltfTexturesImages(std::string textureDirectory, cgltf_texture* 
 }
 
 /* Has to be called after all nodes are loaded/processed */
-static void loadAnimations(Scene& scene, cgltf_animation* cgltfAnimation, uint32_t animationsCount)
+static void loadAnimations(GLTFScene& scene, cgltf_animation* cgltfAnimation, uint32_t animationsCount)
 {
 	static std::unordered_map<cgltf_animation_sampler const*, size_t> s_cgltfSamplerToSamplerIndex;
 
@@ -814,13 +888,13 @@ static void setNodeTransform(const cgltf_node& cgltfNode, Node& node)
 /*
 	Returns a pointer to the Node object corresponding to the passed cgltf_node.
 */
-static Node* getNode(Scene& scene, const cgltf_node& cgltfNode)
+static Node* getNode(GLTFScene& scene, const cgltf_node& cgltfNode)
 {
 	return &scene.nodes.at(s_cgltfNodeToNodeIndex.at(&cgltfNode));
 }
 
 /* Responsible of Dispatching the node type specialized processing function */
-static void processGltfNode(Scene& scene, const cgltf_node& cgltfNode, Node* pNode, int depth)
+static void processGltfNode(GLTFScene& scene, const cgltf_node& cgltfNode, Node* pNode, int depth)
 {
 	pNode->name = cgltfNode.name ? cgltfNode.name : "Node_" + std::to_string(pNode->nodeIndex);
 	setNodeTransform(cgltfNode, *pNode);
@@ -843,9 +917,11 @@ static void processGltfNode(Scene& scene, const cgltf_node& cgltfNode, Node* pNo
 		if (pNode->meshIndex == -1)
 		{
 			pNode->name = cgltfNode.name ? cgltfNode.name : "StaticMeshNode_" + std::to_string(pNode->nodeIndex);
-			pNode->meshIndex = scene.meshes.size();
-			pMeshNode = &scene.meshes.emplace_back();
+			pNode->meshIndex = scene.meshNodes.size();
+			pMeshNode = &scene.meshNodes.emplace_back();
 			pMeshNode->isASkinnedMesh = (nullptr != cgltfNode.skin);
+			pMeshNode->meshIndex = scene.meshes.size();
+			scene.meshes.emplace_back();
 			cgltf_node_transform_world(&cgltfNode, glm::value_ptr(pMeshNode->worldMatrix));
 
 			if (not pMeshNode->isASkinnedMesh)
@@ -855,10 +931,10 @@ static void processGltfNode(Scene& scene, const cgltf_node& cgltfNode, Node* pNo
 		}
 		else
 		{
-			pMeshNode = &scene.meshes[pNode->meshIndex];
+			pMeshNode = &scene.meshNodes[pNode->meshIndex];
 		}
 
-		processGltfMeshNode(scene, *pMeshNode, s_GeometryData, *cgltfNode.mesh);
+		processGltfMeshNode(scene, *pMeshNode, s_MeshGeometryData.emplace_back(), *cgltfNode.mesh);
 	}
 
 	if (cgltfNode.camera)
@@ -914,7 +990,7 @@ static void processGltfNode(Scene& scene, const cgltf_node& cgltfNode, Node* pNo
 	}
 }
 
-static void processGltfMeshNode(Scene& scene, GltfMesh& meshNode, GeometryData& geometry, const cgltf_mesh& gltfMeshNode)
+static void processGltfMeshNode(GLTFScene& scene, GltfMesh& meshNode, MeshGeometryData& geometry, const cgltf_mesh& gltfMeshNode)
 {
 	const bool flipY = scene.loadFlipY();
 
@@ -1066,7 +1142,7 @@ static void processGltfMeshNode(Scene& scene, GltfMesh& meshNode, GeometryData& 
 	}
 }
 
-static void traverseGltfNodes(Scene& scene, const cgltf_node& cgltfNode, int depth)
+static void traverseGltfNodes(GLTFScene& scene, const cgltf_node& cgltfNode, int depth)
 {
 	Node* pParentNode = getNode(scene, cgltfNode);
 
@@ -1084,6 +1160,6 @@ static void destroyStaticResources()
 	s_cgltfMaterialToMaterial.clear();
 	s_cgltfMaterialToMaterialId.clear();
 	s_cgltfNodeToNodeIndex.clear();
-	s_GeometryData.clear();
+	s_MeshGeometryData.clear();
 	s_Images.clear();
 }

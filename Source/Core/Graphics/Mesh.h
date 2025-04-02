@@ -21,6 +21,14 @@ struct MeshInstanceData
 	glm::mat4 model;
 };
 
+struct MeshPushConstant
+{
+	glm::mat4 worldMatrix;
+	glm::vec4 debugColor;
+	uint32_t materialId;
+};
+
+
 class Mesh
 {
 public:
@@ -30,18 +38,22 @@ public:
 	/*
 	 *	Creates the vertex, index, triangle buffer and descriptor set for the mesh
 	 * 
+	 *	@param name			The mesh name
 	 *	@param vertices		The mesh vertices
 	 *	@param indices		The mesh indices
 	 *	@param triangles	The mesh triangles, in triplets of indices
 	 */
 	template<typename T>
-	void createFromData(RenderBackend& renderBackend, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, glm::mat4 modelMatrix = glm::identity<glm::mat4>());
+	void createFromData(RenderBackend& renderBackend, const char* name, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, glm::mat4 modelMatrix = glm::identity<glm::mat4>());
+
 	size_t addInstance(glm::mat4 modelInstance);
 	void clearInstances();
 	void updateGPUInstanceBuffer();
 	constexpr uint32_t getInstanceCount() const { return m_InstanceCount; }
 	constexpr uint32_t getVertexCount() const { return m_VertexCount; }
 	constexpr uint32_t getIndexCount() const { return m_IndexCount; }
+
+	void draw(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const;
 
 	/*
 	 *	Updates a single instance's dta
@@ -59,6 +71,12 @@ public:
 	DescriptorSet& getDescriptorSet();
 	static DescriptorSetLayout& getOrCreateDescriptorSetLayout(RenderBackend& renderBackend);
 
+	static inline PushConstantRange pushConstantRange
+	{
+		0, sizeof(MeshPushConstant), (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT)
+	};
+
+
 protected:
 
 	/* 
@@ -69,7 +87,7 @@ protected:
 	Buffer m_VertexBuffer;
 	uint32_t m_VertexCount = 0;
 
-	bool hasIndices = false;
+	bool hasIndexBuffer = false;
 	Buffer m_IndexBuffer;
 	uint32_t m_IndexCount = 0;
 
@@ -100,10 +118,12 @@ protected:
 };
 
 template<typename T>
-void Mesh::createFromData(RenderBackend& renderBackend, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, glm::mat4 modelMatrix)
+void Mesh::createFromData(RenderBackend& renderBackend, const char* name, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, glm::mat4 modelMatrix)
 {
 	ENGINE_ASSERT(not indices.empty());
+	ENGINE_ASSERT(name);
 
+	m_VertexBuffer.debugName = (std::string(name) + " Vertices").c_str();
 	m_VertexBuffer.desc.usageFlags = BufferDesc::Usage::VERTEX_BUFFER;
 	m_VertexBuffer.desc.sizeBytes = vertices.size() * sizeof(T);
 	renderBackend.createBuffer(m_VertexBuffer, vertices.data(), vertices.size() * sizeof(T));
@@ -111,7 +131,8 @@ void Mesh::createFromData(RenderBackend& renderBackend, const std::vector<T>& ve
 
 	if (not indices.empty())
 	{
-		hasIndices = true;
+		hasIndexBuffer = true;
+		m_IndexBuffer.debugName = (std::string(name) + " Indices").c_str();
 		m_IndexBuffer.desc.usageFlags = BufferDesc::Usage::INDEX_BUFFER;
 		m_IndexBuffer.desc.sizeBytes = indices.size() * sizeof(uint32_t);
 		renderBackend.createBuffer(m_IndexBuffer, indices.data(), indices.size() * sizeof(uint32_t));
@@ -138,7 +159,7 @@ void Mesh::createFromData(RenderBackend& renderBackend, const std::vector<T>& ve
 	/* Create the different GPU Buffer that might be accessed through the descriptor set */
 
 	/* Instance info buffer */
-	m_MeshInstanceBufferGPU.debugName = "Mesh Instances Storage Buffer";
+	m_MeshInstanceBufferGPU.debugName = "Mesh Instances";
 	m_MeshInstanceBufferGPU.desc.usageFlags = BufferDesc::Usage::STORAGE_BUFFER;
 	m_MeshInstanceBufferGPU.desc.sizeBytes = kMaxInstancesPerMesh * sizeof(MeshInstanceData);
 	m_MeshInstanceBufferGPU.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
@@ -147,11 +168,14 @@ void Mesh::createFromData(RenderBackend& renderBackend, const std::vector<T>& ve
 	addInstance(modelMatrix);
 	updateGPUInstanceBuffer();
 
+	m_DescriptorSet.debugName = "Mesh Geometry";
+
 	/* Create descriptor set layout once */
-	m_DescriptorSet.layout = getOrCreateDescriptorSetLayout(renderBackend);
+	m_DescriptorSet.assignLayout(getOrCreateDescriptorSetLayout(renderBackend));
 
 	/* Update descriptor set */
-	m_DescriptorSet.addBufferDescriptorBinding(DescriptorType::STORAGE_BUFFER, ShaderStage::SHADER_STAGE_VERTEX, 1, { { m_MeshInstanceBufferGPU.gfxApiResourceHandle, 0, m_MeshInstanceBufferGPU.desc.sizeBytes } });
+	m_DescriptorSet.writeDescriptorBindingData(0, { { m_MeshInstanceBufferGPU.gfxApiResourceHandle, 0, m_MeshInstanceBufferGPU.desc.sizeBytes } });
 
 	renderBackend.createDescriptorSet(m_DescriptorSet);
+	renderBackend.updateDescriptorSet(m_DescriptorSet);
 }

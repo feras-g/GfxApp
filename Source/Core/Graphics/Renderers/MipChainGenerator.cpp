@@ -18,6 +18,7 @@ void MipChainGenerator::generate(RenderBackend& renderBackend, Texture& texture)
 
 	if (not m_bIsShaderCreated)
 	{
+		m_ComputeShader.debugName = "GenerateMipChain.comp.hlsl";
 		m_ComputeShader.desc.stage = ShaderStage::SHADER_STAGE_COMPUTE;
 		m_ComputeShader.desc.shaderFilename = "GenerateMipChain.comp.hlsl";
 		renderBackend.createShader(m_ComputeShader);
@@ -37,7 +38,7 @@ void MipChainGenerator::generate(RenderBackend& renderBackend, Texture& texture)
 		}
 
 		mipCountToDescriptorSet[texture.desc.mipLevels].addImageDescriptorBinding(DescriptorType::STORAGE_IMAGE, ShaderStage::SHADER_STAGE_COMPUTE, texture.desc.mipLevels, mipDescriptors);
-
+		mipCountToDescriptorSet[texture.desc.mipLevels].debugName = (std::string("Descriptor Set Mipchain Generator MipLevel") + std::to_string(texture.desc.mipLevels)).c_str();
 		renderBackend.createDescriptorSet(mipCountToDescriptorSet[texture.desc.mipLevels]);
 	}
 	else
@@ -48,7 +49,7 @@ void MipChainGenerator::generate(RenderBackend& renderBackend, Texture& texture)
 			mipDescriptors[mipLevel] = { texture.gfxApiResourceHandle, ImageLayout::GENERAL, mipLevel };
 		}
 
-		mipCountToDescriptorSet[texture.desc.mipLevels].updateDescriptorBindingData(0, mipDescriptors);
+		mipCountToDescriptorSet[texture.desc.mipLevels].writeDescriptorBindingData(0, mipDescriptors);
 		
 		renderBackend.updateDescriptorSet(mipCountToDescriptorSet[texture.desc.mipLevels]);
 	}
@@ -61,7 +62,7 @@ void MipChainGenerator::generate(RenderBackend& renderBackend, Texture& texture)
 		m_ComputePipeline.desc.pushConstantRanges.push_back({ 0, sizeof(m_PushConstants), ShaderStage::SHADER_STAGE_COMPUTE });
 		m_bIsPipelineCreated = true;
 	}
-	m_ComputePipeline.desc.descriptorSetLayouts = { mipCountToDescriptorSet[texture.desc.mipLevels].layout };
+	m_ComputePipeline.desc.descriptorSetLayouts = { mipCountToDescriptorSet[texture.desc.mipLevels].getLayout() };
 	renderBackend.createComputePipeline(m_ComputePipeline);
 
 	unsigned int dstTexWidth = texture.desc.width / 2;

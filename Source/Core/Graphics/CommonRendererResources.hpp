@@ -27,9 +27,10 @@ struct CommonRenderResources
 	std::array<FrameData, RenderBackend::NUM_FRAMES_IN_FLIGHT> perFrameData;
 
 	void create(RenderBackend& renderBackend, Config& config);
+	void initWithDefaultConfig(RenderBackend& renderBackend);
 
 	/* Update the CPU and GPU buffers for the current frame's info */
-	void updateFrameData();
+	void updateFrameData(bool canUpdate, float deltaTimeMs);
 
 	RenderBackend* pRenderBackend = nullptr;
 };

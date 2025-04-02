@@ -14,7 +14,7 @@ class GltfSample : public BaseSampleApp
 {
 public:
 	void sampleInit() final override;
-	void update(float dt) override;
+	void update(float deltaTimeMs, float timeMs) override;
 	void render() override;
 	void onWindowSizeChanged(uint32_t width, uint32_t height) override;
 	void onMouseMove(uint32_t x, uint32_t y) override;
@@ -28,8 +28,8 @@ public:
 	void displayUI();
 
 protected:
-	Scene m_Scene;
-	Scene m_Grid;
+	GLTFScene m_Scene;
+	GLTFScene m_Grid;
 
 	Sampler m_LinearSampler;
 
@@ -47,14 +47,6 @@ void GltfSample::sampleInit()
 
 	RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
 	Window& window = m_pEngine->getWindowRef();
-
-	CommonRenderResources::Config config;
-	config.renderWidth = renderBackend.swapchain->desc.width;
-	config.renderHeight = renderBackend.swapchain->desc.height;
-	config.colorAttachmentFormat = renderBackend.swapchain->desc.format;
-	config.depthAttachmentFormat = Format::D16_UNORM;
-	config.pActiveCamera = &m_UserCamera;
-	m_CommonRenderResources.create(renderBackend, config);
 
 	EngineImGui::init(window.getHandle(), renderBackend);
 
@@ -96,22 +88,10 @@ void GltfSample::sampleInit()
 		COUNTACH,
 	};
 
-	m_Scene.createFromFile(renderBackend, modelPath[BISTRO].path, modelPath[BISTRO].loadOption);
+	m_Scene.createFromFile(renderBackend, modelPath[MIXAMO_RACER].path, modelPath[MIXAMO_RACER].loadOption);
 	m_Grid.createFromFile(renderBackend, modelPath[GRID].path, modelPath[GRID].loadOption);
 
-	std::array<DescriptorSetLayout, 3> forwardRendererDescSetLayout =
-	{
-		m_CommonRenderResources.perFrameDataDescriptorLayout,
-		Mesh::getOrCreateDescriptorSetLayout(renderBackend),
-		m_Scene.descriptorSet.layout,
-	};
-
-	std::array<PushConstantRange, 1> forwardRendererPushConstantRanges =
-	{
-		GltfMeshPrimitive::pushConstantRange
-	};
-
-	m_ForwardRenderer.init(renderBackend, m_CommonRenderResources, forwardRendererDescSetLayout, forwardRendererPushConstantRanges);
+	m_ForwardRenderer.init(renderBackend, m_CommonRenderResources, GLTFScene::s_StaticMeshDescriptorSetLayout, GLTFScene::s_SkinnedMeshDescriptorSetLayout, { Mesh::pushConstantRange });
 
 	if (not m_bShowSceneInViewport)
 	{
@@ -120,16 +100,15 @@ void GltfSample::sampleInit()
 	}
 }
 
-void GltfSample::update(float dt)
+void GltfSample::update(float deltaTimeMs, float timeMs)
 {
-	BaseSampleApp::update(dt);
-	EngineImGui::update(dt);
+	BaseSampleApp::update(deltaTimeMs, timeMs);
+	EngineImGui::beginFrame();
 	displayUI();
 
 	m_Scene.update();
 	m_CanUpdateCamera = UI::isViewportHovered || (m_CommonRenderResources.pActiveCamera == &m_EditorCamera);
-	m_CommonRenderResources.pActiveCamera->update(m_CanUpdateCamera, dt);
-	m_CommonRenderResources.updateFrameData();
+	m_CommonRenderResources.updateFrameData(m_CanUpdateCamera, deltaTimeMs);
 }
 
 void GltfSample::render()
@@ -143,14 +122,12 @@ void GltfSample::render()
 
 		DescriptorSet& frameDescriptorSet = m_CommonRenderResources.perFrameData[renderBackend.getCurrentFrameIndex()].descriptorSet;
 
+		renderBackend.setPolygonMode(cmdBuffer, PolygonMode::FILL);
+
 		m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
 		{
-			/* Draw Scene */
-			m_ForwardRenderer.bindStaticMeshPipeline(renderBackend, cmdBuffer);
 			m_Scene.drawStaticMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), cmdBuffer);
-
-			m_ForwardRenderer.bindSkinnedMeshPipeline(renderBackend, cmdBuffer);
-			m_Scene.drawSkinnedMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), cmdBuffer);
+			m_Scene.drawSkinnedMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.getSkinnedMeshGraphicsPipeline(), cmdBuffer);
 		}
 		m_ForwardRenderer.endRenderPass(renderBackend, cmdBuffer);
 
@@ -194,7 +171,7 @@ void GltfSample::onMouseMove(uint32_t x, uint32_t y)
 	BaseSampleApp::onMouseMove(x, y);
 }
 
-void mousePick(const Camera& camera, Scene& scene)
+void mousePick(const Camera& camera, GLTFScene& scene)
 {
 	if (UI::canMousePick)
 	{
@@ -215,9 +192,9 @@ void mousePick(const Camera& camera, Scene& scene)
 		int closestMeshIdx = -1;
 		int closestPrimitiveIdx = -1;
 
-		for (size_t meshIdx = 0; meshIdx < scene.meshes.size(); meshIdx++)
+		for (size_t meshIdx = 0; meshIdx < scene.meshNodes.size(); meshIdx++)
 		{
-			GltfMesh& mesh = scene.meshes[meshIdx];
+			GltfMesh& mesh = scene.meshNodes[meshIdx];
 
 			for (size_t primIdx = 0; primIdx < mesh.primitives.size(); primIdx++)
 			{
@@ -244,8 +221,8 @@ void mousePick(const Camera& camera, Scene& scene)
 		if (closestMeshIdx != -1 && closestPrimitiveIdx - 1)
 		{
 			LOG_TRACE("Mouse pick : Closest tmin = {} (Mesh : {} Primitive : {})", closestTmin, closestMeshIdx, closestPrimitiveIdx);
-			GltfMeshPrimitive& prim = scene.meshes[closestMeshIdx].primitives[closestPrimitiveIdx];
-			UI::pSelectedMesh = &scene.meshes[closestMeshIdx];
+			GltfMeshPrimitive& prim = scene.meshNodes[closestMeshIdx].primitives[closestPrimitiveIdx];
+			UI::pSelectedMesh = &scene.meshNodes[closestMeshIdx];
 			UI::pSelectedAABB = &scene.aabbs[prim.aabbIndex];
 		}
 	}
@@ -259,7 +236,7 @@ void GltfSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
 
 void GltfSample::uiShaderEditor()
 {
-	static std::string path = EngineConfig::get().assetsBasePath + "/Shaders/Default.vert.hlsl";
+	static std::string path = EngineConfig::getAssetsBasePath() + "/Shaders/Default.vert.hlsl";
 	TextEditorUI::render(path);
 }
 
@@ -313,9 +290,13 @@ void GltfSample::uiSceneViewport()
 {
 	if (m_bShowSceneInViewport)
 	{
-		UI::renderSceneViewport(m_Scene, *m_CommonRenderResources.pActiveCamera, 
+		UI::renderSceneViewport(*m_CommonRenderResources.pActiveCamera, 
 			m_ForwardRenderer.getColorAttachmentTexture(m_pEngine->getRenderBackendRef().getCurrentFrameIndex()), 
 			m_pEngine->getRenderBackendRef().GetSampler(SamplerType::CLAMP_LINEAR));
+
+
+		UI::renderInspector(m_Scene);
+		UI::renderSceneTree(m_Scene);
 	}
 }
 

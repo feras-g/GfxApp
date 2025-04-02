@@ -13,7 +13,7 @@ public:
 	Camera(glm::vec3 pos, glm::vec3 target, glm::vec3 up, float fovDegrees, float aspectRatio, float zNear, float zFar);
 
 	void init(float fovDegrees, float aspectRatio, float zNear, float zFar);
-	void update(bool canUpdate, float deltaTime);
+	void update(float deltaTime);
 	void displayUI();
 	void setAspectRatio(float aspectRatio);
 

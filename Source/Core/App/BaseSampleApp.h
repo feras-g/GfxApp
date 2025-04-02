@@ -17,7 +17,7 @@ class BaseSampleApp : public App
 {
 public:
 	void init(const char* appName);
-	void update(float dt) override;
+	void update(float deltaTimeMs, float timeMs) override;
 	virtual void sampleInit() = 0;
 
 	void onWindowSizeChanged(uint32_t width, uint32_t height) override;
@@ -31,6 +31,7 @@ protected:
 	Camera m_UserCamera;
 	Camera m_EditorCamera;
 	CommonRenderResources m_CommonRenderResources;
+
 	RenderBackend* m_pRenderBackend = nullptr;
 	bool m_CanUpdateCamera = false;
 };

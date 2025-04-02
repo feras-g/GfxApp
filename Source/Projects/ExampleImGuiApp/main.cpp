@@ -5,7 +5,7 @@ class ExampleImGuiApp : public BaseSampleApp
 {
 public:
 	void sampleInit() final override;
-	void update(float dt) override;
+	void update(float deltaTimeMs, float timeMs) override;
 	void render() override;
 	void cleanup() override;
 };
@@ -16,9 +16,9 @@ void ExampleImGuiApp::sampleInit()
 	LOG_INFO("Initialized ExampleImGuiApp");
 }
 
-void ExampleImGuiApp::update(float dt)
+void ExampleImGuiApp::update(float deltaTimeMs, float timeMs)
 {
-	EngineImGui::update(dt);
+	EngineImGui::beginFrame();
 }
 
 void ExampleImGuiApp::render()

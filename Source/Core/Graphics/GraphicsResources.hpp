@@ -4,6 +4,7 @@
 #include <Core/Graphics/Components/ResourceHandle.h>
 #include <Core/Graphics/GraphicsEnums.hpp>
 #include <Core/Graphics/GraphicsPipelineStates.hpp>
+#include <Core/Util/Assert.hpp>
 
 #include <memory>
 #include <vector>
@@ -32,13 +33,13 @@
 struct GraphicsApiResource
 {
 	const char* debugName = nullptr;
+	void* gfxApiObjectPtr = nullptr;
 	ResourceHandle gfxApiResourceHandle; // To be set only by render backends
 	virtual ~GraphicsApiResource() = default;
 };
 
-struct CommandBuffer
+struct CommandBuffer : GraphicsApiResource
 {
-	void* gfxApiObjectPtr = nullptr;
 };
 
 /* Based on https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkImageUsageFlags.html */
@@ -81,13 +82,6 @@ enum class SamplerAddressMode
 
 struct SamplerDesc
 {
-	struct MinMagMip
-	{
-		TexelFilter minFilter = TexelFilter::LINEAR;
-		TexelFilter magFilter = TexelFilter::LINEAR;
-		TexelFilter mipFilter = TexelFilter::LINEAR;
-	} filtering;
-
 	struct AddressMode // Wrap mode
 	{
 		/* Specifies the method to use for resolving a U, V, or W texture coordinate that is outside the 0 to 1 range */
@@ -95,6 +89,13 @@ struct SamplerDesc
 		SamplerAddressMode V = SamplerAddressMode::REPEAT;
 		SamplerAddressMode W = SamplerAddressMode::REPEAT;
 	} addressMode;
+
+	struct MinMagMip
+	{
+		TexelFilter minFilter = TexelFilter::LINEAR;
+		TexelFilter magFilter = TexelFilter::LINEAR;
+		TexelFilter mipFilter = TexelFilter::LINEAR;
+	} filtering;
 
 	bool enableAnisotropy = true;
 };
@@ -126,7 +127,6 @@ struct Texture : GraphicsApiResource
 };
 
 
-
 struct SwapchainDesc
 {
 	uint32_t width = 1;
@@ -136,11 +136,10 @@ struct SwapchainDesc
 	ColorSpace colorSpace = ColorSpace::SRGB_NON_LINEAR;
 };
 
-struct Swapchain
+struct Swapchain : GraphicsApiResource
 {
 	SwapchainDesc desc;
 	std::vector<Texture> textures; /* One for each color buffer */
-	void* gfxApiObjectPtr = nullptr;
 	uint32_t currentImageIndex = 0; /* The currently acquired swapchain index set by the graphics API */
 };
 
@@ -170,11 +169,11 @@ struct RenderPassAttachment
 
 	constexpr Format getFormat() const { return texture.desc.format; }
 
-	Type type;
-	LoadOp loadOp;
-	StoreOp storeOp;
-	ImageLayout layoutBeforeRenderPass;
-	ImageLayout layoutAfterRenderPass;
+	Type type = Type::COLOR_ATTACHMENT;
+	LoadOp loadOp = LoadOp::CLEAR;
+	StoreOp storeOp = StoreOp::STORE;
+	ImageLayout layoutBeforeRenderPass = ImageLayout::UNDEFINED;
+	ImageLayout layoutAfterRenderPass = ImageLayout::UNDEFINED;
 
 	float clearValue[4]{ 1.0f, 1.0f, 1.0f, 1.0f };
 	float depthClearValue = 1.0f;
@@ -288,11 +287,56 @@ struct DescriptorSetLayout : GraphicsApiResource
 class DescriptorSet : public GraphicsApiResource
 {
 public:
-	DescriptorSetLayout layout;
+
+	DescriptorSetLayout & getLayout()
+	{
+		return m_Layout;
+	}
+
+	DescriptorSetLayout const & getLayout() const
+	{
+		return m_Layout;
+	}
+
+	void assignLayout(DescriptorSetLayout& newLayout)
+	{
+		bufferDescriptorData.clear();
+		imageDescriptorData.clear();
+		descriptorDataOffset.clear();
+		m_Layout = newLayout;
+		for (size_t i = 0; i < newLayout.bindings.size(); i++)
+		{
+			lastBindingNumber = std::max(lastBindingNumber, newLayout.bindings[i].bindingNumber);
+			DescriptorBinding& binding = newLayout.bindings[i];
+
+			if (binding.descriptorType == DescriptorType::STORAGE_BUFFER || binding.descriptorType == DescriptorType::UNIFORM_BUFFER)
+			{
+				descriptorDataOffset.push_back(bufferDescriptorData.size());
+
+				for (uint32_t descriptorIdx = 0; descriptorIdx < binding.descriptorCount; descriptorIdx++)
+				{
+					bufferDescriptorData.emplace_back();
+				}
+			}
+			else if (binding.descriptorType == DescriptorType::COMBINED_IMAGE_SAMPLER || binding.descriptorType == DescriptorType::SAMPLED_IMAGE || binding.descriptorType == DescriptorType::STORAGE_IMAGE)
+			{
+				descriptorDataOffset.push_back(imageDescriptorData.size());
+
+				for (uint32_t descriptorIdx = 0; descriptorIdx < binding.descriptorCount; descriptorIdx++)
+				{
+					imageDescriptorData.emplace_back();
+				}
+			}
+			else
+			{
+				ENGINE_ASSERT_NOT_IMPLEMENTED();
+			}
+		}
+	}
 
 	void addBufferDescriptorBinding(DescriptorType type, ShaderStage stage, uint32_t count, const std::vector<BufferDescriptor>& bufferDescriptors)
 	{
-		layout.bindings.push_back(
+		m_Layout.bindings.push_back(
 		{
 			.debugName = "Buffer Descriptor Binding",
 			.bindingNumber = lastBindingNumber++,
@@ -301,7 +345,7 @@ public:
 			.shaderStages = stage,
 		});
 
-		dataOffsetIndex.push_back(bufferDescriptorData.size());
+		descriptorDataOffset.push_back(bufferDescriptorData.size());
 
 		for (const BufferDescriptor& bufferDescriptor : bufferDescriptors)
 		{
@@ -311,7 +355,7 @@ public:
 
 	void addImageDescriptorBinding(DescriptorType type, ShaderStage stage, uint32_t count, const std::vector<ImageDescriptor>& imageDescriptors)
 	{
-		layout.bindings.push_back(
+		m_Layout.bindings.push_back(
 			{
 				.debugName = "Image Descriptor Binding",
 				.bindingNumber = lastBindingNumber++,
@@ -320,7 +364,7 @@ public:
 				.shaderStages = stage
 			});
 		
-		dataOffsetIndex.push_back(imageDescriptorData.size());
+		descriptorDataOffset.push_back(imageDescriptorData.size());
 
 		for (const ImageDescriptor& imageDescriptor : imageDescriptors)
 		{
@@ -328,19 +372,19 @@ public:
 		}
 	}
 
-	void updateDescriptorBindingData(size_t bindingNumber, std::vector<BufferDescriptor> updatedBufferDescriptor)
+	void writeDescriptorBindingData(size_t bindingNumber, std::vector<BufferDescriptor> updatedBufferDescriptor)
 	{
-		for (size_t i = dataOffsetIndex[bindingNumber], j = 0; i < layout.bindings[bindingNumber].descriptorCount ; i++, j++)
+		for (size_t i = 0; i < updatedBufferDescriptor.size(); i++)
 		{
-			bufferDescriptorData[i] = updatedBufferDescriptor[j];
+			bufferDescriptorData[descriptorDataOffset[bindingNumber] + i] = updatedBufferDescriptor[i];
 		}
 	}
 
-	void updateDescriptorBindingData(size_t bindingNumber, std::vector<ImageDescriptor> updatedImageDescriptor)
+	void writeDescriptorBindingData(size_t bindingNumber, std::vector<ImageDescriptor> updatedImageDescriptor)
 	{
-		for (size_t i = dataOffsetIndex[bindingNumber], j = 0; i < layout.bindings[bindingNumber].descriptorCount; i++, j++)
+		for (size_t i = 0; i < updatedImageDescriptor.size(); i++)
 		{
-			imageDescriptorData[i] = updatedImageDescriptor[j];
+			imageDescriptorData[descriptorDataOffset[bindingNumber] + i] = updatedImageDescriptor[i];
 		}
 	}
 
@@ -350,12 +394,12 @@ public:
 	 */
 	ImageDescriptor const & getImageDescriptor(size_t bindingNumber, size_t descriptorOffset = 0) const
 	{
-		return imageDescriptorData[dataOffsetIndex[bindingNumber] + descriptorOffset];
+		return imageDescriptorData[descriptorDataOffset[bindingNumber] + descriptorOffset];
 	}
 
 	BufferDescriptor const& getBufferDescriptor(size_t bindingNumber, size_t descriptorOffset = 0) const
 	{
-		return bufferDescriptorData[dataOffsetIndex[bindingNumber] + descriptorOffset];
+		return bufferDescriptorData[descriptorDataOffset[bindingNumber] + descriptorOffset];
 	}
 
 private:
@@ -364,9 +408,11 @@ private:
 	std::vector<ImageDescriptor> imageDescriptorData;
 
 	/* Stores for each descriptor binding index, the starting offset into the buffer/image descriptor array */
-	std::vector<size_t> dataOffsetIndex;
+	std::vector<size_t> descriptorDataOffset;
 
 	uint32_t lastBindingNumber = 0;
+
+	DescriptorSetLayout m_Layout;
 };
 
 struct DescriptorPoolSize

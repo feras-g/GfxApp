@@ -4,7 +4,7 @@
 
 #include <Core/Graphics/AABB.h>
 
-class Scene
+class GLTFScene
 {
 public:
 	std::vector<AABB> bboxes;

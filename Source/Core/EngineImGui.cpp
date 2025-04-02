@@ -76,7 +76,7 @@ void EngineImGui::init(WindowHandle windowHandle, RenderBackend& renderBackend)
 
 }
 
-void EngineImGui::update(float dt)
+void EngineImGui::beginFrame()
 {
 #ifdef ENGINE_PLATFORM_VULKAN
     ImGui_ImplVulkan_NewFrame();
@@ -420,7 +420,7 @@ void TextEditorUI::render(std::string_view fileToEditPath)
 }
 
 
-static void renderNodeTree(const Scene& scene, const Node* node)
+static void renderNodeTree(const GLTFScene& scene, const Node* node)
 {
     if (node != nullptr)
     {
@@ -443,7 +443,7 @@ static void renderNodeTree(const Scene& scene, const Node* node)
     }
 }
 
-void UI::renderSceneTree(const Scene& scene)
+void UI::renderSceneTree(const GLTFScene& scene)
 {
     if (ImGui::Begin("Scene Hierarchy"))
     {
@@ -455,7 +455,7 @@ void UI::renderSceneTree(const Scene& scene)
     ImGui::End();
 }
 
-void UI::renderSceneViewport(const Scene& scene, Camera& camera, const Texture& viewportTexture, const Sampler& sampler)
+void UI::renderSceneViewport(Camera& camera, const Texture& viewportTexture, const Sampler& sampler)
 {
     ImGuiWindowFlags imguiWinFlags = 0;
 
@@ -468,8 +468,7 @@ void UI::renderSceneViewport(const Scene& scene, Camera& camera, const Texture& 
     isViewportHovered = ImGui::IsItemHovered();
 
     renderGizmo(camera);
-    renderInspector(scene);
-    renderSceneTree(scene);
+
     ImGui::End();
 }
 
@@ -521,7 +520,7 @@ void UI::renderGizmo(Camera& camera)
     ImGuizmo::ViewManipulate(&view[0][0], camDistance, ImVec2(viewManipulateRight - 128, viewManipulateTop), ImVec2(128, 128), ImU32(0x10101010));
 }
 
-void UI::renderInspector(const Scene& scene)
+void UI::renderInspector(const GLTFScene& scene)
 {
     if (ImGui::Begin("Inspector"))
     {

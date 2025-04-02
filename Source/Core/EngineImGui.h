@@ -30,7 +30,7 @@ class EngineImGui
 {
 public:
 	static void init(WindowHandle windowHandle, RenderBackend& renderBackend);
-	static void update(float dt);
+	static void beginFrame();
 	static void render(const CommandBuffer& cmdBuffer);
 	static void cleanup();
 
@@ -106,10 +106,10 @@ public:
 		Render the viewport window, can modify the camera view parameters if
 		window size has changed
 	*/
-	static void renderSceneViewport(const Scene& scene, Camera& camera, const Texture& viewportTexture, const Sampler& sampler);
+	static void renderSceneViewport(Camera& camera, const Texture& viewportTexture, const Sampler& sampler);
 	static void renderGizmo(Camera& camera);
-	static void renderInspector(const Scene& scene);
-	static void renderSceneTree(const Scene& scene);
+	static void renderInspector(const GLTFScene& scene);
+	static void renderSceneTree(const GLTFScene& scene);
 
 	/* Mouse position inside the viewport window */
 	static inline glm::vec2 viewportMousePos;

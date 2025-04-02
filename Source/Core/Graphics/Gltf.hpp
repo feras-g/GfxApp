@@ -26,14 +26,15 @@ enum SceneLoadOption
 	LOAD_OPTION_FLIP_Y_COORD	/* When loading the verticex, flip the Y for Vulkan. */
 };
 
-class Scene
+class GLTFScene
 {
 public:
-	void createFromFile(RenderBackend& renderBackend, const char* filename, SceneLoadOption loadOptions);
+	bool createFromFile(RenderBackend& renderBackend, const char* filename, SceneLoadOption loadOptions);
 
 	void update();
 	void drawStaticMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer);
 	void drawSkinnedMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer);
+
 	void updateSkinnedMeshAnimation(size_t animationIndex, float time);
 	void updateSkinnedMeshJoint(Node& node);
 
@@ -43,12 +44,37 @@ public:
 	void printSceneStats();
 
 	/* From the materials and textures arrays, create the descriptor set. Must be called after createMaterial/createTextures */
-	DescriptorSet descriptorSet;
+
+	static void createDescriptorSetLayouts(RenderBackend& renderBackend);
+
+	static inline const uint32_t MATERIALS_BUFFER_BINDING_INDEX = 0;
+	static inline const uint32_t TEXTURES_BUFFER_BINDING_INDEX = 1;
+	static inline const uint32_t JOINTS_BUFFER_BINDING_INDEX = 2;
+
+	/*
+		Descriptor Set 0 : Per Frame info (current frame camera view, projection etc..)
+		Descriptor Set 1 : Per Mesh info (current mesh instance info etc..)
+		Descriptor Set 2 : Per Scene info (current scene materials, textures etc ..)
+	*/
+
+	const uint32_t FRAME_DESCRIPTOR_SET_INDEX = 0;
+	const uint32_t MESH_DESCRIPTOR_SET_INDEX = 1;
+	const uint32_t SCENE_DESCRIPTOR_SET_INDEX = 2;
+
+	static inline DescriptorSet m_StaticSceneDescriptorSet;
+	static inline DescriptorSet m_SceneWithSkinningDescriptorSet;
+
+	static inline DescriptorSetLayout s_StaticMeshDescriptorSetLayout;
+	static inline DescriptorSetLayout s_SkinnedMeshDescriptorSetLayout;
+
+	DescriptorBinding m_MaterialsBufferBinding;
+	DescriptorBinding m_BindlessTexturesBinding;
+	DescriptorBinding m_JointsBufferBinding;
 
 	std::vector<int> rootNodeIndices;
 
 	std::vector<Node> nodes;
-	std::vector<GltfMesh> meshes;
+	std::vector<GltfMesh> meshNodes;
 	std::vector<Joint> joints;
 	std::vector<AnimationData> animations;
 
@@ -60,11 +86,14 @@ public:
 	std::vector<int> skinnedMeshList;
 	std::vector<Material> materials;
 	std::vector<std::string> materialNames;
+	std::vector<Mesh> meshes;
 
 	glm::mat4 getGlobalMatrix(const Node& node);
 
 protected:
 	bool m_FlipY = false;
+
+
 
 	std::string m_ModelWorkingDirAbsPath;
 
@@ -72,14 +101,7 @@ protected:
 	void createMaterials(RenderBackend& renderBackend, cgltf_material* cgltfMaterials, size_t cgltfMaterialsCount);
 	void createTextures(RenderBackend& renderBackend, cgltf_texture* gltfTextures, uint32_t textureCount);
 
-	/* 
-		Create a single "uber" vertex/index buffer holding the whole scene's vertex/index data, 
-		so that it is only bound once at draw time.
-		Sub-meshes are contiguous sections of this global buffer.
-	*/
-	Mesh m_SceneGlobalMesh;
-	void createSceneGlobalMesh(RenderBackend& renderBackend);
-
+	void createSceneMeshes(RenderBackend& renderBackend);
 
 	void createDescriptorSet(RenderBackend& renderBackend);
 	
@@ -107,16 +129,10 @@ struct GltfMeshPrimitive
 	uint32_t materialId = 0;
 
 	glm::vec4 debugColor{ 1.0f, 1.0f, 1.0f, 1.0f };
-	struct PushConstant
-	{
-		glm::mat4 worldMatrix;
-		glm::vec4 debugColor;
-		uint32_t materialId;
-	};
 
 	static inline PushConstantRange pushConstantRange
 	{
-		0, sizeof(PushConstant), (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT)
+		0, sizeof(MeshPushConstant), (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT)
 	};
 
 	int aabbIndex = -1;
@@ -152,6 +168,7 @@ struct GltfMesh
 	std::vector<GltfMeshPrimitive> primitives;
 	glm::mat4 worldMatrix = glm::identity<glm::mat4>();
 	bool isASkinnedMesh = false;
+	int meshIndex = -1;
 };
 
 struct Joint

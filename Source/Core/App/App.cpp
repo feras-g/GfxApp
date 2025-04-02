@@ -31,7 +31,7 @@ void App::runMainLoop()
         {
             const double cpuFrameDeltaTime = Timer::getTime() - lastCpuFrameTime;
             const double start = Timer::getTime();
-            update(cpuFrameDeltaTime);
+            update(cpuFrameDeltaTime * 0.001, start * 0.001);
             const double end = Timer::getTime();
             lastCpuFrameTime = end - start;
             render();

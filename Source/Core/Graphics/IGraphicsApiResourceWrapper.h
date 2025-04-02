@@ -1,7 +1,7 @@
 #pragma once
 
 /*
-	Provides a common interface for arbitrary graphics API resources (textures, shaders...)
+	Provides a common interface for graphics API resources (textures, shaders...)
 */
 
 struct IGraphicsApiResourceWrapper

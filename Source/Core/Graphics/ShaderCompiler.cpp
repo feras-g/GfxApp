@@ -8,8 +8,8 @@
 
 #include <filesystem>
 
-const std::string shaderBaseFolder = EngineConfig::get().assetsBasePath + "/Shaders/";
-const std::string engineRootFolder = EngineConfig::get().engineRoot;
+const std::string shaderBaseFolder = EngineConfig::getAssetsBasePath() + "/Shaders/";
+const std::string engineRootFolder = EngineConfig::getEngineBasePath();
 
 /*
 	https://github.com/microsoft/hlsl-specs/blob/main/proposals/0016-c-interface-compiler-library.md 

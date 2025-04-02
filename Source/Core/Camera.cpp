@@ -30,52 +30,48 @@ void Camera::init(float fovDegrees, float aspectRatio, float zNear, float zFar)
 	m_ProjectionNeedsUpdate = true;
 }
 
-void Camera::update(bool canUpdate, float deltaTime)
+void Camera::update(float deltaTime)
 {
 	InputManager& input = InputManager::getInstance();
 
-	if (canUpdate)
+	static const float rotationAmount = 0.1f;
+	static const float translationAmount = 0.01f;
+
+	if (input.isKeyDown(EngineKey_UpArrow))
 	{
-		static const float rotationAmount = 0.1f;
-		static const float translationAmount = 0.01f;
-
-		if (input.isKeyDown(EngineKey_UpArrow))
-		{
-			controller.rotate(0.0f, glm::radians(-rotationAmount));
-		}
-
-		if (input.isKeyDown(EngineKey_DownArrow))
-		{
-			controller.rotate(0.0f, glm::radians(rotationAmount));
-		}
-
-		if (input.isKeyDown(EngineKey_RightArrow))
-		{
-			controller.rotate(glm::radians(-rotationAmount), 0.0f);
-		}
-
-		if (input.isKeyDown(EngineKey_LeftArrow))
-		{
-			controller.rotate(glm::radians(rotationAmount), 0.0f);
-		}
-
-		if (input.isKeyDown(EngineKey_Z))
-		{
-			controller.zoom(translationAmount);
-		}
-
-		if (input.isKeyDown(EngineKey_S))
-		{
-			controller.zoom(-translationAmount);
-		}
-
-		setPosition(controller.getPosition());
-		setTarget(controller.getTarget());
-
-		updateView();
-		updateProj();
+		controller.rotate(0.0f, glm::radians(-rotationAmount));
 	}
 
+	if (input.isKeyDown(EngineKey_DownArrow))
+	{
+		controller.rotate(0.0f, glm::radians(rotationAmount));
+	}
+
+	if (input.isKeyDown(EngineKey_RightArrow))
+	{
+		controller.rotate(glm::radians(-rotationAmount), 0.0f);
+	}
+
+	if (input.isKeyDown(EngineKey_LeftArrow))
+	{
+		controller.rotate(glm::radians(rotationAmount), 0.0f);
+	}
+
+	if (input.isKeyDown(EngineKey_Z))
+	{
+		controller.zoom(translationAmount);
+	}
+
+	if (input.isKeyDown(EngineKey_S))
+	{
+		controller.zoom(-translationAmount);
+	}
+
+	setPosition(controller.getPosition());
+	setTarget(controller.getTarget());
+
+	updateView();
+	updateProj();
 
 }
 

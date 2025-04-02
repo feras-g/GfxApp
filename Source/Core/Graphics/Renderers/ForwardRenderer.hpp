@@ -7,7 +7,7 @@ class ForwardRenderer : public BaseRenderer
 public:
 	ForwardRenderer() = default;
 
-	void init(RenderBackend& renderBackend, CommonRenderResources& rendererCommon, std::span<DescriptorSetLayout> descriptorSetLayouts, std::span<PushConstantRange> pushConstantRanges);
+	void init(RenderBackend& renderBackend, CommonRenderResources& rendererCommon, DescriptorSetLayout staticMeshLayout, DescriptorSetLayout skinnedMeshLayout, const std::vector<PushConstantRange>& pushConstantRanges);
 
 	virtual void beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) final override;
 
@@ -35,7 +35,7 @@ protected:
 	virtual void createRenderPass(RenderBackend& renderBackend) final override;
 
 	virtual void createShaders(RenderBackend& renderBackend) final override;
-	virtual void createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, std::span<DescriptorSetLayout> descriptorSetLayouts, std::span<PushConstantRange> pushConstantRanges) final override;
+	void createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, CommonRenderResources& rendererCommon, DescriptorSetLayout staticMeshLayout, DescriptorSetLayout skinnedMeshLayout, const std::vector<PushConstantRange>& pushConstantRanges);
 
 	Shader m_StaticMeshVertexShader;
 	GraphicsPipeline m_StaticMeshGraphicsPipeline;

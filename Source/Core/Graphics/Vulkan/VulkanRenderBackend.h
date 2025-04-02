@@ -43,7 +43,7 @@ public:
     virtual void const * getApiSampler(const Sampler& sampler) final override;
 
     /* Draw commands */
-    virtual void draw(uint32_t vertexCount, uint32_t firstVertex, uint32_t instanceCount, uint32_t firstInstance) final override;
+    virtual void draw(uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex, uint32_t firstInstance) final override;
     virtual void drawIndexed(uint32_t indexCount, uint32_t instanceCount, uint32_t firstIndex, uint32_t firstInstance) final override;
     virtual void dispatch(const CommandBuffer& cmdBuffer, uint32_t numWorkgroupsX, uint32_t numWorkgroupsY, uint32_t numWorkgroupsZ) final override;
 
@@ -75,22 +75,23 @@ protected:
     /* The vulkan swapchain */
     std::unique_ptr<VulkanSwapchain> m_vkSwapchain;
 
-    /*
-     *  Internal functions
-     */
+
     virtual void acquireNextSwapchainImage() final override;
     virtual void presentSwapchainImage() final override;
     bool m_isRenderingToSwapchain = false;
-    ResourceHandle createVulkanBuffer(BufferDesc desc);
-    ResourceHandle createVulkanTexture(TextureDesc desc);
-    ResourceHandle createVulkanShaderModule(ShaderDesc desc);
-    ResourceHandle createVulkanGraphicsPipeline(const GraphicsPipelineDesc& desc, const RenderPassDesc& renderPassDesc);
-    ResourceHandle createVulkanSampler(const SamplerDesc& desc);
-    ResourceHandle createVulkanComputePipeline(const ComputePipelineDesc& desc);
-    ResourceHandle createVulkanDescriptorSetLayout(const DescriptorSetLayout& layout);
-    void createVulkanDescriptorSets(VkDescriptorPool descriptorPool, std::span<VkDescriptorSetLayout> inDescriptorLayouts, std::span<VkDescriptorSet> outDescriptorSets);
-    ResourceHandle createVulkanDescriptorSet(DescriptorSet& descriptorSet);
-    ResourceHandle createVulkanDescriptorPool(const DescriptorPoolDesc& desc);
+
+    /*
+     *  Internal functions
+     */
+    ResourceHandle createVulkanBuffer(const char* debugName, BufferDesc desc);
+    ResourceHandle createVulkanImage(const char* debugName, TextureDesc desc);
+    ResourceHandle createVulkanShaderModule(const char* debugName, ShaderDesc desc);
+    ResourceHandle createVulkanGraphicsPipeline(const char* debugName, const GraphicsPipelineDesc& desc, const RenderPassDesc& renderPassDesc);
+    ResourceHandle createVulkanSampler(const char* debugName, const SamplerDesc& desc);
+    ResourceHandle createVulkanComputePipeline(const char* debugName, const ComputePipelineDesc& desc);
+    ResourceHandle createVulkanDescriptorSetLayout(const char* debugName, const DescriptorSetLayout& layout);
+    ResourceHandle createVulkanDescriptorSet(const char* debugName, DescriptorSet& descriptorSet);
+    ResourceHandle createVulkanDescriptorPool(const char* debugName, const DescriptorPoolDesc& desc);
     virtual void updateVulkanDescriptorSet(const VulkanDescriptorSet& vulkanDescriptorSet, const DescriptorSet& descriptorSet);
     
     static inline bool createVulkanContext();

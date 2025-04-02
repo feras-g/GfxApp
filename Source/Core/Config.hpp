@@ -9,9 +9,6 @@ class EngineConfig
 {
 public:
 
-	std::string assetsBasePath;
-	std::string engineRoot = std::filesystem::current_path().string() + "/";
-
 	static EngineConfig const & get()
 	{
 		static EngineConfig s_EngineConfig;
@@ -24,10 +21,21 @@ public:
 		}
 		return s_EngineConfig;
 	}
+
+	static std::string const& getAssetsBasePath()
+	{
+		return get().assetsBasePath;
+	}
+
+	static std::string const& getEngineBasePath()
+	{
+		return get().engineBasePath;
+	}
+
 private:
 	void init()
 	{
-		std::string path = engineRoot + "EngineConfig.json";
+		std::string path = engineBasePath + "EngineConfig.json";
 		json parsedConfig = FileUtils::parseJson(path.c_str());
 
 		if (parsedConfig.empty())
@@ -36,11 +44,13 @@ private:
 			return;
 		}
 
-		assetsBasePath = engineRoot;
+		assetsBasePath = engineBasePath;
 		assetsBasePath += parsedConfig.at("assetsBasePath");
 	}
 
 
+	std::string assetsBasePath;
+	std::string engineBasePath = std::filesystem::current_path().string() + "/";
 
 };
 
