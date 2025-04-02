@@ -476,10 +476,10 @@ void UI::renderGizmo(Camera& camera)
 {
     static ImGuizmo::OPERATION currentOperation = ImGuizmo::TRANSLATE;
 
-    InputManager& input = InputManager::getInstance();
-    if (input.isKeyDown(EngineKey::EngineKey_W)) { currentOperation = ImGuizmo::OPERATION::TRANSLATE; }
-    if (input.isKeyDown(EngineKey::EngineKey_E)) { currentOperation = ImGuizmo::OPERATION::ROTATE; }
-    if (input.isKeyDown(EngineKey::EngineKey_R)) { currentOperation = ImGuizmo::OPERATION::SCALE; }
+    InputManager& input = InputManager::Get();
+    if (input.IsKeyDown(EngineKey::W)) { currentOperation = ImGuizmo::OPERATION::TRANSLATE; }
+    if (input.IsKeyDown(EngineKey::E)) { currentOperation = ImGuizmo::OPERATION::ROTATE; }
+    if (input.IsKeyDown(EngineKey::R)) { currentOperation = ImGuizmo::OPERATION::SCALE; }
 
     ImGuizmo::SetOrthographic(false);
     ImGuizmo::BeginFrame();

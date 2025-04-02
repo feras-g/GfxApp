@@ -25,7 +25,7 @@ void App::runMainLoop()
 {
     while (!bQuit)
     {
-        Event::getInstance().getEvents(bQuit);
+        Event::Get().getEvents(bQuit);
 
         if (!bInSuspend)
         {

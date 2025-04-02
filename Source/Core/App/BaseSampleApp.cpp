@@ -28,17 +28,17 @@ void BaseSampleApp::onWindowSizeChanged(uint32_t width, uint32_t height)
 
 void BaseSampleApp::onMouseMove(uint32_t x, uint32_t y)
 {
-	InputManager& input = InputManager::getInstance();
+	InputManager& input = InputManager::Get();
 
 	if (m_CanUpdateCamera)
 	{
-		if (InputManager::getInstance().mouse.isLeftButtonDown())
+		if (input.IsLeftMouseButtonDown())
 		{
 			/* Do nothing for now .. */
 		}
-		if (input.mouse.isMiddleButtonDown())
+		if (input.IsMiddleMouseButtonDown())
 		{
-			if (input.isKeyDown(EngineKey::EngineKey_ModShift))
+			if (input.IsKeyDown(EngineKey::ModShift))
 			{
 				m_CommonRenderResources.pActiveCamera->pan({ x, y });
 			}
@@ -48,7 +48,7 @@ void BaseSampleApp::onMouseMove(uint32_t x, uint32_t y)
 			}
 		}
 
-		if (input.mouse.isRightButtonDown())
+		if (input.IsRightMouseButtonDown())
 		{
 			m_CommonRenderResources.pActiveCamera->zoom({ x, y });
 		}

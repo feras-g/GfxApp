@@ -32,37 +32,37 @@ void Camera::init(float fovDegrees, float aspectRatio, float zNear, float zFar)
 
 void Camera::update(float deltaTime)
 {
-	InputManager& input = InputManager::getInstance();
+	InputManager& input = InputManager::Get();
 
 	static const float rotationAmount = 0.1f;
 	static const float translationAmount = 0.01f;
 
-	if (input.isKeyDown(EngineKey_UpArrow))
+	if (input.IsKeyDown(EngineKey::UpArrow))
 	{
 		controller.rotate(0.0f, glm::radians(-rotationAmount));
 	}
 
-	if (input.isKeyDown(EngineKey_DownArrow))
+	if (input.IsKeyDown(EngineKey::DownArrow))
 	{
 		controller.rotate(0.0f, glm::radians(rotationAmount));
 	}
 
-	if (input.isKeyDown(EngineKey_RightArrow))
+	if (input.IsKeyDown(EngineKey::RightArrow))
 	{
 		controller.rotate(glm::radians(-rotationAmount), 0.0f);
 	}
 
-	if (input.isKeyDown(EngineKey_LeftArrow))
+	if (input.IsKeyDown(EngineKey::LeftArrow))
 	{
 		controller.rotate(glm::radians(rotationAmount), 0.0f);
 	}
 
-	if (input.isKeyDown(EngineKey_Z))
+	if (input.IsKeyDown(EngineKey::Z))
 	{
 		controller.zoom(translationAmount);
 	}
 
-	if (input.isKeyDown(EngineKey_S))
+	if (input.IsKeyDown(EngineKey::S))
 	{
 		controller.zoom(-translationAmount);
 	}
