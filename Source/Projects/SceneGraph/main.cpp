@@ -2,8 +2,6 @@
 #include <Core/SceneGraph/SceneNode.hpp>
 #include <Core/Graphics/Renderers/ForwardRenderer.hpp>
 
-// TODO : Set debug name for all vulkan resources
-
 class SceneGraphSample : public BaseSampleApp
 {
 public:
