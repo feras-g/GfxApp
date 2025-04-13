@@ -1,5 +1,4 @@
 #include <Core/App/BaseSampleApp.h>
-#include <Core/EngineImGui.h>
 
 #include <Core/Graphics/Gltf.hpp>
 #include <Core/Graphics/Mesh.h>
@@ -48,8 +47,6 @@ void GltfSample::sampleInit()
 	RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
 	Window& window = m_pEngine->getWindowRef();
 
-	EngineImGui::init(window.getHandle(), renderBackend);
-
 	struct ModelDesc
 	{
 		const char* path;
@@ -88,7 +85,7 @@ void GltfSample::sampleInit()
 		COUNTACH,
 	};
 
-	m_Scene.createFromFile(renderBackend, modelPath[MIXAMO_RACER].path, modelPath[MIXAMO_RACER].loadOption);
+	m_Scene.createFromFile(renderBackend, modelPath[GRID].path, modelPath[GRID].loadOption);
 	m_Grid.createFromFile(renderBackend, modelPath[GRID].path, modelPath[GRID].loadOption);
 
 	m_ForwardRenderer.init(renderBackend, m_CommonRenderResources, GLTFScene::s_StaticMeshDescriptorSetLayout, GLTFScene::s_SkinnedMeshDescriptorSetLayout, { Mesh::pushConstantRange });
@@ -103,12 +100,10 @@ void GltfSample::sampleInit()
 void GltfSample::update(float deltaTimeMs, float timeMs)
 {
 	BaseSampleApp::update(deltaTimeMs, timeMs);
-	EngineImGui::beginFrame();
-	displayUI();
-
 	m_Scene.update();
-	m_CanUpdateCamera = UI::isViewportHovered || (m_CommonRenderResources.pActiveCamera == &m_EditorCamera);
-	m_CommonRenderResources.updateFrameData(m_CanUpdateCamera, deltaTimeMs);
+	displayUI();
+	m_CanUpdateCamera = UI::isMouseOverViewport() && (not UI::isMouseOverGizmo()) || m_CommonRenderResources.pActiveCamera->hasUpdatedCameraInEditor();
+	m_CommonRenderResources.updateFrameData(true, deltaTimeMs);
 }
 
 void GltfSample::render()
@@ -136,7 +131,7 @@ void GltfSample::render()
 		{
 			renderBackend.setViewports(1, &viewportDesc);
 			renderBackend.setScissors(1, &scissorDesc);
-			EngineImGui::render(cmdBuffer);
+			UIManager::render(cmdBuffer);
 		}
 		renderBackend.endRenderPass();
 
@@ -173,9 +168,9 @@ void GltfSample::onMouseMove(uint32_t x, uint32_t y)
 
 void mousePick(const Camera& camera, GLTFScene& scene)
 {
-	if (UI::canMousePick)
+	if (UI::canMousePick())
 	{
-		LOG_TRACE("Clicked : {} {}", InputManager::getInstance().mouse.posCursorClient.x, InputManager::getInstance().mouse.posCursorClient.y);
+		LOG_TRACE("Clicked : {} {}", InputManager::Get().PosMouseCursorClient().x, InputManager::Get().PosMouseCursorClient().y);
 
 		glm::vec3 mousePosNDC = glm::vec3((UI::viewportMousePos / UI::viewportSize) * 2.0f - 1.0f, 1.0f);
 		glm::vec4 mousePosViewSpace = glm::inverse(camera.getProjection()) * glm::vec4(mousePosNDC, 1.0f);
@@ -242,48 +237,48 @@ void GltfSample::uiShaderEditor()
 
 void GltfSample::uiCameraEditor()
 {
-	if (EngineImGui::beginWindow("Camera Controls"))
+	if (UIManager::beginWindow("Camera Controls"))
 	{
-		if (EngineImGui::button("Viewport Top View"))
+		if (UIManager::button("Viewport Top View"))
 		{
-			m_EditorCamera.controller.setRadius(50);
-			m_EditorCamera.controller.setPolarAngle(glm::radians(M_PI_OVER_2));
+			m_EditorCamera.controller.setRadius(15);
+			m_EditorCamera.controller.setPolarAngle(glm::radians(90.0f));
 			m_EditorCamera.controller.setAzimuthAngle(glm::radians(0.0f));
 			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
 		}
-		if (EngineImGui::button("Viewport Bottom View"))
+		if (UIManager::button("Viewport Bottom View"))
 		{
-			m_EditorCamera.controller.setRadius(50);
-			m_EditorCamera.controller.setPolarAngle(glm::radians(-M_PI_OVER_2));
+			m_EditorCamera.controller.setRadius(15);
+			m_EditorCamera.controller.setPolarAngle(glm::radians(-90.0f));
 			m_EditorCamera.controller.setAzimuthAngle(glm::radians(0.0f));
 			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
 		}
 
-		if (EngineImGui::button("Viewport Left View"))
+		if (UIManager::button("Viewport Left View"))
 		{
-			m_EditorCamera.controller.setRadius(50);
+			m_EditorCamera.controller.setRadius(15);
 			m_EditorCamera.controller.setPolarAngle(glm::radians(0.0f));
-			m_EditorCamera.controller.setAzimuthAngle(glm::radians(-M_PI_OVER_2));
-			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
-		}
-		if (EngineImGui::button("Viewport Right View"))
-		{
-			m_EditorCamera.controller.setRadius(50);
-			m_EditorCamera.controller.setPolarAngle(glm::radians(0.0f));
-			m_EditorCamera.controller.setAzimuthAngle(glm::radians(M_PI_OVER_2));
+			m_EditorCamera.controller.setAzimuthAngle(glm::radians(-180.0f));
 			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
 		}
 
-		if (EngineImGui::button("Player Camera"))
+		if (UIManager::button("Viewport Right View"))
+		{
+			m_EditorCamera.controller.setRadius(15);
+			m_EditorCamera.controller.setPolarAngle(glm::radians(0.0f));
+			m_EditorCamera.controller.setAzimuthAngle(glm::radians(180.0f));
+			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
+		}
+
+		if (UIManager::button("Player Camera"))
 		{
 			m_CommonRenderResources.pActiveCamera = &m_UserCamera;
 		}
 	}
 
-	
-	m_UserCamera.displayUI();
+	m_CommonRenderResources.pActiveCamera->uiEditorMenu();
 
-	EngineImGui::endWindow();
+	UIManager::endWindow();
 }
 
 void GltfSample::uiSceneViewport()
@@ -302,7 +297,7 @@ void GltfSample::uiSceneViewport()
 
 void GltfSample::cleanup()
 {
-	EngineImGui::cleanup();
+	UIManager::cleanup();
 }
 
 int main()

@@ -43,6 +43,8 @@ public:
 
 protected:
 	uint32_t m_CurrentFrameIndex = 0;
+	uint32_t m_SubmittedFramesCount = 0;
+
 	ResouceDeletionQueue m_deletionQueue;
 
 	static inline Texture defaultTexture;
@@ -73,6 +75,7 @@ public:
 	virtual bool recompileShader(Shader& shader) = 0;
 
 	constexpr uint32_t getCurrentFrameIndex() { return m_CurrentFrameIndex; }
+	constexpr uint32_t getSubmittedFramesCount() { return m_SubmittedFramesCount; }
 
 	virtual void bindVertexBuffer(const CommandBuffer& cmdBuffer, const Buffer& vertexBuffer) = 0;
 	virtual void bindIndexBuffer(const CommandBuffer& cmdBuffer, const Buffer& indexBuffer) = 0;

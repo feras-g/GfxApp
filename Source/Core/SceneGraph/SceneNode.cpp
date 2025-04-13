@@ -52,6 +52,11 @@ void SceneNode::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, con
 
 		mesh->draw(renderBackend, cmdBuffer);
 	}
+
+	for (SceneNode* child : children)
+	{
+		child->Draw(renderBackend, cmdBuffer, graphicsPipeline);
+	}
 }
 
 void SceneNode::SetTranslation(float x, float y, float z)

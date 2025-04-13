@@ -8,29 +8,27 @@
 #include <Core/Window/Input.h>
 
 Camera::Camera(glm::vec3 pos, glm::vec3 target, glm::vec3 up, float fovDegrees, float aspectRatio, float zNear, float zFar)
-	: m_Position(pos), m_Target(target), m_Up(up), m_fovDegrees(fovDegrees), m_AspectRatio(aspectRatio), zNear(zNear), m_zFar(zFar), m_ProjectionNeedsUpdate(true)
+	: m_fovDegrees(fovDegrees), m_AspectRatio(aspectRatio), zNear(zNear), m_zFar(zFar)
 {
-	setPosition(m_Position);
-	setTarget(m_Target);
+	setPosition(pos);
+	setTarget(target);
+	setUpVector(up);
+
 	updateView();
 	updateProj();
-
 }
 
 void Camera::init(float fovDegrees, float aspectRatio, float zNear, float zFar)
 {
-	setPosition(m_Position);
-	setTarget(m_Target);
-	m_CameraCPUData.view = glm::lookAt(m_Position, m_Target, m_Up);
+	m_CameraCPUData.view = glm::lookAt(controller.getPosition(), controller.getTarget(), controller.getUpVector());
 	m_CameraCPUData.projection = glm::perspective(glm::radians(fovDegrees), m_AspectRatio, zNear, zFar);
 	m_fovDegrees = fovDegrees;
 	m_AspectRatio = aspectRatio;
 	zNear = zNear;
 	m_zFar = zFar; 
-	m_ProjectionNeedsUpdate = true;
 }
 
-void Camera::update(float deltaTime)
+void Camera::update(float deltaTimeMs)
 {
 	InputManager& input = InputManager::Get();
 
@@ -59,12 +57,22 @@ void Camera::update(float deltaTime)
 
 	if (input.IsKeyDown(EngineKey::Z))
 	{
-		controller.zoom(translationAmount);
+		controller.translate(0,0,1 * deltaTimeMs);
 	}
 
 	if (input.IsKeyDown(EngineKey::S))
 	{
-		controller.zoom(-translationAmount);
+		controller.translate(0,0,-1 * deltaTimeMs);
+	}
+
+	if (input.IsKeyDown(EngineKey::Q))
+	{
+		controller.translate(-1 * deltaTimeMs, 0, 0);
+	}
+
+	if (input.IsKeyDown(EngineKey::D))
+	{
+		controller.translate(1 * deltaTimeMs, 0, 0);
 	}
 
 	setPosition(controller.getPosition());
@@ -75,87 +83,89 @@ void Camera::update(float deltaTime)
 
 }
 
-void Camera::displayUI()
+void Camera::uiEditorMenu()
 {
-	EngineImGui::separatorText("User Camera Projection Matrix");
-	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("Vertical FOV (degrees)", m_fovDegrees);
-	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("Aspect Ratio", m_AspectRatio);
-	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("zNear", zNear, 0.025f);
-	m_ProjectionNeedsUpdate |= EngineImGui::inputDragFloat("zFar", m_zFar, 0.025f);
+	UIManager::separatorText("User Camera Projection Matrix");
+	m_hasUpdatedCameraInEditorMenu = false;
+	m_hasUpdatedCameraInEditorMenu |= UIManager::inputFloat("Vertical FOV (degrees)", m_fovDegrees);
+	m_hasUpdatedCameraInEditorMenu |= UIManager::inputFloat("Aspect Ratio", m_AspectRatio);
+	m_hasUpdatedCameraInEditorMenu |= UIManager::inputFloat("zNear", zNear);
+	m_hasUpdatedCameraInEditorMenu |= UIManager::inputFloat("zFar", m_zFar);
 
-	EngineImGui::printColumMajorMat4x4(glm::value_ptr(m_CameraCPUData.projection));
+	UIManager::printColumMajorMat4x4(glm::value_ptr(m_CameraCPUData.projection));
 
-	EngineImGui::separatorText("User Camera View Matrix");
-	m_ProjectionNeedsUpdate |= controller.ui();
-	EngineImGui::printColumMajorMat4x4(glm::value_ptr(m_CameraCPUData.view), "Right Vector", "Up Vector", "Forward Vector", "World Space Position");
-
-	if (m_ProjectionNeedsUpdate)
-	{
-		updateProj();
-		m_ProjectionNeedsUpdate = false;
-	}
+	UIManager::separatorText("User Camera View Matrix");
+	m_hasUpdatedCameraInEditorMenu |= controller.ui();
+	UIManager::printColumMajorMat4x4(glm::value_ptr(m_CameraCPUData.view), "Right Vector", "Up Vector", "Forward Vector", "World Space Position");
 }
 
 void Camera::setAspectRatio(float aspectRatio)
 {
 	this->m_AspectRatio = aspectRatio;
-	m_ProjectionNeedsUpdate = true;
 }
 
 void Camera::rotate(glm::vec2 mouseClickPos)
 {
-	if (m_isFirstMiddleMouseClick)
+	static glm::vec2 lastMousePos = glm::vec2(0);
+	if (m_beginRotation)
 	{
-		m_isFirstMiddleMouseClick = false;
-		m_LastMiddleMouseClickPos = mouseClickPos;
+		m_beginRotation = false;
+		lastMousePos = mouseClickPos;
 	}
 
-	glm::vec2 mouseDelta = (mouseClickPos - m_LastMiddleMouseClickPos) * 0.1f;
-	m_LastMiddleMouseClickPos = mouseClickPos;
+	glm::vec2 mouseDelta = (mouseClickPos - lastMousePos) * 0.1f;
+	lastMousePos = mouseClickPos;
 	controller.rotate(glm::radians(mouseDelta.x), glm::radians(mouseDelta.y));
 }
 
 void Camera::pan(glm::vec2 middleMouseClickPos)
 {
-	if (m_isFirstMiddleMouseClick)
+	static glm::vec2 lastMousePos = glm::vec2(0);
+
+	if (m_beginPan)
 	{
-		m_isFirstMiddleMouseClick = false;
-		m_LastMiddleMouseClickPos = middleMouseClickPos;
+		m_beginPan = false;
+		lastMousePos = middleMouseClickPos;
 	}
 
-	glm::vec2 mouseDelta = middleMouseClickPos - m_LastMiddleMouseClickPos;
-	m_LastMiddleMouseClickPos = middleMouseClickPos;
+	glm::vec2 mouseDelta = middleMouseClickPos - lastMousePos;
+	lastMousePos = middleMouseClickPos;
 	controller.pan(-mouseDelta * 0.007f);
 }
 
 void Camera::zoom(glm::vec2 rightMouseClickPos)
 {
-	if (m_isFirstRightClickMouse)
+	static glm::vec2 lastMousePos = glm::vec2(0);
+
+	if (m_beginZoom)
 	{
-		m_isFirstRightClickMouse = false;
-		m_LastRightClickMousePos = rightMouseClickPos;
+		m_beginZoom = false;
+		lastMousePos = rightMouseClickPos;
 	}
 
-	glm::vec2 mouseDelta = rightMouseClickPos - m_LastRightClickMousePos;
-	m_LastRightClickMousePos = rightMouseClickPos;
+	glm::vec2 mouseDelta = rightMouseClickPos - lastMousePos;
+	lastMousePos = rightMouseClickPos;
 	controller.zoom(mouseDelta.x * 0.01f);
 }
 
 void Camera::setPosition(glm::vec3 position)
 {
 	controller.setPosition(position);
-	m_Position = position;
 }
 
 void Camera::setTarget(glm::vec3 target)
 {
 	controller.setTarget(target);
-	m_Target = target;
+}
+
+void Camera::setUpVector(glm::vec3 up)
+{
+	controller.setUpVector(up);
 }
 
 void Camera::updateView()
 {
-	m_CameraCPUData.view = glm::lookAt(m_Position, m_Target, m_Up);
+	m_CameraCPUData.view = glm::lookAt(controller.getPosition(), controller.getTarget(), controller.getUpVector());
 }
 
 void Camera::updateProj()

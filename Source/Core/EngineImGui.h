@@ -26,11 +26,11 @@ enum UIWindowFlags
 	WF_ALWAYS_FIT_CONTENT = 1 << 2,
 };
 
-class EngineImGui
+class UIManager
 {
 public:
 	static void init(WindowHandle windowHandle, RenderBackend& renderBackend);
-	static void beginFrame();
+	static void beginNewFrame();
 	static void render(const CommandBuffer& cmdBuffer);
 	static void cleanup();
 
@@ -54,14 +54,18 @@ public:
 	static void textRed(const char* text) { textColored(text, 1.0f, 0.0f, 0.0f, 1.0f); }
 	static void textGreen(const char* text) { textColored(text, 0.0f, 1.0f, 0.0f, 1.0f); }
 
-	static bool inputDragVec3(const char* label, float xyz[3], float increment = 1.0f);
-	static bool inputDragFloat(const char* label, float& x, float increment = 1.0f);
 	static bool inputDragInt(const char* label, int& x, int increment = 1);
-	static bool inputVec4(const char* label, float xyzw[4]);
-	static bool inputDragVec4(const char* label, float& x, float& y, float& z, float& w, float increment = 1.0f);
+
+	static bool inputFloat(const char* label, float& x);
+	static bool inputFloat3(const char* label, float xyz[3]);
+	static bool inputFloat4(const char* label, float xyzw[4]);
+
+	static bool inputDragFloat(const char* label, float& x, float increment = 1.0f);
+	static bool inputDragFloat3(const char* label, float xyz[3], float increment = 1.0f);
+	static bool inputDragFloat4(const char* label, float& x, float& y, float& z, float& w, float increment = 1.0f);
 
 	/* minValue/maxValue : min/max value allowed for each element of the matrix */
-	static bool inputDragMat4x4(const char* label, float mat4x4[16], float increment = 1.0f);
+	static bool inputDragFloat4x4(const char* label, float mat4x4[16], float increment = 1.0f);
 
 	static bool beginTabBar(const char* title);
 	static bool beginTabItem(const char* title);
@@ -110,6 +114,7 @@ public:
 	static void renderGizmo(Camera& camera);
 	static void renderInspector(const GLTFScene& scene);
 	static void renderSceneTree(const GLTFScene& scene);
+	static void renderStatistics(std::span<std::pair<const char*, double>> labeledStatistic);
 
 	/* Mouse position inside the viewport window */
 	static inline glm::vec2 viewportMousePos;
@@ -117,12 +122,15 @@ public:
 	/* Viewport window dimensions, corresponding to the displayed texture dimensions */
 	static inline glm::vec2 viewportSize;
 	static inline float viewportAspectRatio = 1.0f;
-	
-	/* True if mouse is hovering the viewport window */
-	static inline bool isViewportHovered = false;
-	static inline bool canMousePick = false;
-	
+
+	static constexpr bool isMouseOverViewport() { return m_IsMouseOverViewport; };
+	static constexpr bool canMousePick() { return m_CanMousePick; };
+	static constexpr bool isMouseOverGizmo() { return m_isMouseOverGizmo; };
+
 	static inline GltfMesh* pSelectedMesh = nullptr;
 	static inline AABB* pSelectedAABB = nullptr;
 protected:
+	static inline bool m_CanMousePick = false;
+	static inline bool m_IsMouseOverViewport = false;
+	static inline bool m_isMouseOverGizmo = false;
 };

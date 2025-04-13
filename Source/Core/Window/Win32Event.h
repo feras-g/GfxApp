@@ -7,7 +7,7 @@
 class Win32Event : public Event
 {
 public:
-	LRESULT CALLBACK HandleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+	LRESULT CALLBACK HandleEvents(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 	
 	void OnClose();
 	void OnMouseMove(LPARAM lParam);

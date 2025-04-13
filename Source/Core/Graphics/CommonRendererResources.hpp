@@ -7,6 +7,8 @@
 
 struct CommonRenderResources
 {
+	RenderBackend* pRenderBackend = nullptr;
+
 	struct Config
 	{
 		/* Dimensions of the final render attachment */
@@ -32,5 +34,4 @@ struct CommonRenderResources
 	/* Update the CPU and GPU buffers for the current frame's info */
 	void updateFrameData(bool canUpdate, float deltaTimeMs);
 
-	RenderBackend* pRenderBackend = nullptr;
 };

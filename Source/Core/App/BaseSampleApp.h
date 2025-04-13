@@ -10,7 +10,7 @@
 
 /* 
 	Base class handling the boilerplate init/update of functionalities usually common to sample apps 
-	(i.e default window initialization, camera movement updates ...)
+	(i.e default window initialization, camera movement updates, UI ...)
 */
 
 class BaseSampleApp : public App
@@ -18,14 +18,17 @@ class BaseSampleApp : public App
 public:
 	void init(const char* appName);
 	void update(float deltaTimeMs, float timeMs) override;
+	void cleanup() override;
 	virtual void sampleInit() = 0;
 
 	void onWindowSizeChanged(uint32_t width, uint32_t height) override;
-	void onMouseMove(uint32_t x, uint32_t y) override;
 	void onLeftMouseButtonDown(uint32_t x, uint32_t y) override;
 	void onMiddleMouseButtonDown(uint32_t x, uint32_t y) override;
 	void onRightMouseButtonDown(uint32_t x, uint32_t y) override;
+	void onMouseMove(uint32_t x, uint32_t y) override;
 	void onMouseWheel(int zDelta) override;
+
+	void uiCameraEditor();
 
 protected:
 	Camera m_UserCamera;

@@ -91,10 +91,12 @@ Sampler getSampler(RenderBackend& renderBackend, cgltf_sampler* pSampler)
 	// https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#textures
 	Sampler sampler;
 
+
 	if (nullptr == pSampler)
 	{
 		// https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#textures
 		// When texture.sampler is undefined, a sampler with repeat wrapping (in both directions) and auto filtering MUST be used.
+		sampler.debugName = "GLTF Default Sampler";
 		sampler.desc.filtering.minFilter = TexelFilter::LINEAR;
 		sampler.desc.filtering.magFilter = TexelFilter::LINEAR;
 		sampler.desc.filtering.mipFilter = TexelFilter::LINEAR;
@@ -104,7 +106,7 @@ Sampler getSampler(RenderBackend& renderBackend, cgltf_sampler* pSampler)
 	}
 	else
 	{
-		// Default 
+		sampler.debugName = "GLTF Sampler";
 		sampler.desc.addressMode.W = SamplerAddressMode::REPEAT;
 		sampler.desc.filtering.mipFilter = TexelFilter::LINEAR;
 
@@ -280,20 +282,6 @@ bool GLTFScene::createFromFile(RenderBackend& renderBackend, const char* filenam
 	}
 
 	return true;
-}
-
-glm::mat4 GLTFScene::getGlobalMatrix(const Node& node)
-{
-	glm::mat4 globalMat = node.getLocalMatrix();
-
-	int parentIdx = node.parentNodeIndex;
-	while (parentIdx != -1)
-	{
-		globalMat = nodes[parentIdx].getLocalMatrix() * globalMat;
-		parentIdx = nodes[parentIdx].parentNodeIndex;
-	}
-
-	return globalMat;
 }
 
 void GLTFScene::createTextures(RenderBackend& renderBackend, cgltf_texture* gltfTextures, uint32_t textureCount)
@@ -529,7 +517,7 @@ void GLTFScene::printSceneStats()
 void GLTFScene::update()
 {
 	int currentAnimationIndex = 0;
-	updateSkinnedMeshAnimation(currentAnimationIndex, Timer::getTime());
+	updateAnimation(currentAnimationIndex, Timer::getTime());
 }
 
 void GLTFScene::drawStaticMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer)
@@ -594,7 +582,20 @@ void GLTFScene::drawSkinnedMeshes(RenderBackend& renderBackend, const Descriptor
 	}
 }
 
-void GLTFScene::updateSkinnedMeshAnimation(size_t animationIndex, float time)
+glm::mat4 GLTFScene::getNodeGlobalMatrix(const Node& node)
+{
+	glm::mat4 mat = node.getLocalMatrix();
+
+	int parentIdx = node.parentNodeIndex;
+	if (parentIdx != -1)
+	{
+		mat = getNodeGlobalMatrix(nodes[parentIdx]) * mat;
+	}
+
+	return mat;
+}
+
+void GLTFScene::updateAnimation(size_t animationIndex, float time)
 {
 	if (animations.empty())
 	{
@@ -632,29 +633,22 @@ void GLTFScene::updateSkinnedMeshAnimation(size_t animationIndex, float time)
 
 	if (not skins.empty())
 	{
-		for (int jointNodeIdx : skins[0].jointNodesIndices)
+		for (int nodeIndex : skins[0].jointNodeIndices)
 		{
-			updateSkinnedMeshJoint(nodes[jointNodeIdx]);
+			/*	To get the global transform of the current joint,
+			 *  we first need to get the global transform of the parent,
+			 *  then multiply it with the local transform of the current joint
+			 */
+
+			Node& jointNode = nodes[nodeIndex];
+			Joint& jointObject = joints[jointNode.jointObjectIndex];
+
+			jointObject.jointMatrix = getNodeGlobalMatrix(jointNode) * jointNode.inverseBindMatrix;
 		}
 	}
 
 	/* Update joints GPU buffer */
 	memcpy(m_MeshSkeletonGPUBuffer.mapPtr, joints.data(), sizeof(Joint) * joints.size());
-}
-
-void GLTFScene::updateSkinnedMeshJoint(Node& jointNode)
-{
-	/*	To get the global transform of the current joint,
-	 *  we first need to get the global transform of the parent,
-	 *  then multiply it with the local transform of the current joint
-	 */
-
-	joints[jointNode.jointIndex].jointMatrix = getGlobalMatrix(jointNode) * jointNode.inverseBindMatrix;
-
-	for (int childIdx : jointNode.childNodesIndices)
-	{
-		updateSkinnedMeshJoint(nodes[childIdx]);
-	}
 }
 
 void GLTFScene::createMaterials(RenderBackend& renderBackend, cgltf_material* cgltfMaterials, size_t cgltfMaterialsCount)
@@ -864,6 +858,7 @@ static void loadAnimations(GLTFScene& scene, cgltf_animation* cgltfAnimation, ui
 
 static void setNodeTransform(const cgltf_node& cgltfNode, Node& node)
 {
+	/* Local matrix */
 	if (cgltfNode.has_translation)
 	{
 		node.translation = glm::make_vec3(cgltfNode.translation);
@@ -883,6 +878,11 @@ static void setNodeTransform(const cgltf_node& cgltfNode, Node& node)
 	{
 		node.localMatrix = glm::make_mat4x4(cgltfNode.matrix);
 	}
+
+	
+	/* Global matrix */
+	cgltf_node_transform_world(&cgltfNode, glm::value_ptr(node.globalMatrix));
+	
 }
 
 /*
@@ -959,7 +959,7 @@ static void processGltfNode(GLTFScene& scene, const cgltf_node& cgltfNode, Node*
 
 				Node* pJointNode = getNode(scene, *cgltfJointNode);
 				setNodeTransform(*cgltfJointNode, *pJointNode);
-				skin.jointNodesIndices.push_back(pJointNode->nodeIndex);
+				skin.jointNodeIndices.push_back(pJointNode->nodeIndex);
 				pJointNode->name = cgltfJointNode->name ? cgltfJointNode->name : "JointNode_" + std::to_string(jointIdx);
 
 				/*	To get the global transform of the current joint,
@@ -969,9 +969,10 @@ static void processGltfNode(GLTFScene& scene, const cgltf_node& cgltfNode, Node*
 
 				glm::mat4 globalNodeTransform;
 				cgltf_node_transform_world(cgltfJointNode, glm::value_ptr(globalNodeTransform));
+				assert(globalNodeTransform == pJointNode->globalMatrix);
 				cgltf_accessor_read_float(cgltfNode.skin->inverse_bind_matrices, jointIdx, glm::value_ptr(pJointNode->inverseBindMatrix), 16);
 
-				pJointNode->jointIndex = scene.joints.size();
+				pJointNode->jointObjectIndex = scene.joints.size();
 				Joint& joint = scene.joints.emplace_back();
 				joint.jointMatrix = globalNodeTransform * pJointNode->inverseBindMatrix;
 			}

@@ -1,6 +1,6 @@
 #include <Core/App/BaseSampleApp.h>
 #include <Core/EngineImGui.h>
- 
+
 class ExampleImGuiApp : public BaseSampleApp
 {
 public:
@@ -12,13 +12,12 @@ public:
 
 void ExampleImGuiApp::sampleInit()
 {
-	EngineImGui::init(m_pEngine->getWindowRef().getHandle(), *m_pRenderBackend);
 	LOG_INFO("Initialized ExampleImGuiApp");
 }
 
 void ExampleImGuiApp::update(float deltaTimeMs, float timeMs)
 {
-	EngineImGui::beginFrame();
+	BaseSampleApp::update(deltaTimeMs, timeMs);
 }
 
 void ExampleImGuiApp::render()
@@ -26,7 +25,7 @@ void ExampleImGuiApp::render()
 	RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
 	CommandBuffer cmdBuffer = renderBackend.beginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 	renderBackend.beginRenderPassSwapchain();
-	EngineImGui::render(cmdBuffer);
+	UIManager::render(cmdBuffer);
 	renderBackend.endRenderPass();
 	renderBackend.submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
@@ -34,8 +33,7 @@ void ExampleImGuiApp::render()
 void ExampleImGuiApp::cleanup()
 {
 	m_pRenderBackend->waitIdleGPU();
-	EngineImGui::cleanup();
-	App::cleanup();
+	BaseSampleApp::cleanup();
 }
 
 int main()

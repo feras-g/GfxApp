@@ -35,8 +35,7 @@ public:
 	void drawStaticMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer);
 	void drawSkinnedMeshes(RenderBackend& renderBackend, const DescriptorSet& frameDescriptorSet, const GraphicsPipeline& pipeline, CommandBuffer cmdBuffer);
 
-	void updateSkinnedMeshAnimation(size_t animationIndex, float time);
-	void updateSkinnedMeshJoint(Node& node);
+	void updateAnimation(size_t animationIndex, float time);
 
 	bool loadFlipY() { return m_FlipY; };
 	
@@ -88,7 +87,7 @@ public:
 	std::vector<std::string> materialNames;
 	std::vector<Mesh> meshes;
 
-	glm::mat4 getGlobalMatrix(const Node& node);
+	glm::mat4 getNodeGlobalMatrix(const Node& node);
 
 protected:
 	bool m_FlipY = false;
@@ -144,7 +143,7 @@ struct Node
 	int parentNodeIndex = -1;
 	int nodeIndex = -1;
 	int meshIndex = -1;
-	int jointIndex = -1;
+	int jointObjectIndex = -1;
 	int skinIndex = -1;
 
 	std::vector<int> childNodesIndices;
@@ -152,6 +151,7 @@ struct Node
 	/* Joint */
 	glm::mat4 inverseBindMatrix = glm::identity<glm::mat4>();	/* The matrix transforming geometry from object space to joint space */
 
+	/* Local transform */
 	glm::vec3 translation = glm::vec3(0);
 	glm::quat rotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
 	glm::vec3 scale = glm::vec3(1);
@@ -161,6 +161,8 @@ struct Node
 	{
 		return glm::translate(glm::mat4(1.0f), translation) * glm::mat4(rotation) * glm::scale(glm::mat4(1.0f), scale) * localMatrix;
 	}
+
+	glm::mat4 globalMatrix = glm::identity<glm::mat4>();
 };
 
 struct GltfMesh
@@ -267,5 +269,5 @@ struct AnimationData
 
 struct Skin
 {
-	std::vector<int> jointNodesIndices;
+	std::vector<int> jointNodeIndices;
 };

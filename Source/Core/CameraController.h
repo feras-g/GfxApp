@@ -10,68 +10,68 @@ class ICameraController
 {
 public:
 	/* 
-		Translates the camera position by a given offset and returns the view matrix.
+		Translates the camera position by a given offset.
 
-		@param view[out] The resulting view matrix
-		@param pos[in, out] The camera position
-		@param target[in, out] The camera target
-		@param up[in, out] The camera up axis
-		@param offset[in]	 The camera translation offset
+		@param tx, ty, tz[in]	 The camera translation offsets
 		
 		return void
 	*/
 
-	virtual glm::vec3& getPosition() { return m_Position; }
+	virtual void translate(float x, float y, float z) = 0;
+
+	constexpr bool isUpdated() { return m_bIsUpdated; }
+
+	glm::vec3 const& getPosition() const { return m_Position; }
+	glm::vec3 const& getTarget() const { return m_Target; }
+	glm::vec3 const& getUpVector() const { return m_Up; }
+
+	void setTarget(glm::vec3 target) { m_Target = target; m_bIsUpdated = true; }
+	void setPosition(glm::vec3 position) { m_Position = position; m_bIsUpdated = true; }
+	void setUpVector(glm::vec3 up) { m_Up = up; m_bIsUpdated = true; }
 
 protected:
+	bool m_bIsUpdated = false;
+
 	glm::vec3 m_Up{ 0.0f, 1.0f, 0.0f };
-	glm::vec3 m_Position{ 0.0f, 0.0f, 10.0f }; // Camera position in cartesian coordinates
+	glm::vec3 m_Position{ 0.0f, 0.0f, 1.0f };
 	glm::vec3 m_Target{ 0.0f, 0.0f, 1.0f };
 };
 
 class FlyCameraController : public ICameraController
 {
 public:
-	void translate(glm::mat4& view, glm::vec3& pos, glm::vec3& target, glm::vec3& up, const glm::vec3& translation);
+	virtual void translate(float tx, float ty, float tz) final override;
 	void rotate();
 };
 
-class OrbitCameraController : ICameraController
+class OrbitCameraController : public ICameraController
 {
 public:
+	void translate(float tx, float ty, float tz) final override;
 	void rotate(float yawAngleRadians, float pitchAngleRadians);
 	void pan(glm::vec2 offset);
 	void zoom(float amount);
 
-	constexpr bool isUpdated() { return m_bIsUpdated; }
-
-	/* Returns cartesian coordinate position from spherical coordinates */
-	glm::vec3 const & getPosition() const;
-	glm::vec3 const & getTarget() const;
-
-	void setTarget(glm::vec3 target) { m_Target = target; m_bIsUpdated = true;}
-	void setPosition(glm::vec3 position) { m_Position = position; m_bIsUpdated = true;}
-	
 	void setRadius(float radius) { m_Rho = radius;	updatePosition(); }
 	void setAzimuthAngle(float angleRadians) { m_Theta = angleRadians;	updatePosition(); }
 	void setPolarAngle(float angleRadians) { m_Phi = angleRadians;	updatePosition(); }
 
 	bool ui();
+	void updatePosition();
 
 protected:
 	void rotateAzimuth(float radians);
 	void rotatePolar(float radians);
-	void updatePosition();
 
 	const char* m_DebugName = "OrbitCameraController";
 	// Camera position in cartesian coordinates
 	// Arcball sphere center - camera is rotated around this point
 
 	float m_kMinimumRadius = 0.0f;
-	float m_Rho = m_kMinimumRadius; // Radius of the sphere
+	float m_Rho = 0.0f; // Radius of the sphere
 
 	float m_Phi = 0.0f; // Polar angle - Inclination - [0; PI]
-	float m_Theta = M_PI_OVER_2; // Azimuth -  [0; 2*PI]
+	float m_Theta = -M_PI_OVER_2; // Azimuth -  [0; 2*PI]
 
 	glm::vec3 m_ForwardVec{0.0f, 0.0f, -1.0f};
 	glm::vec3 m_RightVec{ 1.0f, 0.0f, 0.0f };
@@ -79,6 +79,4 @@ protected:
 
 	float m_PanSensitivity = 2;
 	float m_ZoomSensitivity = 2;
-
-	bool m_bIsUpdated = false;
 };

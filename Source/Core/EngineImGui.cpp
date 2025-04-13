@@ -18,7 +18,7 @@
 
 constexpr uint32_t MAX_TEXTURE_COUNT = 64;
 
-void EngineImGui::init(WindowHandle windowHandle, RenderBackend& renderBackend)
+void UIManager::init(WindowHandle windowHandle, RenderBackend& renderBackend)
 {
     m_pGraphicsBackend = &renderBackend;
     ImGui::CreateContext();
@@ -76,7 +76,7 @@ void EngineImGui::init(WindowHandle windowHandle, RenderBackend& renderBackend)
 
 }
 
-void EngineImGui::beginFrame()
+void UIManager::beginNewFrame()
 {
 #ifdef ENGINE_PLATFORM_VULKAN
     ImGui_ImplVulkan_NewFrame();
@@ -89,7 +89,7 @@ void EngineImGui::beginFrame()
     ImGui::NewFrame();
 }
 
-void EngineImGui::render(const CommandBuffer& cmdBuffer)
+void UIManager::render(const CommandBuffer& cmdBuffer)
 {
     ImGui::Render();
 #ifdef ENGINE_PLATFORM_VULKAN
@@ -98,7 +98,7 @@ void EngineImGui::render(const CommandBuffer& cmdBuffer)
 #endif // ENGINE_PLATFORM_VULKAN
 }
 
-void EngineImGui::cleanup()
+void UIManager::cleanup()
 {
 #ifdef ENGINE_PLATFORM_VULKAN
     ImGui_ImplVulkan_Shutdown();
@@ -111,7 +111,7 @@ void EngineImGui::cleanup()
     ImGui::DestroyContext();
 }
 
-bool EngineImGui::beginWindow(const char* name, UIWindowFlags flags)
+bool UIManager::beginWindow(const char* name, UIWindowFlags flags)
 {
     ImGuiWindowFlags imguiWinFlags = 0;
     if (!!(flags & UIWindowFlags::WF_ALWAYS_FIT_CONTENT))
@@ -121,19 +121,19 @@ bool EngineImGui::beginWindow(const char* name, UIWindowFlags flags)
     return ImGui::Begin(name, 0, imguiWinFlags);
 }
 
-void EngineImGui::endWindow()
+void UIManager::endWindow()
 {
     ImGui::End();
 }
 
-int EngineImGui::listBox(const char* name, const char* items[], size_t itemCount)
+int UIManager::listBox(const char* name, const char* items[], size_t itemCount)
 {
     static int currentSelectedItem = 0;
     ImGui::ListBox(name, &currentSelectedItem, items, itemCount, 4);
     return currentSelectedItem;
 }
 
-void EngineImGui::image(const Texture& texture, const Sampler& sampler, const char* name, int mipLevel)
+void UIManager::image(const Texture& texture, const Sampler& sampler, const char* name, int mipLevel)
 {
     if (not m_Textures.contains(texture.gfxApiResourceHandle))
     {
@@ -157,12 +157,12 @@ void EngineImGui::image(const Texture& texture, const Sampler& sampler, const ch
     ImGui::SameLine();
 }
 
-bool EngineImGui::button(const char* name)
+bool UIManager::button(const char* name)
 {
     return ImGui::Button(name);
 }
 
-void EngineImGui::text(const char* fmt, ...)
+void UIManager::text(const char* fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
@@ -170,17 +170,22 @@ void EngineImGui::text(const char* fmt, ...)
     va_end(args);
 }
 
-void EngineImGui::textColored(const char* text, float r, float g, float b, float a)
+void UIManager::textColored(const char* text, float r, float g, float b, float a)
 {
     ImGui::TextColored({ r, g, b, a }, text);
 }
 
-bool EngineImGui::inputVec4(const char* label, float xyzw[4])
+bool UIManager::inputFloat(const char* label, float& x)
+{
+    return ImGui::InputFloat(label, &x);
+}
+
+bool UIManager::inputFloat4(const char* label, float xyzw[4])
 {
     return ImGui::InputFloat4(label, xyzw);
 }
 
-bool EngineImGui::inputDragVec4(const char* label, float& x, float& y, float& z, float& w, float increment)
+bool UIManager::inputDragFloat4(const char* label, float& x, float& y, float& z, float& w, float increment)
 {
     ImGui::Text(label);
     float arr[4]{ x, y, z, w };
@@ -198,22 +203,27 @@ bool EngineImGui::inputDragVec4(const char* label, float& x, float& y, float& z,
     return isUpdated;
 }
 
-bool EngineImGui::inputDragVec3(const char* label, float xyz[3], float increment)
+bool UIManager::inputDragFloat3(const char* label, float xyz[3], float increment)
 {
     return ImGui::DragFloat3(label, xyz, increment);
 }
 
-bool EngineImGui::inputDragFloat(const char* label, float& x, float increment)
+bool UIManager::inputFloat3(const char* label, float xyz[3])
+{
+    return ImGui::InputFloat3(label, xyz);
+}
+
+bool UIManager::inputDragFloat(const char* label, float& x, float increment)
 {
     return ImGui::DragFloat(label, &x, increment);
 }
 
-bool EngineImGui::inputDragInt(const char* label, int& x, int increment)
+bool UIManager::inputDragInt(const char* label, int& x, int increment)
 {
     return ImGui::DragInt(label, &x, increment);
 }
 
-bool EngineImGui::inputDragMat4x4(const char* label, float mat4x4[16], float increment)
+bool UIManager::inputDragFloat4x4(const char* label, float mat4x4[16], float increment)
 {
     std::string strLabel = label;
 
@@ -241,32 +251,32 @@ bool EngineImGui::inputDragMat4x4(const char* label, float mat4x4[16], float inc
 }
 
 
-bool EngineImGui::wantCaptureMouse()
+bool UIManager::wantCaptureMouse()
 {
     return ImGui::GetIO().WantCaptureMouse;
 }
 
-bool EngineImGui::isWindowHovered()
+bool UIManager::isWindowHovered()
 {
     return ImGui::IsWindowHovered();
 }
 
-bool EngineImGui::isItemHovered()
+bool UIManager::isItemHovered()
 {
     return ImGui::IsItemHovered();
 }
 
-glm::vec2 EngineImGui::getItemSize()
+glm::vec2 UIManager::getItemSize()
 {
     return { ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y };
 }
 
-void EngineImGui::separatorText(const char* text)
+void UIManager::separatorText(const char* text)
 {
     ImGui::SeparatorText(text);
 }
 
-void EngineImGui::printColumMajorMat4x4(float mat[16], const char* titleCol1, const char* titleCol2, const char* titleCol3, const char* titleCol4)
+void UIManager::printColumMajorMat4x4(float mat[16], const char* titleCol1, const char* titleCol2, const char* titleCol3, const char* titleCol4)
 {
     if (ImGui::BeginTable("##table", 4, ImGuiTableFlags_Borders))
     {
@@ -301,32 +311,32 @@ void EngineImGui::printColumMajorMat4x4(float mat[16], const char* titleCol1, co
     }
 }
 
-bool EngineImGui::beginTabBar(const char* title)
+bool UIManager::beginTabBar(const char* title)
 {
    return ImGui::BeginTabBar(title);
 }
 
-bool EngineImGui::beginTabItem(const char* title)
+bool UIManager::beginTabItem(const char* title)
 {
     return ImGui::BeginTabItem(title);
 }
 
-void EngineImGui::endTabItem()
+void UIManager::endTabItem()
 {
     ImGui::EndTabItem();
 }
 
-void EngineImGui::endTabBar()
+void UIManager::endTabBar()
 {
     ImGui::EndTabBar();
 }
 
-void EngineImGui::sameLine()
+void UIManager::sameLine()
 {
     ImGui::SameLine();
 }
 
-glm::vec2 EngineImGui::getMousePosInsideItem()
+glm::vec2 UIManager::getMousePosInsideItem()
 {
     const ImVec2 mousePos = ImGui::GetMousePos();
     const ImVec2 itemTopLeftCorner = ImGui::GetCursorScreenPos();
@@ -455,6 +465,19 @@ void UI::renderSceneTree(const GLTFScene& scene)
     ImGui::End();
 }
 
+void UI::renderStatistics(std::span<std::pair<const char*, double>> labeledTiming)
+{
+    ImGui::ShowMetricsWindow();
+    if (ImGui::Begin("Statistics"))
+    {
+        for (const std::pair<const char*, double>& timing : labeledTiming)
+        {
+            ImGui::Text("%s : %f", timing.first, timing.second);
+        }
+    }
+    ImGui::End();
+}
+
 void UI::renderSceneViewport(Camera& camera, const Texture& viewportTexture, const Sampler& sampler)
 {
     ImGuiWindowFlags imguiWinFlags = 0;
@@ -463,9 +486,9 @@ void UI::renderSceneViewport(Camera& camera, const Texture& viewportTexture, con
 
     ImGui::Begin("Viewport", 0, imguiWinFlags);
 
-    viewportMousePos = EngineImGui::getMousePosInsideItem();
-    EngineImGui::image(viewportTexture, sampler, viewportTexture.debugName);
-    isViewportHovered = ImGui::IsItemHovered();
+    viewportMousePos = UIManager::getMousePosInsideItem();
+    UIManager::image(viewportTexture, sampler, viewportTexture.debugName);
+    m_IsMouseOverViewport = ImGui::IsItemHovered();
 
     renderGizmo(camera);
 
@@ -476,6 +499,7 @@ void UI::renderGizmo(Camera& camera)
 {
     static ImGuizmo::OPERATION currentOperation = ImGuizmo::TRANSLATE;
 
+
     InputManager& input = InputManager::Get();
     if (input.IsKeyDown(EngineKey::W)) { currentOperation = ImGuizmo::OPERATION::TRANSLATE; }
     if (input.IsKeyDown(EngineKey::E)) { currentOperation = ImGuizmo::OPERATION::ROTATE; }
@@ -485,8 +509,9 @@ void UI::renderGizmo(Camera& camera)
     ImGuizmo::BeginFrame();
     ImGuizmo::SetDrawlist();
     ImGuizmo::SetRect(ImGui::GetWindowPos().x, ImGui::GetWindowPos().y, viewportSize.x, viewportSize.y);
-    canMousePick = isViewportHovered && (not ImGuizmo::IsOver());
-
+    m_CanMousePick = m_IsMouseOverViewport && (not ImGuizmo::IsOver());
+    m_isMouseOverGizmo = ImGuizmo::IsOver();
+    
     if (nullptr != pSelectedMesh)
     {
         glm::mat4 proj = camera.getProjection();

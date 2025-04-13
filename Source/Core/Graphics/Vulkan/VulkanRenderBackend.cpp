@@ -1140,6 +1140,7 @@ void VulkanRenderBackend::submitFrameCommandBuffer(QueueFamily queueFamily)
 		presentSwapchainImage();
 	}
 
+	++m_SubmittedFramesCount;
 	m_CurrentFrameIndex = (m_CurrentFrameIndex + 1) % NUM_FRAMES_IN_FLIGHT;
 }
 

@@ -12,9 +12,9 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg
 static float s_ClientWidth = 0.0f;
 static float s_ClientHeight = 0.0f;
 
-LRESULT CALLBACK Win32Event::HandleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+LRESULT CALLBACK Win32Event::HandleEvents(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-	if (ImGui_ImplWin32_WndProcHandler(hwnd, uMsg, wParam, lParam))
+	if (ImGui_ImplWin32_WndProcHandler(hWnd, uMsg, wParam, lParam))
 	{
 		return true;
 	}
@@ -27,10 +27,10 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 
 	if (m_hwnd == nullptr)
 	{
-		m_hwnd = hwnd;
+		m_hwnd = hWnd;
 	}
 
-	auto app = reinterpret_cast<App*>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
+	auto app = reinterpret_cast<App*>(GetWindowLongPtr(hWnd, GWLP_USERDATA));
 
 	InputManager& input = InputManager::Get();
 
@@ -40,19 +40,20 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 		if (lParam)
 		{
 			auto params = reinterpret_cast<LPCREATESTRUCTW>(lParam);
-			SetWindowLongPtr(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(params->lpCreateParams));
+			SetWindowLongPtr(hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(params->lpCreateParams));
 
 			RECT rc;
-			GetClientRect(hwnd, &rc);
+			GetClientRect(hWnd, &rc);
 			s_ClientWidth = rc.right - rc.left;
 			s_ClientHeight = rc.bottom - rc.top;
 		}
 		break;
+
 		case WM_PAINT:
 		{
 			PAINTSTRUCT ps;
-			BeginPaint(hwnd, &ps);
-			EndPaint(hwnd, &ps);
+			BeginPaint(hWnd, &ps);
+			EndPaint(hWnd, &ps);
 		}
 		break;
 		case WM_CLOSE:
@@ -116,7 +117,7 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 			if (s_InResize)
 			{
 				RECT rc;
-				GetClientRect(hwnd, &rc);
+				GetClientRect(hWnd, &rc);
 				s_ClientWidth = rc.right - rc.left;
 				s_ClientHeight = rc.bottom - rc.top;
 				app->onWindowSizeChanged(rc.right - rc.left, rc.bottom - rc.top);
@@ -143,7 +144,7 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 			else if (wParam == SIZE_MAXIMIZED)
 			{
 				RECT rc;
-				GetClientRect(hwnd, &rc);
+				GetClientRect(hWnd, &rc);
 				app->onWindowSizeChanged(rc.right - rc.left, rc.bottom - rc.top);
 				s_IsMaximized = true;
 			}
@@ -152,7 +153,7 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 				if (s_IsMaximized)
 				{
 					RECT rc;
-					GetClientRect(hwnd, &rc);
+					GetClientRect(hWnd, &rc);
 					app->onWindowSizeChanged(rc.right - rc.left, rc.bottom - rc.top);
 					s_IsMaximized = false;
 				}
@@ -177,7 +178,7 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hwnd, UINT uMsg, WPARAM wParam, L
 		break;
 	}
 	
-	return DefWindowProcA(hwnd, uMsg, wParam, lParam);
+	return DefWindowProcA(hWnd, uMsg, wParam, lParam);
 }
 
 void Win32Event::OnClose()

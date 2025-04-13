@@ -4,10 +4,11 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-
-void FlyCameraController::translate(glm::mat4& view, glm::vec3& pos, glm::vec3& target, glm::vec3& up, const glm::vec3& translation)
+void FlyCameraController::translate(float tx, float ty, float tz)
 {
-	pos += translation;
+	m_Position.x += tx;
+	m_Position.y += ty;
+	m_Position.z += tz;
 }
 
 void FlyCameraController::rotate()
@@ -35,8 +36,19 @@ void OrbitCameraController::updatePosition()
 	m_Position.z = m_Target.z + m_Rho * cosf(m_Phi) * sinf(m_Theta);
 
 	m_ForwardVec = glm::normalize(m_Target - m_Position);
-	m_RightVec = glm::cross(glm::vec3(0, 1, 0), m_ForwardVec);
-	m_UpVec = glm::cross(m_RightVec, m_ForwardVec);
+	m_RightVec = glm::cross(m_UpVec, m_ForwardVec);
+	m_UpVec = glm::vec3(0,1,0);
+}
+
+void OrbitCameraController::translate(float tx, float ty, float tz)
+{
+	m_Position.x += m_ForwardVec.x * tx;
+	m_Position.y += m_ForwardVec.y * ty;
+	m_Position.z += m_ForwardVec.z * tz;
+
+	m_Target.x += m_ForwardVec.x * tx;
+	m_Target.y += m_ForwardVec.y * ty;
+	m_Target.z += m_ForwardVec.z * tz;
 }
 
 void OrbitCameraController::rotate(float azimuthAngleRadians, float polarAngleRadians)
@@ -65,28 +77,18 @@ void OrbitCameraController::zoom(float amount)
 	m_bIsUpdated = true;
 }
 
-glm::vec3 const & OrbitCameraController::getPosition() const
-{
-	return m_Position;
-}
-
-glm::vec3 const & OrbitCameraController::getTarget() const
-{
-	return m_Target;
-}
-
 bool OrbitCameraController::ui()
 {
 	bool needsUpdate = false;
 
-	EngineImGui::text("Controller type : Arcball ");
+	UIManager::text("Controller type : Arcball ");
 
-	needsUpdate |= EngineImGui::inputDragVec3("Sphere Center", glm::value_ptr(m_Target));
-	needsUpdate |= EngineImGui::inputDragFloat("SphereRadius", m_Rho, 0.1f);
-	needsUpdate |= EngineImGui::inputDragFloat("Azimuth Angle (Radians)", m_Theta, 0.1f);
-	needsUpdate |= EngineImGui::inputDragFloat("Polar Angle (Radians)", m_Phi, 0.1f);
-	EngineImGui::inputDragFloat("Pan Sensitivity", m_PanSensitivity, 0.001f);
-	EngineImGui::inputDragFloat("Zoom Sensitivity", m_ZoomSensitivity, 0.001f);
+	needsUpdate |= UIManager::inputDragFloat3("Sphere Center", glm::value_ptr(m_Target));
+	needsUpdate |= UIManager::inputFloat("SphereRadius", m_Rho);
+	needsUpdate |= UIManager::inputFloat("Azimuth Angle (Radians)", m_Theta);
+	needsUpdate |= UIManager::inputFloat("Polar Angle (Radians)", m_Phi);
+	UIManager::inputDragFloat("Pan Sensitivity", m_PanSensitivity, 0.001f);
+	UIManager::inputDragFloat("Zoom Sensitivity", m_ZoomSensitivity, 0.001f);
 
 	return needsUpdate;
 }

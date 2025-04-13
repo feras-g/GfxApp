@@ -1,5 +1,4 @@
 #include <Core/App/BaseSampleApp.h>
-#include <Core/EngineImGui.h>
 #include <Core/SceneGraph/SceneNode.hpp>
 #include <Core/Graphics/Renderers/ForwardRenderer.hpp>
 
@@ -17,20 +16,53 @@ public:
 protected:
 	SceneNode m_World;
 	GLTFScene m_GltfCube;
-	SceneNode m_CubeNode;
+	SceneNode m_CarBody;
+	SceneNode m_CarWheelBackLeft;
+	SceneNode m_CarWheelBackRight;
+	SceneNode m_CarWheelFrontLeft;
+	SceneNode m_CarWheelFrontRight;
+	SceneNode m_SceneGrid;
+
 	ForwardRenderer m_ForwardRenderer;
 };
 
 void SceneGraphSample::sampleInit()
 {
-	EngineImGui::init(m_pEngine->getWindowRef().getHandle(), *m_pRenderBackend);
-	
 	RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
 	if (m_GltfCube.createFromFile(renderBackend, "basic_geometry/unit_cube.glb", SceneLoadOption::LOAD_OPTION_NONE))
 	{
-		m_CubeNode = SceneNode(&m_GltfCube.meshes[0]);
-		m_CubeNode.SetScale(2, 5, 2);
-		m_World.AddChild(&m_CubeNode);
+		m_CarBody = SceneNode(&m_GltfCube.meshes[0]);
+		m_CarBody.SetTranslation(0, 5, 0);
+		m_World.AddChild(&m_CarBody);
+
+
+		m_SceneGrid = SceneNode(&m_GltfCube.meshes[0]);
+		m_SceneGrid.SetTranslation(0, 0, 0);
+		m_SceneGrid.SetScale(100, 0.1f, 100);
+
+		m_World.AddChild(&m_SceneGrid);
+
+		m_CarWheelBackLeft = SceneNode(&m_GltfCube.meshes[0]);
+		m_CarWheelBackLeft.SetTranslation(-3, -3, -3);
+		m_CarWheelBackLeft.SetScale(1, 1, 1);
+
+		m_CarWheelBackRight = SceneNode(&m_GltfCube.meshes[0]);
+		m_CarWheelBackRight.SetTranslation(3, -3, -3);
+		m_CarWheelBackRight.SetScale(1, 1, 1);
+
+		m_CarWheelFrontLeft = SceneNode(&m_GltfCube.meshes[0]);
+		m_CarWheelFrontLeft.SetTranslation(-3, -3, 3);
+		m_CarWheelFrontLeft.SetScale(1, 1, 1);
+
+		m_CarWheelFrontRight = SceneNode(&m_GltfCube.meshes[0]);
+		m_CarWheelFrontRight.SetTranslation(3, -3, 3);
+		m_CarWheelFrontRight.SetScale(1, 1, 1);
+
+		m_CarBody.AddChild(&m_CarWheelBackLeft);
+		m_CarBody.AddChild(&m_CarWheelBackRight);
+		m_CarBody.AddChild(&m_CarWheelFrontLeft);
+		m_CarBody.AddChild(&m_CarWheelFrontRight);
+
 	}
 
 	initRenderers();
@@ -49,12 +81,27 @@ void SceneGraphSample::initRenderers()
 
 void SceneGraphSample::update(float deltaTimeMs, float timeMs)
 {
-	EngineImGui::beginFrame();
+	BaseSampleApp::update(deltaTimeMs, timeMs);
 	static Sampler clampLinearSampler = m_pEngine->getRenderBackendRef().GetSampler(SamplerType::CLAMP_LINEAR);
 	UI::renderSceneViewport(*m_CommonRenderResources.pActiveCamera, m_CommonRenderResources.offscreenColorAttachment[m_pEngine->getRenderBackendRef().getCurrentFrameIndex()].texture, clampLinearSampler);
+	
+	std::array<std::pair<const char*, double>, 2> statistics =
+	{
+		{
+			{ "Frame count", m_pRenderBackend->getSubmittedFramesCount() },
+			{ "CPU Frame time", deltaTimeMs }
+		}
+	};
+	
+	UI::renderStatistics(statistics);
 
-	m_CanUpdateCamera = UI::isViewportHovered || (m_CommonRenderResources.pActiveCamera == &m_EditorCamera);
+	m_CanUpdateCamera = UI::isMouseOverViewport() || (not UI::isMouseOverGizmo()) || m_CommonRenderResources.pActiveCamera->hasUpdatedCameraInEditor();
 	m_CommonRenderResources.updateFrameData(m_CanUpdateCamera, deltaTimeMs);
+
+	if (InputManager::Get().IsKeyDown(EngineKey::T))
+	{
+		m_CarBody.SetTranslation(0, 0, 1 * deltaTimeMs);
+	}
 
 	m_World.Update(timeMs);
 }
@@ -77,17 +124,13 @@ void SceneGraphSample::render()
 			renderBackend.bindDescriptorSet(cmdBuffer, 2, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), GLTFScene::m_StaticSceneDescriptorSet);
 
 			m_World.Draw(renderBackend, cmdBuffer, m_ForwardRenderer.getStaticMeshGraphicsPipeline());
-			for (std::vector<SceneNode*>::const_iterator child = m_World.childrenBegin(); child != m_World.childrenEnd(); child++)
-			{
-				(*child)->Draw(renderBackend, cmdBuffer, m_ForwardRenderer.getStaticMeshGraphicsPipeline());
-			}
 
 			m_ForwardRenderer.endRenderPass(renderBackend, cmdBuffer);
 		}
 
 		{
 			renderBackend.beginRenderPassSwapchain();
-			EngineImGui::render(cmdBuffer);
+			UIManager::render(cmdBuffer);
 			renderBackend.endRenderPass();
 		}
 	}
@@ -98,8 +141,7 @@ void SceneGraphSample::render()
 void SceneGraphSample::cleanup()
 {
 	m_pRenderBackend->waitIdleGPU();
-	EngineImGui::cleanup();
-	App::cleanup();
+	BaseSampleApp::cleanup();
 }
 
 int main()

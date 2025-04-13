@@ -15,18 +15,16 @@ public:
 
 void DefaultSample::sampleInit()
 {
-	EngineImGui::init(m_pEngine->getWindowRef().getHandle(), *m_pRenderBackend);
 	printf("Initializing DefaultSample\n");
 }
 
 void DefaultSample::update(float deltaTimeMs, float timeMs)
 {
 	BaseSampleApp::update(deltaTimeMs, timeMs);
-
-	EngineImGui::beginFrame();
+	
 	static Sampler clampLinearSampler = m_pEngine->getRenderBackendRef().GetSampler(SamplerType::CLAMP_LINEAR);
 	UI::renderSceneViewport(*m_CommonRenderResources.pActiveCamera, m_CommonRenderResources.offscreenColorAttachment[m_pEngine->getRenderBackendRef().getCurrentFrameIndex()].texture, clampLinearSampler);
-	m_CanUpdateCamera = UI::isViewportHovered || (m_CommonRenderResources.pActiveCamera == &m_EditorCamera);
+	m_CanUpdateCamera = UI::isMouseOverViewport || m_CommonRenderResources.pActiveCamera->hasUpdatedCameraInEditor();
 	m_CommonRenderResources.updateFrameData(m_CanUpdateCamera, deltaTimeMs);
 }
 
@@ -45,7 +43,7 @@ void DefaultSample::render()
 	renderBackend.beginRenderPassSwapchain();
 	renderBackend.setViewports(1, &viewportDesc);
 	renderBackend.setScissors(1, &scissorDesc);
-	EngineImGui::render(cmdBuffer);
+	UIManager::render(cmdBuffer);
 	renderBackend.endRenderPass();
 	renderBackend.submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
@@ -67,7 +65,7 @@ void DefaultSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
 
 void DefaultSample::cleanup()
 {
-	EngineImGui::cleanup();
+	UIManager::cleanup();
 }
 
 int main()

@@ -34,8 +34,6 @@ float4 main(PSInput input) : SV_TARGET
     Material mat = sceneMaterials[pc.materialId];
     float4 albedo = mat.baseColorTexId == -1 ? mat.baseColorFactor : SampleMaterial(mat.baseColorTexId, input.TexCoord) * mat.baseColorFactor;
 
-    if (albedo.w < 0.9) discard;
-
 	float3 lightDir = float3(0.0f, -1.0f, 0.0f); // light direction
     float3 lightColor = float3(0.7f, 0.7f, 0.7f);  // light emission
     float3 N = normalize(input.NormalWS.xyz);

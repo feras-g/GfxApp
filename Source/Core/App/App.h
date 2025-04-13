@@ -10,8 +10,10 @@ class Window;
 class App
 {
 protected:
-	const char* m_appTitle; 
-	double lastCpuFrameTime = 1.0f;
+	const char* m_appTitle = "Unknown App";
+
+	/* Last CPU frame time in milliseconds */
+	double lastFrameTimeMs = 1.0f;
 	std::unique_ptr<Engine> m_pEngine;
 public:
 	App() = default;
