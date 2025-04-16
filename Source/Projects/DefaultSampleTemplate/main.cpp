@@ -23,7 +23,7 @@ void DefaultSample::update(float deltaTimeMs, float timeMs)
 	BaseSampleApp::update(deltaTimeMs, timeMs);
 	
 	static Sampler clampLinearSampler = m_pEngine->getRenderBackendRef().GetSampler(SamplerType::CLAMP_LINEAR);
-	UI::renderSceneViewport(*m_CommonRenderResources.pActiveCamera, m_CommonRenderResources.offscreenColorAttachment[m_pEngine->getRenderBackendRef().getCurrentFrameIndex()].texture, clampLinearSampler);
+	UI::showSceneViewport(*m_CommonRenderResources.pActiveCamera, m_CommonRenderResources.offscreenColorAttachment[m_pEngine->getRenderBackendRef().getCurrentFrameIndex()].texture, clampLinearSampler);
 	m_CanUpdateCamera = UI::isMouseOverViewport || m_CommonRenderResources.pActiveCamera->hasUpdatedCameraInEditor();
 	m_CommonRenderResources.updateFrameData(m_CanUpdateCamera, deltaTimeMs);
 }

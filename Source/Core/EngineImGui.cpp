@@ -453,7 +453,7 @@ static void renderNodeTree(const GLTFScene& scene, const Node* node)
     }
 }
 
-void UI::renderSceneTree(const GLTFScene& scene)
+void UI::showGltfSceneTree(const GLTFScene& scene)
 {
     if (ImGui::Begin("Scene Hierarchy"))
     {
@@ -465,7 +465,7 @@ void UI::renderSceneTree(const GLTFScene& scene)
     ImGui::End();
 }
 
-void UI::renderStatistics(std::span<std::pair<const char*, double>> labeledTiming)
+void UI::showRenderStatistics(std::span<std::pair<const char*, double>> labeledTiming)
 {
     ImGui::ShowMetricsWindow();
     if (ImGui::Begin("Statistics"))
@@ -478,7 +478,7 @@ void UI::renderStatistics(std::span<std::pair<const char*, double>> labeledTimin
     ImGui::End();
 }
 
-void UI::renderSceneViewport(Camera& camera, const Texture& viewportTexture, const Sampler& sampler)
+void UI::showSceneViewport(Camera& camera, const Texture& viewportTexture, const Sampler& sampler)
 {
     ImGuiWindowFlags imguiWinFlags = 0;
 
@@ -490,12 +490,12 @@ void UI::renderSceneViewport(Camera& camera, const Texture& viewportTexture, con
     UIManager::image(viewportTexture, sampler, viewportTexture.debugName);
     m_IsMouseOverViewport = ImGui::IsItemHovered();
 
-    renderGizmo(camera);
+    showGizmo(camera);
 
     ImGui::End();
 }
 
-void UI::renderGizmo(Camera& camera)
+void UI::showGizmo(Camera& camera)
 {
     static ImGuizmo::OPERATION currentOperation = ImGuizmo::TRANSLATE;
 
@@ -545,7 +545,7 @@ void UI::renderGizmo(Camera& camera)
     ImGuizmo::ViewManipulate(&view[0][0], camDistance, ImVec2(viewManipulateRight - 128, viewManipulateTop), ImVec2(128, 128), ImU32(0x10101010));
 }
 
-void UI::renderInspector(const GLTFScene& scene)
+void UI::showObjectInspector(const GLTFScene& scene)
 {
     if (ImGui::Begin("Inspector"))
     {

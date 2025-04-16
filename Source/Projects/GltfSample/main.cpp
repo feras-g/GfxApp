@@ -85,7 +85,7 @@ void GltfSample::sampleInit()
 		COUNTACH,
 	};
 
-	m_Scene.createFromFile(renderBackend, modelPath[GRID].path, modelPath[GRID].loadOption);
+	m_Scene.createFromFile(renderBackend, modelPath[SPONZA].path, modelPath[SPONZA].loadOption);
 	m_Grid.createFromFile(renderBackend, modelPath[GRID].path, modelPath[GRID].loadOption);
 
 	m_ForwardRenderer.init(renderBackend, m_CommonRenderResources, GLTFScene::s_StaticMeshDescriptorSetLayout, GLTFScene::s_SkinnedMeshDescriptorSetLayout, { Mesh::pushConstantRange });
@@ -242,31 +242,31 @@ void GltfSample::uiCameraEditor()
 		if (UIManager::button("Viewport Top View"))
 		{
 			m_EditorCamera.controller.setRadius(15);
-			m_EditorCamera.controller.setPolarAngle(glm::radians(90.0f));
-			m_EditorCamera.controller.setAzimuthAngle(glm::radians(0.0f));
+			m_EditorCamera.controller.setPitch(glm::radians(90.0f));
+			m_EditorCamera.controller.setYaw(glm::radians(0.0f));
 			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
 		}
 		if (UIManager::button("Viewport Bottom View"))
 		{
 			m_EditorCamera.controller.setRadius(15);
-			m_EditorCamera.controller.setPolarAngle(glm::radians(-90.0f));
-			m_EditorCamera.controller.setAzimuthAngle(glm::radians(0.0f));
+			m_EditorCamera.controller.setPitch(glm::radians(-90.0f));
+			m_EditorCamera.controller.setYaw(glm::radians(0.0f));
 			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
 		}
 
 		if (UIManager::button("Viewport Left View"))
 		{
 			m_EditorCamera.controller.setRadius(15);
-			m_EditorCamera.controller.setPolarAngle(glm::radians(0.0f));
-			m_EditorCamera.controller.setAzimuthAngle(glm::radians(-180.0f));
+			m_EditorCamera.controller.setPitch(glm::radians(0.0f));
+			m_EditorCamera.controller.setYaw(glm::radians(-180.0f));
 			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
 		}
 
 		if (UIManager::button("Viewport Right View"))
 		{
 			m_EditorCamera.controller.setRadius(15);
-			m_EditorCamera.controller.setPolarAngle(glm::radians(0.0f));
-			m_EditorCamera.controller.setAzimuthAngle(glm::radians(180.0f));
+			m_EditorCamera.controller.setPitch(glm::radians(0.0f));
+			m_EditorCamera.controller.setYaw(glm::radians(180.0f));
 			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
 		}
 
@@ -285,13 +285,13 @@ void GltfSample::uiSceneViewport()
 {
 	if (m_bShowSceneInViewport)
 	{
-		UI::renderSceneViewport(*m_CommonRenderResources.pActiveCamera, 
+		UI::showSceneViewport(*m_CommonRenderResources.pActiveCamera, 
 			m_ForwardRenderer.getColorAttachmentTexture(m_pEngine->getRenderBackendRef().getCurrentFrameIndex()), 
 			m_pEngine->getRenderBackendRef().GetSampler(SamplerType::CLAMP_LINEAR));
 
 
-		UI::renderInspector(m_Scene);
-		UI::renderSceneTree(m_Scene);
+		UI::showObjectInspector(m_Scene);
+		UI::showGltfSceneTree(m_Scene);
 	}
 }
 

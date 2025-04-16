@@ -6,7 +6,7 @@
 #include <Core/Graphics/FrameData.hpp>
 #include <Core/Window/Window.h>
 #include <Core/Util/Logger.h>
-#include <Core/Camera.h>
+#include <Core/Camera/Camera.h>
 
 /* 
 	Base class handling the boilerplate init/update of functionalities usually common to sample apps 

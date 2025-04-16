@@ -10,6 +10,10 @@
 #include <ThirdParty/ImGuiColorTextEdit/TextEditor.h>
 #include <Core/Graphics/Mesh.h>
 
+#include <Core/Camera/Camera.h>
+#include <glm/gtc/type_ptr.hpp>
+#include <Core/Graphics/Gltf.hpp>
+
 struct CommandBuffer;
 struct Texture;
 class RenderBackend;
@@ -100,9 +104,6 @@ protected:
 };
 
 
-#include <Core/Camera.h>
-#include <glm/gtc/type_ptr.hpp>
-#include <Core/Graphics/Gltf.hpp>
 class UI
 {
 public:
@@ -110,11 +111,11 @@ public:
 		Render the viewport window, can modify the camera view parameters if
 		window size has changed
 	*/
-	static void renderSceneViewport(Camera& camera, const Texture& viewportTexture, const Sampler& sampler);
-	static void renderGizmo(Camera& camera);
-	static void renderInspector(const GLTFScene& scene);
-	static void renderSceneTree(const GLTFScene& scene);
-	static void renderStatistics(std::span<std::pair<const char*, double>> labeledStatistic);
+	static void showSceneViewport(Camera& camera, const Texture& viewportTexture, const Sampler& sampler);
+	static void showGizmo(Camera& camera);
+	static void showObjectInspector(const GLTFScene& scene);
+	static void showGltfSceneTree(const GLTFScene& scene);
+	static void showRenderStatistics(std::span<std::pair<const char*, double>> labeledStatistic);
 
 	/* Mouse position inside the viewport window */
 	static inline glm::vec2 viewportMousePos;

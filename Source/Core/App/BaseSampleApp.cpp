@@ -79,31 +79,31 @@ void BaseSampleApp::uiCameraEditor()
 		if (UIManager::button("Viewport Top View"))
 		{
 			m_EditorCamera.controller.setRadius(15);
-			m_EditorCamera.controller.setPolarAngle(glm::radians(90.0f));
-			m_EditorCamera.controller.setAzimuthAngle(glm::radians(0.0f));
+			m_EditorCamera.controller.setPitch(glm::radians(90.0f));
+			m_EditorCamera.controller.setYaw(glm::radians(0.0f));
 			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
 		}
 		if (UIManager::button("Viewport Bottom View"))
 		{
 			m_EditorCamera.controller.setRadius(15);
-			m_EditorCamera.controller.setPolarAngle(glm::radians(-90.0f));
-			m_EditorCamera.controller.setAzimuthAngle(glm::radians(0.0f));
+			m_EditorCamera.controller.setPitch(glm::radians(-90.0f));
+			m_EditorCamera.controller.setYaw(glm::radians(0.0f));
 			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
 		}
 
 		if (UIManager::button("Viewport Left View"))
 		{
 			m_EditorCamera.controller.setRadius(15);
-			m_EditorCamera.controller.setPolarAngle(glm::radians(0.0f));
-			m_EditorCamera.controller.setAzimuthAngle(glm::radians(-180.0f));
+			m_EditorCamera.controller.setPitch(glm::radians(0.0f));
+			m_EditorCamera.controller.setYaw(glm::radians(-180.0f));
 			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
 		}
 
 		if (UIManager::button("Viewport Right View"))
 		{
 			m_EditorCamera.controller.setRadius(15);
-			m_EditorCamera.controller.setPolarAngle(glm::radians(0.0f));
-			m_EditorCamera.controller.setAzimuthAngle(glm::radians(180.0f));
+			m_EditorCamera.controller.setPitch(glm::radians(0.0f));
+			m_EditorCamera.controller.setYaw(glm::radians(180.0f));
 			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
 		}
 

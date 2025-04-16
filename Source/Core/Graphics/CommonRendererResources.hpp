@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Core/Camera.h>
+#include <Core/Camera/Camera.h>
 #include <Core/Graphics/GraphicsResources.hpp>
 #include <Core/Graphics/FrameData.hpp>
 #include <Core/Util/Timer.h>
@@ -33,5 +33,4 @@ struct CommonRenderResources
 
 	/* Update the CPU and GPU buffers for the current frame's info */
 	void updateFrameData(bool canUpdate, float deltaTimeMs);
-
 };
