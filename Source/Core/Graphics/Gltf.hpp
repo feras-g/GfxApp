@@ -60,8 +60,8 @@ public:
 	const uint32_t MESH_DESCRIPTOR_SET_INDEX = 1;
 	const uint32_t SCENE_DESCRIPTOR_SET_INDEX = 2;
 
-	static inline DescriptorSet m_StaticSceneDescriptorSet;
-	static inline DescriptorSet m_SceneWithSkinningDescriptorSet;
+	DescriptorSet m_StaticSceneDescriptorSet;
+	DescriptorSet m_SceneWithSkinningDescriptorSet;
 
 	static inline DescriptorSetLayout s_StaticMeshDescriptorSetLayout;
 	static inline DescriptorSetLayout s_SkinnedMeshDescriptorSetLayout;
