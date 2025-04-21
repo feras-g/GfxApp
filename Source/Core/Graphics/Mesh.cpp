@@ -18,6 +18,13 @@ DescriptorSet& Mesh::getDescriptorSet()
 	return m_DescriptorSet;
 }
 
+void Mesh::setMaterialAndTextureDescriptors(RenderBackend& renderBackend, const BufferDescriptor& materialsBufferDescriptor, const std::vector<ImageDescriptor>& textureDescriptors)
+{
+	m_DescriptorSet.writeDescriptorBindingData(MATERIALS_BUFFER_BINDING_INDEX, { materialsBufferDescriptor });
+	m_DescriptorSet.writeDescriptorBindingData(BINDLESS_TEXTURES_BINDING_INDEX, textureDescriptors);
+	renderBackend.updateDescriptorSet(m_DescriptorSet);
+}
+
 size_t Mesh::addInstance(glm::mat4 modelInstance)
 {
 	const size_t instanceIndex = m_InstanceCount;
@@ -45,17 +52,7 @@ void Mesh::updateGPUInstanceBuffer()
 
 void Mesh::draw(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const
 {
-	renderBackend.bindVertexBuffer(cmdBuffer, m_VertexBuffer);
-
-	if (hasIndexBuffer)
-	{
-		renderBackend.bindIndexBuffer(cmdBuffer, m_IndexBuffer);
-		renderBackend.drawIndexed(m_IndexCount, m_InstanceCount, 0, 0);
-	}
-	else
-	{
-		renderBackend.draw(m_VertexCount, m_InstanceCount, 0, 0);
-	}
+	renderBackend.drawIndexed(m_IndexCount, m_InstanceCount, 0, 0);
 }
 
 void Mesh::updateInstanceData(RenderBackend& renderBackend, size_t instanceIndex, MeshInstanceData instanceData)
@@ -72,29 +69,24 @@ MeshInstanceData& Mesh::getInstanceData(size_t instanceIndex)
 	return m_MeshInstanceBufferCPU[instanceIndex];
 }
 
-
 DescriptorSetLayout& Mesh::getOrCreateDescriptorSetLayout(RenderBackend& renderBackend)
 {
+	static uint32_t defaultTextureDescriptorArraySize = 2048;
+	DescriptorBinding instanceBufferBinding = { "Per Mesh Instance Data Binding", PER_INSTANCE_DATA_BINDING_INDEX, 1,  DescriptorType::STORAGE_BUFFER, ShaderStage::SHADER_STAGE_VERTEX };
+	DescriptorBinding materialsBufferBinding = { "Materials", MATERIALS_BUFFER_BINDING_INDEX, 1,  DescriptorType::STORAGE_BUFFER, ShaderStage::SHADER_STAGE_FRAGMENT };
+	DescriptorBinding bindlessTexturesBinding = { "Bindless Textures", BINDLESS_TEXTURES_BINDING_INDEX, defaultTextureDescriptorArraySize, DescriptorType::COMBINED_IMAGE_SAMPLER, ShaderStage::SHADER_STAGE_FRAGMENT };
+
 	if (not s_MeshDescriptorSetLayout.gfxApiResourceHandle.isValid())
 	{
-		DescriptorBinding storageBufferBinding;
-		storageBufferBinding.descriptorCount = 1;
-		storageBufferBinding.descriptorType = DescriptorType::STORAGE_BUFFER;
-		storageBufferBinding.shaderStages = ShaderStage::SHADER_STAGE_VERTEX;
-
-		DescriptorBinding instanceDataBinding = storageBufferBinding;
-		instanceDataBinding.debugName = "Mesh Instances Storage Buffer Binding";
-		instanceDataBinding.bindingNumber = INSTANCE_BUFFER_BINDING;
-
-		s_MeshDescriptorSetLayout.bindings =
-		{
-			instanceDataBinding,
-		};
-
-		s_MeshDescriptorSetLayout.debugName = "Mesh";
-
+		s_MeshDescriptorSetLayout.debugName = "Mesh Descriptor Set Layout";
+		s_MeshDescriptorSetLayout.bindings = { instanceBufferBinding, materialsBufferBinding, bindlessTexturesBinding };
 		renderBackend.createDescriptorSetLayout(s_MeshDescriptorSetLayout);
 	}
 
 	return s_MeshDescriptorSetLayout;
+}
+
+std::vector<SubMesh> Mesh::getSubMeshList()
+{
+	return m_SubMeshes;
 }

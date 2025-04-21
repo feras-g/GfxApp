@@ -1,7 +1,7 @@
 #include "RenderBackend.h"
 
 #include <Core/Image.h>
-#include <Core/Config.hpp>
+#include <Core/EngineConfig.hpp>
 
 Sampler RenderBackend::GetSampler(SamplerType samplerType)
 {

@@ -1,6 +1,10 @@
 #include "Frame.h"
 #include "Instance.h"
 
+#define  FRAME_DESCRIPTOR_SET_INDEX space0
+#define  MESH_DESCRIPTOR_SET_INDEX space1
+#define  MESH_JOINTS_DESCRIPTOR_SET_INDEX space2
+
 struct VSInput
 {
 	[[vk::location(0)]] float3 Pos : POSITION0;
@@ -25,9 +29,9 @@ struct Joint
 	float4x4 mat;
 };
 
-cbuffer frameInfo : register(b0, space0) { FrameInfo frameInfo; }
-StructuredBuffer<InstanceInfo> instanceBuffer : register(t0, space1);
-StructuredBuffer<Joint> joints : register(t2, space2);
+cbuffer frameInfo : register(b0, FRAME_DESCRIPTOR_SET_INDEX) { FrameInfo frameInfo; }
+StructuredBuffer<InstanceInfo> instanceBuffer : register(t0, MESH_DESCRIPTOR_SET_INDEX);
+StructuredBuffer<Joint> joints : register(t0, MESH_JOINTS_DESCRIPTOR_SET_INDEX);
 
 struct VSOutput
 {

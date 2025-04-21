@@ -4,7 +4,7 @@
 #include <Core/Util/Assert.hpp>
 #include <Core/Util/FileUtils.hpp>
 #include <Core/Graphics/GraphicsResources.hpp>
-#include <Core/Config.hpp>
+#include <Core/EngineConfig.hpp>
 
 #include <filesystem>
 

@@ -10,7 +10,7 @@
 
 #include <Core/Graphics/Vulkan/VulkanRenderBackend.h>
 #include <Core/EngineImGui.h>
-#include <Core/Config.hpp>
+#include <Core/EngineConfig.hpp>
 
 bool App::init(const char* appTitle)
 {

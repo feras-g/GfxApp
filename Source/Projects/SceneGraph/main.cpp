@@ -24,9 +24,10 @@ protected:
 void SceneGraphSample::sampleInit()
 {
 	RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
-	if (m_GltfSponza.createFromFile(renderBackend, "sponza-gltf-pbr/sponza.glb", SceneLoadOption::LOAD_OPTION_NONE))
+	if (m_GltfSponza.createFromFile(renderBackend, "bistro/glb/bistro.glb", SceneLoadOption::LOAD_OPTION_NONE))
 	{
-		m_Sponza = SceneNode(&m_GltfSponza.meshes[0]);
+		m_Sponza = SceneNode(&m_GltfSponza.globalMesh);
+		m_Sponza.SetLocalTransform(m_GltfSponza.meshNode.worldMatrix);
 		m_World.AddChild(&m_Sponza);
 	}
 
@@ -39,9 +40,7 @@ void SceneGraphSample::initRenderers()
 {
 	RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
 
-	GLTFScene::createDescriptorSetLayouts(renderBackend);
-
-	m_ForwardRenderer.init(renderBackend, m_CommonRenderResources, GLTFScene::s_StaticMeshDescriptorSetLayout, GLTFScene::s_SkinnedMeshDescriptorSetLayout, { GltfMeshPrimitive::pushConstantRange });
+	m_ForwardRenderer.init(renderBackend, m_CommonRenderResources, Mesh::getOrCreateDescriptorSetLayout(renderBackend), GLTFScene::getOrCreateSkinnedMeshDescriptorSetLayout(renderBackend), { SubMesh::pushConstantRange });
 }
 
 void SceneGraphSample::update(float deltaTimeMs, float timeMs)
@@ -81,7 +80,6 @@ void SceneGraphSample::render()
 			m_ForwardRenderer.bindStaticMeshPipeline(renderBackend, cmdBuffer);
 
 			renderBackend.bindDescriptorSet(cmdBuffer, 0, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), frameDescriptorSet);
-			renderBackend.bindDescriptorSet(cmdBuffer, 2, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), GLTFScene::m_StaticSceneDescriptorSet);
 
 			m_World.Draw(renderBackend, cmdBuffer, m_ForwardRenderer.getStaticMeshGraphicsPipeline());
 

@@ -27,6 +27,8 @@ public:
 	void SetScale(float x, float y, float z);
 	void SetScale(glm::vec3 value);
 
+	void SetLocalTransform(glm::mat4 t);
+
 	std::vector<SceneNode*>::const_iterator childrenBegin() const;
 	std::vector<SceneNode*>::const_iterator childrenEnd() const;
 

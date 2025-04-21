@@ -3,6 +3,9 @@
 
 #define kMaxInstancesPerMesh 32
 
+#define  FRAME_DESCRIPTOR_SET_INDEX space0
+#define  MESH_DESCRIPTOR_SET_INDEX space1
+
 struct VSInput
 {
 	[[vk::location(0)]] float3 Pos : POSITION0;
@@ -20,8 +23,8 @@ struct PushConstants
 
 [[vk::push_constant]] ConstantBuffer<PushConstants> pc;
 
-cbuffer frameInfo : register(b0, space0) { FrameInfo frameInfo; }
-StructuredBuffer<InstanceInfo> instanceBuffer : register(t0, space1);
+cbuffer frameInfo : register(b0, FRAME_DESCRIPTOR_SET_INDEX) { FrameInfo frameInfo; }
+StructuredBuffer<InstanceInfo> instanceBuffer : register(t0, MESH_DESCRIPTOR_SET_INDEX);
 
 struct VSOutput
 {

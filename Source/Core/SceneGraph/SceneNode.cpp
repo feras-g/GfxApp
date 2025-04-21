@@ -40,17 +40,23 @@ void SceneNode::Update(float timeMs)
 
 void SceneNode::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, const GraphicsPipeline& graphicsPipeline) const
 {
+	static constexpr uint32_t MESH_DESCRIPTOR_SET_INDEX = 1;
 	if (mesh)
 	{
-		renderBackend.bindDescriptorSet(cmdBuffer, 1, graphicsPipeline, mesh->getDescriptorSet());
+		renderBackend.bindVertexBuffer(cmdBuffer, mesh->getVertexBuffer());
+		renderBackend.bindIndexBuffer(cmdBuffer, mesh->getIndexBuffer());
 
-		MeshPushConstant meshPushConstant;
-		meshPushConstant.materialId = 0;
-		meshPushConstant.debugColor = { 1.0f, 0.0, 1.0f, 1.0f };
-		meshPushConstant.worldMatrix = worldTransform;
-		renderBackend.pushConstants(cmdBuffer, graphicsPipeline, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 0, sizeof(MeshPushConstant), &meshPushConstant);
+		renderBackend.bindDescriptorSet(cmdBuffer, MESH_DESCRIPTOR_SET_INDEX, graphicsPipeline, mesh->getDescriptorSet());
 
-		mesh->draw(renderBackend, cmdBuffer);
+		for (const SubMesh& submesh : mesh->getSubMeshList())
+		{
+			SubMesh::PushConstant meshPushConstant;
+			meshPushConstant.materialId = submesh.materialId;
+			meshPushConstant.debugColor = submesh.debugColor;
+			meshPushConstant.worldMatrix = worldTransform;
+			renderBackend.pushConstants(cmdBuffer, graphicsPipeline, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 0, sizeof(SubMesh::PushConstant), &meshPushConstant);
+			renderBackend.drawIndexed(submesh.indexCount, 1, submesh.firstIndex, 0);
+		}
 	}
 
 	for (SceneNode* child : children)
@@ -77,6 +83,11 @@ void SceneNode::SetScale(float x, float y, float z)
 void SceneNode::SetScale(glm::vec3 value)
 {
 	SetScale(value.x, value.y, value.z);
+}
+
+void SceneNode::SetLocalTransform(glm::mat4 t)
+{
+	localTransform = t;
 }
 
 std::vector<SceneNode*>::const_iterator SceneNode::childrenBegin() const

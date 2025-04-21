@@ -1,5 +1,7 @@
 #include "Material.h"
 
+#define MESH_DESCRIPTOR_SET_INDEX space1
+
 struct PSInput
 {
 	[[vk::location(0)]] float3 PosWS : POSITION0;
@@ -7,7 +9,7 @@ struct PSInput
 	[[vk::location(2)]] float2 TexCoord : TEXCOORD0;
 };
 
-StructuredBuffer<Material> sceneMaterials : register(t0, space2);
+StructuredBuffer<Material> sceneMaterials : register(t1, MESH_DESCRIPTOR_SET_INDEX);
 
 struct PushConstants
 {
@@ -19,8 +21,8 @@ struct PushConstants
 [[vk::push_constant]] ConstantBuffer<PushConstants> pc;
 
 /* Descriptor array of combined image samplers */
-Texture2D sceneTextures[]  : register(t1, space2);
-SamplerState sceneTextureSamplers[]  : register(t1, space2);
+Texture2D sceneTextures[]  : register(t2, MESH_DESCRIPTOR_SET_INDEX);
+SamplerState sceneTextureSamplers[]  : register(t2, MESH_DESCRIPTOR_SET_INDEX);
 
 float4 SampleMaterial(int textureId, float2 texCoord)
 {

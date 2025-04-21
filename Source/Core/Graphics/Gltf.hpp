@@ -26,6 +26,13 @@ enum SceneLoadOption
 	LOAD_OPTION_FLIP_Y_COORD	/* When loading the verticex, flip the Y for Vulkan. */
 };
 
+struct GltfMesh
+{
+	std::vector<SubMesh> subMeshes;
+	glm::mat4 worldMatrix = glm::identity<glm::mat4>();
+	bool isASkinnedMesh = false;
+};
+
 class GLTFScene
 {
 public:
@@ -42,14 +49,6 @@ public:
 	int sceneGlobalAabbIndex = -1;
 	void printSceneStats();
 
-	/* From the materials and textures arrays, create the descriptor set. Must be called after createMaterial/createTextures */
-
-	static void createDescriptorSetLayouts(RenderBackend& renderBackend);
-
-	static inline const uint32_t MATERIALS_BUFFER_BINDING_INDEX = 0;
-	static inline const uint32_t TEXTURES_BUFFER_BINDING_INDEX = 1;
-	static inline const uint32_t JOINTS_BUFFER_BINDING_INDEX = 2;
-
 	/*
 		Descriptor Set 0 : Per Frame info (current frame camera view, projection etc..)
 		Descriptor Set 1 : Per Mesh info (current mesh instance info etc..)
@@ -58,13 +57,13 @@ public:
 
 	const uint32_t FRAME_DESCRIPTOR_SET_INDEX = 0;
 	const uint32_t MESH_DESCRIPTOR_SET_INDEX = 1;
-	const uint32_t SCENE_DESCRIPTOR_SET_INDEX = 2;
+	const uint32_t JOINTS_DESCRIPTOR_SET_INDEX = 2;
 
-	DescriptorSet m_StaticSceneDescriptorSet;
-	DescriptorSet m_SceneWithSkinningDescriptorSet;
+	DescriptorSet m_JointsDescriptorSet;
 
 	static inline DescriptorSetLayout s_StaticMeshDescriptorSetLayout;
 	static inline DescriptorSetLayout s_SkinnedMeshDescriptorSetLayout;
+	static DescriptorSetLayout& getOrCreateSkinnedMeshDescriptorSetLayout(RenderBackend& renderBackend);
 
 	DescriptorBinding m_MaterialsBufferBinding;
 	DescriptorBinding m_BindlessTexturesBinding;
@@ -73,7 +72,7 @@ public:
 	std::vector<int> rootNodeIndices;
 
 	std::vector<Node> nodes;
-	std::vector<GltfMesh> meshNodes;
+	GltfMesh meshNode;
 	std::vector<Joint> joints;
 	std::vector<AnimationData> animations;
 
@@ -81,18 +80,15 @@ public:
 	std::vector<Texture> textures;
 	std::vector<Skin> skins;
 
-	std::vector<int> staticMeshList;
 	std::vector<int> skinnedMeshList;
 	std::vector<Material> materials;
 	std::vector<std::string> materialNames;
-	std::vector<Mesh> meshes;
+	Mesh globalMesh;
 
 	glm::mat4 getNodeGlobalMatrix(const Node& node);
 
 protected:
 	bool m_FlipY = false;
-
-
 
 	std::string m_ModelWorkingDirAbsPath;
 
@@ -100,7 +96,7 @@ protected:
 	void createMaterials(RenderBackend& renderBackend, cgltf_material* cgltfMaterials, size_t cgltfMaterialsCount);
 	void createTextures(RenderBackend& renderBackend, cgltf_texture* gltfTextures, uint32_t textureCount);
 
-	void createSceneMeshes(RenderBackend& renderBackend);
+	void createMeshes(RenderBackend& renderBackend);
 
 	void createDescriptorSet(RenderBackend& renderBackend);
 	
@@ -116,33 +112,11 @@ protected:
 	BVH m_SceneBVH;
 };
 
-/* 
-	A primitive is a part of a mesh, describing a section of the vertex/index buffer.
-*/
-struct GltfMeshPrimitive
-{
-	uint32_t firstVertex = 0;
-	uint32_t vertexCount = 0;
-	uint32_t firstIndex = 0;
-	uint32_t indexCount = 0;
-	uint32_t materialId = 0;
-
-	glm::vec4 debugColor{ 1.0f, 1.0f, 1.0f, 1.0f };
-
-	static inline PushConstantRange pushConstantRange
-	{
-		0, sizeof(MeshPushConstant), (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT)
-	};
-
-	int aabbIndex = -1;
-};
-
 struct Node
 {
 	std::string name = "?";
 	int parentNodeIndex = -1;
 	int nodeIndex = -1;
-	int meshIndex = -1;
 	int jointObjectIndex = -1;
 	int skinIndex = -1;
 
@@ -165,13 +139,7 @@ struct Node
 	glm::mat4 globalMatrix = glm::identity<glm::mat4>();
 };
 
-struct GltfMesh
-{
-	std::vector<GltfMeshPrimitive> primitives;
-	glm::mat4 worldMatrix = glm::identity<glm::mat4>();
-	bool isASkinnedMesh = false;
-	int meshIndex = -1;
-};
+
 
 struct Joint
 {

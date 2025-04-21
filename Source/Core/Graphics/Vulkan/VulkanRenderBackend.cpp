@@ -963,7 +963,7 @@ void VulkanRenderBackend::updateVulkanDescriptorSet(const VulkanDescriptorSet& v
 						pImageDescriptor = &defaultImageDescriptor;
 					}
 
-					LOG_INFO("{} {}", pImageDescriptor->imageHandle.index, pImageDescriptor->imageHandle.magicNumber);
+					//LOG_INFO("{} {}", pImageDescriptor->imageHandle.index, pImageDescriptor->imageHandle.magicNumber);
 
 					VulkanTexture const* pVulkanTexture = m_textureManager.getPtrToConstResource(pImageDescriptor->imageHandle);
 					ENGINE_ASSERT(pVulkanTexture);

@@ -187,13 +187,13 @@ void mousePick(const Camera& camera, GLTFScene& scene)
 		int closestMeshIdx = -1;
 		int closestPrimitiveIdx = -1;
 
-		for (size_t meshIdx = 0; meshIdx < scene.meshNodes.size(); meshIdx++)
+		for (size_t meshIdx = 0; meshIdx < scene.meshNode.size(); meshIdx++)
 		{
-			GltfMesh& mesh = scene.meshNodes[meshIdx];
+			GltfMesh& mesh = scene.meshNode[meshIdx];
 
-			for (size_t primIdx = 0; primIdx < mesh.primitives.size(); primIdx++)
+			for (size_t primIdx = 0; primIdx < mesh.subMeshes.size(); primIdx++)
 			{
-				const GltfMeshPrimitive& primitive = mesh.primitives[primIdx];
+				const GltfMeshPrimitive& primitive = mesh.subMeshes[primIdx];
 				const AABB& aabb = scene.aabbs[primitive.aabbIndex];
 
 				RayBoxIntersectionResult intersect = IntersectionTests::rayAABB(ray, aabb);
@@ -216,8 +216,8 @@ void mousePick(const Camera& camera, GLTFScene& scene)
 		if (closestMeshIdx != -1 && closestPrimitiveIdx - 1)
 		{
 			LOG_TRACE("Mouse pick : Closest tmin = {} (Mesh : {} Primitive : {})", closestTmin, closestMeshIdx, closestPrimitiveIdx);
-			GltfMeshPrimitive& prim = scene.meshNodes[closestMeshIdx].primitives[closestPrimitiveIdx];
-			UI::pSelectedMesh = &scene.meshNodes[closestMeshIdx];
+			GltfMeshPrimitive& prim = scene.meshNode[closestMeshIdx].subMeshes[closestPrimitiveIdx];
+			UI::pSelectedMesh = &scene.meshNode[closestMeshIdx];
 			UI::pSelectedAABB = &scene.aabbs[prim.aabbIndex];
 		}
 	}

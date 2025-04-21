@@ -8,11 +8,14 @@
 
 #include <span>
 
+#include <Core/EngineConfig.hpp>
 #include <Core/Graphics/ShaderArraySizesDefinitions.h>
 #include <Core/Graphics/Components/RenderBackend.h>
+#include <Core/Graphics/ShaderDefinitions/Material.h>
 #include <Core/Graphics/Triangle.hpp>
 #include <Core/Graphics/GraphicsResources.hpp>
 #include <Core/Graphics/BVH.hpp>
+#include <Core/Image.h>
 
 class RenderBackend;
 
@@ -21,13 +24,33 @@ struct MeshInstanceData
 	glm::mat4 model;
 };
 
-struct MeshPushConstant
+/*
+	A submesh is a view into a vertex/index buffer.
+*/
+struct SubMesh
 {
-	glm::mat4 worldMatrix;
-	glm::vec4 debugColor;
-	uint32_t materialId;
-};
+	uint32_t firstVertex = 0;
+	uint32_t vertexCount = 0;
+	uint32_t firstIndex = 0;
+	uint32_t indexCount = 0;
+	uint32_t materialId = 0;
 
+	glm::vec4 debugColor{ 1.0f, 1.0f, 1.0f, 1.0f };
+
+	AABB aabb;
+
+	struct PushConstant
+	{
+		glm::mat4 worldMatrix;
+		glm::vec4 debugColor;
+		uint32_t materialId;
+	};
+
+	static inline PushConstantRange pushConstantRange
+	{
+		0, sizeof(PushConstant), (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT)
+	};
+};
 
 class Mesh
 {
@@ -42,9 +65,15 @@ public:
 	 *	@param vertices		The mesh vertices
 	 *	@param indices		The mesh indices
 	 *	@param triangles	The mesh triangles, in triplets of indices
+	 *	@param subMeshes	The subMeshes, if empty, the mesh is drawn with the default vertex/index count
 	 */
 	template<typename T>
-	void createFromData(RenderBackend& renderBackend, const char* name, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, glm::mat4 modelMatrix = glm::identity<glm::mat4>());
+	void createFromData(RenderBackend& renderBackend, const std::string& name, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, const std::vector<SubMesh> subMeshes = {});
+
+	/*
+	*	Updates the meshe's descriptor set with Material information and bindless texture array
+	*/
+	void setMaterialAndTextureDescriptors(RenderBackend& renderBackend, const BufferDescriptor& materialsBufferDescriptor, const std::vector<ImageDescriptor>& textureDescriptors);
 
 	size_t addInstance(glm::mat4 modelInstance);
 	void clearInstances();
@@ -71,11 +100,7 @@ public:
 	DescriptorSet& getDescriptorSet();
 	static DescriptorSetLayout& getOrCreateDescriptorSetLayout(RenderBackend& renderBackend);
 
-	static inline PushConstantRange pushConstantRange
-	{
-		0, sizeof(MeshPushConstant), (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT)
-	};
-
+	std::vector<SubMesh> getSubMeshList();
 
 protected:
 
@@ -108,22 +133,32 @@ protected:
 
 	size_t m_MaxInstanceCount;
 
-	enum Bindings
-	{
-		INSTANCE_BUFFER_BINDING = 0,
-	};
+	static inline const uint32_t PER_INSTANCE_DATA_BINDING_INDEX = 0;
+	static inline const uint32_t MATERIALS_BUFFER_BINDING_INDEX = 1;
+	static inline const uint32_t BINDLESS_TEXTURES_BINDING_INDEX = 2;
+
+	Material m_DefaultMaterial;
+	Buffer m_DefaultMaterialGPUBuffer;
+	Texture m_DefaultTexture;
+
+	bool m_hasCreatedDefaultResources = false;
 
 	/* Experimental */
 	BVH m_bvh;
+
+	std::vector<SubMesh> m_SubMeshes;
 };
 
 template<typename T>
-void Mesh::createFromData(RenderBackend& renderBackend, const char* name, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, glm::mat4 modelMatrix)
+void Mesh::createFromData(RenderBackend& renderBackend, const std::string& name, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, const std::vector<SubMesh> subMeshes)
 {
 	ENGINE_ASSERT(not indices.empty());
-	ENGINE_ASSERT(name);
 
-	m_VertexBuffer.debugName = (std::string(name) + " Vertices").c_str();
+	m_SubMeshes = subMeshes;
+
+	std::string vertexBufferName = name + "Vertex Buffer";
+
+	m_VertexBuffer.debugName = vertexBufferName.c_str();
 	m_VertexBuffer.desc.usageFlags = BufferDesc::Usage::VERTEX_BUFFER;
 	m_VertexBuffer.desc.sizeBytes = vertices.size() * sizeof(T);
 	renderBackend.createBuffer(m_VertexBuffer, vertices.data(), vertices.size() * sizeof(T));
@@ -131,8 +166,10 @@ void Mesh::createFromData(RenderBackend& renderBackend, const char* name, const 
 
 	if (not indices.empty())
 	{
+		std::string indexBufferName = name + "Index Buffer";
+
 		hasIndexBuffer = true;
-		m_IndexBuffer.debugName = (std::string(name) + " Indices").c_str();
+		m_IndexBuffer.debugName = indexBufferName.c_str();
 		m_IndexBuffer.desc.usageFlags = BufferDesc::Usage::INDEX_BUFFER;
 		m_IndexBuffer.desc.sizeBytes = indices.size() * sizeof(uint32_t);
 		renderBackend.createBuffer(m_IndexBuffer, indices.data(), indices.size() * sizeof(uint32_t));
@@ -165,7 +202,41 @@ void Mesh::createFromData(RenderBackend& renderBackend, const char* name, const 
 	m_MeshInstanceBufferGPU.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
 	renderBackend.createBuffer(m_MeshInstanceBufferGPU, m_MeshInstanceBufferCPU.data(), m_MeshInstanceBufferCPU.size() * sizeof(MeshInstanceData));
 
-	addInstance(modelMatrix);
+	if (not m_hasCreatedDefaultResources)
+	{
+		/* Materials */
+		constexpr size_t defaultMaterialCount = 1;
+		m_DefaultMaterialGPUBuffer.debugName = "Mesh Materials";
+		m_DefaultMaterialGPUBuffer.desc.usageFlags = BufferDesc::Usage::STORAGE_BUFFER;
+		m_DefaultMaterialGPUBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_DEVICE_LOCAL;
+		m_DefaultMaterialGPUBuffer.desc.sizeBytes = sizeof(Material) * defaultMaterialCount;
+		renderBackend.createBuffer(m_DefaultMaterialGPUBuffer, &m_DefaultMaterial, sizeof(Material) * defaultMaterialCount);
+
+		/* Textures */
+		Image defaultImage;
+		defaultImage.loadFromFile(EngineConfig::getAssetsBasePath() + "/Images/" + "default.png");
+		m_DefaultTexture.debugName = "Default Texture";
+		m_DefaultTexture.desc.width = (uint32_t)defaultImage.imageInfo.width;
+		m_DefaultTexture.desc.height = (uint32_t)defaultImage.imageInfo.height;
+		m_DefaultTexture.desc.format = Format::R8G8B8A8_UNORM;
+		m_DefaultTexture.desc.imageLayout = ImageLayout::UNDEFINED;
+		m_DefaultTexture.desc.imageAspect = ImageAspect::ASPECT_COLOR;
+		m_DefaultTexture.desc.imageType = ImageType::TEXTURE_2D;
+		m_DefaultTexture.desc.imageUsage = ImageUsage::USAGE_SAMPLED;
+		m_DefaultTexture.sampler = renderBackend.GetSampler(SamplerType::CLAMP_LINEAR);
+		renderBackend.createTexture(m_DefaultTexture, defaultImage.getDataPtr(), defaultImage.getSizeBytes(), true);
+	}
+
+	ImageDescriptor defaultTextureDescriptor
+	{
+		.imageHandle = m_DefaultTexture.gfxApiResourceHandle,
+		.imageLayout = ImageLayout::SHADER_READ_ONLY,
+		.sampler = m_DefaultTexture.sampler,
+	};
+
+	BufferDescriptor materialsBufferDescriptor = { m_DefaultMaterialGPUBuffer.gfxApiResourceHandle, 0, m_DefaultMaterialGPUBuffer.desc.sizeBytes };
+
+	addInstance(glm::identity<glm::mat4>());
 	updateGPUInstanceBuffer();
 
 	m_DescriptorSet.debugName = "Mesh Geometry";
@@ -174,7 +245,9 @@ void Mesh::createFromData(RenderBackend& renderBackend, const char* name, const 
 	m_DescriptorSet.assignLayout(getOrCreateDescriptorSetLayout(renderBackend));
 
 	/* Update descriptor set */
-	m_DescriptorSet.writeDescriptorBindingData(0, { { m_MeshInstanceBufferGPU.gfxApiResourceHandle, 0, m_MeshInstanceBufferGPU.desc.sizeBytes } });
+	m_DescriptorSet.writeDescriptorBindingData(PER_INSTANCE_DATA_BINDING_INDEX, { { m_MeshInstanceBufferGPU.gfxApiResourceHandle, 0, m_MeshInstanceBufferGPU.desc.sizeBytes } });
+	m_DescriptorSet.writeDescriptorBindingData(MATERIALS_BUFFER_BINDING_INDEX, { { m_DefaultMaterialGPUBuffer.gfxApiResourceHandle, 0, m_DefaultMaterialGPUBuffer.desc.sizeBytes } });
+	m_DescriptorSet.writeDescriptorBindingData(BINDLESS_TEXTURES_BINDING_INDEX, { defaultTextureDescriptor });
 
 	renderBackend.createDescriptorSet(m_DescriptorSet);
 	renderBackend.updateDescriptorSet(m_DescriptorSet);
