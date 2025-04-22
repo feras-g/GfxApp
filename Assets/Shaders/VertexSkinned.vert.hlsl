@@ -1,5 +1,7 @@
 #include "Frame.h"
 #include "Instance.h"
+#include "SubMesh.h"
+#include "Joint.h"
 
 #define  FRAME_DESCRIPTOR_SET_INDEX space0
 #define  MESH_DESCRIPTOR_SET_INDEX space1
@@ -11,23 +13,11 @@ struct VSInput
 	[[vk::location(1)]] float3 Normal : NORMAL0;
 	[[vk::location(2)]] float2 TexCoord : TEXCOORD0;
 	[[vk::location(3)]] float4 Weights : BLENDWEIGHT0;
-	[[vk::location(4)]] float4 Joints : BLENDINDICES0;
+	[[vk::location(4)]] float4 JointIndices : BLENDINDICES0;
 	uint instanceId : SV_InstanceID;
 };
 
-struct PushConstants
-{
-    float4x4 worldMatrix;
-    float4 debugColor;
-    uint materialId;
-};
-
-[[vk::push_constant]] ConstantBuffer<PushConstants> pc;
-
-struct Joint
-{
-	float4x4 mat;
-};
+[[vk::push_constant]] ConstantBuffer<SubMeshInfo> pcSubMesh;
 
 cbuffer frameInfo : register(b0, FRAME_DESCRIPTOR_SET_INDEX) { FrameInfo frameInfo; }
 StructuredBuffer<InstanceInfo> instanceBuffer : register(t0, MESH_DESCRIPTOR_SET_INDEX);
@@ -45,13 +35,13 @@ VSOutput main(VSInput input)
 {
 	VSOutput output = (VSOutput)0;
 
-	float4x4 worldMatrix = mul(pc.worldMatrix, instanceBuffer[input.instanceId].model);
+	float4x4 worldMatrix = mul(pcSubMesh.worldMatrix, instanceBuffer[input.instanceId].model);
 
 	float4x4 skinMat =
-        input.Weights.x * joints[int(input.Joints.x)].mat +
-        input.Weights.y * joints[int(input.Joints.y)].mat +
-        input.Weights.z * joints[int(input.Joints.z)].mat +
-        input.Weights.w * joints[int(input.Joints.w)].mat;
+        input.Weights.x * joints[int(input.JointIndices.x)].matrix +
+        input.Weights.y * joints[int(input.JointIndices.y)].matrix +
+        input.Weights.z * joints[int(input.JointIndices.z)].matrix +
+        input.Weights.w * joints[int(input.JointIndices.w)].matrix;
 
 	output.Pos = mul(frameInfo.viewProjection, mul(worldMatrix, mul(skinMat, float4(input.Pos.xyz, 1.0))));
 	output.NormalWS = input.Normal;

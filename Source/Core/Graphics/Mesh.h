@@ -35,14 +35,14 @@ struct SubMesh
 	uint32_t indexCount = 0;
 	uint32_t materialId = 0;
 
-	glm::vec4 debugColor{ 1.0f, 1.0f, 1.0f, 1.0f };
+	glm::vec3 debugColor{ 1.0f, 1.0f, 1.0f };
 
 	AABB aabb;
 
 	struct PushConstant
 	{
 		glm::mat4 worldMatrix;
-		glm::vec4 debugColor;
+		glm::vec3 debugColor;
 		uint32_t materialId;
 	};
 

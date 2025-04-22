@@ -1,4 +1,5 @@
 #include "Material.h"
+#include "SubMesh.h"
 
 #define MESH_DESCRIPTOR_SET_INDEX space1
 
@@ -11,14 +12,7 @@ struct PSInput
 
 StructuredBuffer<Material> sceneMaterials : register(t1, MESH_DESCRIPTOR_SET_INDEX);
 
-struct PushConstants
-{
-    float4x4 worldMatrix;
-    float4 debugColor;
-    uint materialId;
-};
-
-[[vk::push_constant]] ConstantBuffer<PushConstants> pc;
+[[vk::push_constant]] ConstantBuffer<SubMeshInfo> pcSubMesh;
 
 /* Descriptor array of combined image samplers */
 Texture2D sceneTextures[]  : register(t2, MESH_DESCRIPTOR_SET_INDEX);
@@ -26,14 +20,14 @@ SamplerState sceneTextureSamplers[]  : register(t2, MESH_DESCRIPTOR_SET_INDEX);
 
 float4 SampleMaterial(int textureId, float2 texCoord)
 {
-    return sceneTextures[textureId].Sample(sceneTextureSamplers[pc.materialId], texCoord);
+    return sceneTextures[textureId].Sample(sceneTextureSamplers[pcSubMesh.materialID], texCoord);
 }
 
 static const float PI = 3.14159265359;
 
 float4 main(PSInput input) : SV_TARGET
 {
-    Material mat = sceneMaterials[pc.materialId];
+    Material mat = sceneMaterials[pcSubMesh.materialID];
     float4 albedo = mat.baseColorTexId == -1 ? mat.baseColorFactor : SampleMaterial(mat.baseColorTexId, input.TexCoord) * mat.baseColorFactor;
 
 	float3 lightDir = float3(0.0f, -1.0f, 0.0f); // light direction
@@ -48,5 +42,5 @@ float4 main(PSInput input) : SV_TARGET
     float3 color = albedo.rgb * brdf * lightColor * cosTheta;
     color += emissive;
 
-	return float4(color, 1.0f);
+	return float4(color * pcSubMesh.debugColor.rgb, 1.0f);
 }

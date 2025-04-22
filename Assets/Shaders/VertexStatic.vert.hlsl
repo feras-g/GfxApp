@@ -1,5 +1,6 @@
 #include "Frame.h"
 #include "Instance.h"
+#include "SubMesh.h"
 
 #define kMaxInstancesPerMesh 32
 
@@ -14,14 +15,7 @@ struct VSInput
 	uint instanceId : SV_InstanceID;
 };
 
-struct PushConstants
-{
-    float4x4 worldTransform;
-    float4 debugColor;
-    uint materialId;
-};
-
-[[vk::push_constant]] ConstantBuffer<PushConstants> pc;
+[[vk::push_constant]] ConstantBuffer<SubMeshInfo> pcSubMesh;
 
 cbuffer frameInfo : register(b0, FRAME_DESCRIPTOR_SET_INDEX) { FrameInfo frameInfo; }
 StructuredBuffer<InstanceInfo> instanceBuffer : register(t0, MESH_DESCRIPTOR_SET_INDEX);
@@ -38,7 +32,7 @@ VSOutput main(VSInput input)
 {
 	VSOutput output = (VSOutput)0;
 
-	float4x4 worldMatrix = mul(pc.worldTransform, instanceBuffer[input.instanceId].model);
+	float4x4 worldMatrix = mul(pcSubMesh.worldMatrix, instanceBuffer[input.instanceId].model);
 
 	output.Pos = mul(frameInfo.viewProjection, mul(worldMatrix, float4(input.Pos.xyz, 1.0f)));
 	output.PosWS = mul(worldMatrix, float4(input.Pos.xyz, 1.0f)).xyz;
