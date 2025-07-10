@@ -801,10 +801,14 @@ void GLTFImporter::CreateSceneNodeFromGltfNode(Model& model, const cgltf_node& c
 
 		if (cgltfNode.light->type == cgltf_light_type_point)
 		{
-			Light& pointLight = lightingManager.GetLight(lightingManager.AddPointLight());
-			pointLight.color = glm::vec3(cgltfNode.light->color[0], cgltfNode.light->color[1], cgltfNode.light->color[2]) * cgltfNode.light->intensity;
-			pointLight.radius = cgltfNode.light->range;
-			pointLight.position = nodePosition;
+			int index = lightingManager.AddPointLight();
+			Light* pointLight = lightingManager.GetLight(index);
+			if (pointLight != nullptr)
+			{
+				pointLight->color = glm::vec3(cgltfNode.light->color[0], cgltfNode.light->color[1], cgltfNode.light->color[2]) * cgltfNode.light->intensity;
+				pointLight->radius = cgltfNode.light->range;
+				pointLight->position = nodePosition;
+			}
 		}
 
 		//if (cgltfNode.light->type == cgltf_light_type_directional)

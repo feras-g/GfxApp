@@ -42,15 +42,15 @@ void LightingManager::Init(RenderBackend& renderBackend)
 	m_IsInitialized = true;
 }
 
-size_t LightingManager::AddLight(const Light& light)
+int LightingManager::AddLight(const Light& light)
 {
 	ENGINE_ASSERT(m_IsInitialized);
 
 	size_t index = m_ActiveLightsCount;
-	if (m_ActiveLightsCount + 1 > kMaxLightsCount)
+	if (m_ActiveLightsCount >= kMaxLightsCount)
 	{
 		LOG_ERROR("Cannot add light : kMaxLightsCount ({}) exceeded.", kMaxLightsCount);
-		return 0;
+		return -1;
 	}
 	else
 	{
@@ -61,14 +61,14 @@ size_t LightingManager::AddLight(const Light& light)
 	return index;
 }
 
-Light& LightingManager::GetLight(size_t index)
+Light* LightingManager::GetLight(int index)
 {
 	if (index >= 0 && index < m_ActiveLightsCount)
 	{
-		return m_Lights[index];
+		return &m_Lights[index];
 	}
 
-	return m_Lights[0];
+	return nullptr;
 }
 
 unsigned int LightingManager::GetLightsCount()
@@ -82,17 +82,17 @@ void LightingManager::Update()
 	memcpy(m_LightsCountBufferGPU.mapPtr, &m_ActiveLightsCount, sizeof(m_ActiveLightsCount));
 }
 
-size_t LightingManager::AddPointLight()
+int LightingManager::AddPointLight()
 {
 	return AddLight({ .type = LIGHT_TYPE_POINTLIGHT });
 }
 
-size_t LightingManager::AddSpotLight()
+int LightingManager::AddSpotLight()
 {
 	return AddLight({ .type = LIGHT_TYPE_SPOTLIGHT });
 }
 
-size_t LightingManager::AddDirectionalLight()
+int LightingManager::AddDirectionalLight()
 {
 	return AddLight({ .type = LIGHT_TYPE_DIRECTIONAL });
 }

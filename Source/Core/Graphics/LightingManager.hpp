@@ -8,7 +8,7 @@
 
 class Mesh;
 
-static constexpr size_t kMaxLightsCount = 2048;
+static constexpr size_t kMaxLightsCount = 32;
 
 class LightingManager
 {
@@ -16,11 +16,11 @@ public:
 	void Init(RenderBackend& renderBackend);
 	void Update();
 
-	size_t AddPointLight();
-	size_t AddSpotLight();
-	size_t AddDirectionalLight();
+	int AddPointLight();
+	int AddSpotLight();
+	int AddDirectionalLight();
 
-	Light& GetLight(size_t index);
+	Light* GetLight(int index);
 	unsigned int GetLightsCount();
 
 	static DescriptorSetLayout const & GetOrCreateDescriptorSetLayout(RenderBackend& renderBackend);
@@ -35,7 +35,7 @@ public:
 
 private:
 
-	size_t AddLight(const Light& light);
+	int AddLight(const Light& light);
 
 	Buffer m_LightsBufferGPU;
 	Buffer m_LightsCountBufferGPU;

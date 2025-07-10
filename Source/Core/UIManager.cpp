@@ -639,11 +639,11 @@ void UI::ShowShaderEditor()
 
 }
 
-void UI::ShowLightingManagerPanel(LightingManager& lightManager, std::vector<std::shared_ptr<SceneNode>>& sceneNodes)
+void UI::ShowLightingManagerPanel(LightingManager& lightingManager, std::vector<std::shared_ptr<SceneNode>>& sceneNodes)
 {
     if (UIManager::BeginWindow("Light Manager"))
     {
-        ImGui::Text("Total lights count : %u", lightManager.GetLightsCount());
+        ImGui::Text("Total lights count : %u", lightingManager.GetLightsCount());
 
         RandomNumberGenerator& rng = RandomNumberGenerator::Get();
 
@@ -653,22 +653,35 @@ void UI::ShowLightingManagerPanel(LightingManager& lightManager, std::vector<std
 
         if (UIManager::Button("Add Point Light"))
         {
-            Light& pointLight = lightManager.GetLight(lightManager.AddPointLight());
-            pointLight.position = randomPosition;
-            pointLight.color = randomColor;
-            pointLight.radius = rng.UniformReal(1.0f, 5.0f);
-            sceneNodes.emplace_back(std::make_shared<SceneNode>(&pointLight, "Point Light" + std::to_string(lightManager.GetLightsCount())));
+            int index = lightingManager.AddPointLight();
+
+            Light* pointLight = lightingManager.GetLight(index);
+            if (pointLight != nullptr)
+            {
+                pointLight->position = randomPosition;
+                pointLight->color = randomColor;
+                pointLight->radius = rng.UniformReal(1.0f, 5.0f);
+                sceneNodes.emplace_back(std::make_shared<SceneNode>(pointLight, "PointLight #" + std::to_string(lightingManager.GetLightsCount())));
+            }
+
         }
 
         if (UIManager::Button("Add Spot Light"))
         {
-            Light& spotLight = lightManager.GetLight(lightManager.AddSpotLight());
-            spotLight.color = randomColor;
-            spotLight.position = randomPosition;
-            spotLight.direction = randomDirection;
-            spotLight.innerConeAngle = rng.UniformReal(0.0f, M_PI / 2);
-            spotLight.outerConeAngle = rng.UniformReal(0.0f, M_PI / 2);
-            sceneNodes.emplace_back(std::make_shared<SceneNode>(&spotLight, "Spot Light" + std::to_string(lightManager.GetLightsCount())));
+            int index = lightingManager.AddSpotLight();
+
+            Light* spotLight = lightingManager.GetLight(index);
+
+            if (spotLight != nullptr)
+            {
+                spotLight->color = randomColor;
+                spotLight->position = randomPosition;
+                spotLight->direction = randomDirection;
+                spotLight->innerConeAngle = rng.UniformReal(0.0f, M_PI / 2);
+                spotLight->outerConeAngle = rng.UniformReal(0.0f, M_PI / 2);
+                sceneNodes.emplace_back(std::make_shared<SceneNode>(spotLight, "SpotLight #" + std::to_string(lightingManager.GetLightsCount())));
+            }
+
         }
     }
     UIManager::EndWindow();
