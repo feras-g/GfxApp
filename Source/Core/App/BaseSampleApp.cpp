@@ -1,125 +1,84 @@
 #include <Core/App/BaseSampleApp.h>
-#include <Core/EngineImGui.h>
+#include <Core/UIManager.h>
 
 #include <stdio.h>
 
-void BaseSampleApp::init(const char* appName)
+void BaseSampleApp::Init(const char* appName)
 {
 	if (App::init(appName))
 	{
-		m_UserCamera.init(60.0f, m_pEngine->getWindowRef().getAspectRatio(), 0.1f, 100.0f);
-		m_EditorCamera.init(60.0f, m_pEngine->getWindowRef().getAspectRatio(), 0.1f, 100.0f);
-		m_pRenderBackend = &m_pEngine->getRenderBackendRef();
+		m_UserCamera = Camera(60.0f, m_pEngine->getWindowRef().getAspectRatio(), 0.1f, 100.0f);
+		m_EditorCamera = Camera(60.0f, m_pEngine->getWindowRef().getAspectRatio(), 0.1f, 100.0f);
+		m_pRenderBackend = &m_pEngine->GetRenderBackendRef();
 
 		m_CommonRenderResources.initWithDefaultConfig(*m_pRenderBackend);
 		m_CommonRenderResources.pActiveCamera = &m_UserCamera;
 
-		UIManager::init(m_pEngine->getWindowRef().getHandle(), *m_pRenderBackend);
+		UIManager::Init(m_pEngine->getWindowRef().getHandle(), *m_pRenderBackend);
 
-		sampleInit();
+		SampleInit();
 	}
 }
 
-void BaseSampleApp::update(float deltaTimeMs, float timeMs)
+void BaseSampleApp::Update(float deltaTimeMs, float timeMs)
 {
-	UIManager::beginNewFrame();
+	App::Update(deltaTimeMs, timeMs);
+	m_CommonRenderResources.pActiveCamera->GetCurrentCameraController().Update(deltaTimeMs);
+	UIManager::BeginNewFrame();
 }
 
-void BaseSampleApp::onWindowSizeChanged(uint32_t width, uint32_t height)
+void BaseSampleApp::OnWindowSizeChanged(uint32_t width, uint32_t height)
 {
-	App::onWindowSizeChanged(width, height);
+	App::OnWindowSizeChanged(width, height);
+	float aspectRatio = m_pEngine->getWindowRef().getAspectRatio();
+	m_UserCamera.SetAspectRatio(aspectRatio);
+	m_EditorCamera.SetAspectRatio(aspectRatio);
+	UI::viewportSize = { width, height };
 }
 
-void BaseSampleApp::onMouseMove(uint32_t x, uint32_t y)
+void BaseSampleApp::OnMouseMove(uint32_t x, uint32_t y)
 {
-	InputManager& input = InputManager::Get();
-
-	if (m_CanUpdateCamera)
+	if (not UIManager::WantCapture())
 	{
+		InputManager& input = InputManager::Get();
+
 		if (input.IsLeftMouseButtonDown())
 		{
-			m_CommonRenderResources.pActiveCamera->rotate({ x, y });
-		}
-		if (input.IsMiddleMouseButtonDown())
-		{
-			m_CommonRenderResources.pActiveCamera->pan({ x, y });
-		}
-
-		if (input.IsRightMouseButtonDown())
-		{
-			m_CommonRenderResources.pActiveCamera->zoom({ x, y });
+			m_CommonRenderResources.pActiveCamera->Rotate({ x, y }, m_LastFrameCpuTimeMs);
 		}
 	}
 }
 
-void BaseSampleApp::onLeftMouseButtonDown(uint32_t x, uint32_t y)
+void BaseSampleApp::OnLeftMouseButtonDown(uint32_t x, uint32_t y)
 {
-	m_CommonRenderResources.pActiveCamera->setBeginRotation(true);
-}
+	UNUSED_PARAMETER(x);
+	UNUSED_PARAMETER(y);
 
-void BaseSampleApp::onMiddleMouseButtonDown(uint32_t x, uint32_t y)
-{
-	m_CommonRenderResources.pActiveCamera->setBeginPan(true);
-}
-
-void BaseSampleApp::onRightMouseButtonDown(uint32_t x, uint32_t y)
-{
-	m_CommonRenderResources.pActiveCamera->setBeginZoom(true);
-}
-
-void BaseSampleApp::onMouseWheel(int zDelta)
-{
-
-}
-
-void BaseSampleApp::uiCameraEditor()
-{
-	if (UIManager::beginWindow("Camera Controls"))
+	if (not UIManager::WantCapture())
 	{
-		if (UIManager::button("Viewport Top View"))
-		{
-			m_EditorCamera.controller.setRadius(15);
-			m_EditorCamera.controller.setPitch(glm::radians(90.0f));
-			m_EditorCamera.controller.setYaw(glm::radians(0.0f));
-			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
-		}
-		if (UIManager::button("Viewport Bottom View"))
-		{
-			m_EditorCamera.controller.setRadius(15);
-			m_EditorCamera.controller.setPitch(glm::radians(-90.0f));
-			m_EditorCamera.controller.setYaw(glm::radians(0.0f));
-			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
-		}
-
-		if (UIManager::button("Viewport Left View"))
-		{
-			m_EditorCamera.controller.setRadius(15);
-			m_EditorCamera.controller.setPitch(glm::radians(0.0f));
-			m_EditorCamera.controller.setYaw(glm::radians(-180.0f));
-			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
-		}
-
-		if (UIManager::button("Viewport Right View"))
-		{
-			m_EditorCamera.controller.setRadius(15);
-			m_EditorCamera.controller.setPitch(glm::radians(0.0f));
-			m_EditorCamera.controller.setYaw(glm::radians(180.0f));
-			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
-		}
-
-		if (UIManager::button("Player Camera"))
-		{
-			m_CommonRenderResources.pActiveCamera = &m_UserCamera;
-		}
+		m_CommonRenderResources.pActiveCamera->SetBeginRotation(true);
 	}
-
-	m_CommonRenderResources.pActiveCamera->uiEditorMenu();
-
-	UIManager::endWindow();
 }
 
-void BaseSampleApp::cleanup()
+void BaseSampleApp::OnMiddleMouseButtonDown(uint32_t x, uint32_t y)
 {
-	UIManager::cleanup();
-	App::cleanup();
+	UNUSED_PARAMETER(x);
+	UNUSED_PARAMETER(y);
+}
+
+void BaseSampleApp::OnRightMouseButtonDown(uint32_t x, uint32_t y)
+{
+	UNUSED_PARAMETER(x);
+	UNUSED_PARAMETER(y);
+}
+
+void BaseSampleApp::OnMouseWheel(int zDelta)
+{
+	UNUSED_PARAMETER(zDelta);
+}
+
+void BaseSampleApp::Cleanup()
+{
+	UIManager::Cleanup();
+	App::Cleanup();
 }

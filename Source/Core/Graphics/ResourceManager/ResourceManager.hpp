@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Core/Graphics/Components/ResourceHandle.h>
+#include <Core/Graphics/ResourceManager/ResourceHandle.h>
 #include <Core/Util/Assert.hpp>
 
 #include <vector>
@@ -11,16 +11,16 @@ class ResourceManager
 public:
 	ResourceManager() = default;
 
-	ResourceHandle add(T& resource);
-	T const * getPtrToConstResource(const ResourceHandle& resourceHandle) const;
-	T* getPtrToResource(const ResourceHandle& resourceHandle);
+	ResourceHandle Add(T& resource);
+	T* GetResourcePtr(const ResourceHandle& resourceHandle);
+	T const * GetConstResourcePtr(const ResourceHandle& resourceHandle) const;
 
-	bool exists(const ResourceHandle& resourceHandle) const;
-
-	void destroy(const ResourceHandle& resourceHandle);
-	void destroyAll();
+	bool Exists(const ResourceHandle& resourceHandle) const;
+	void Destroy(const ResourceHandle& resourceHandle);
+	void DestroyAll();
 protected:
-	std::vector<T> m_resources;
+	std::vector<T> m_Resources;
+
 	ResourceManager<T>(const ResourceManager<T>& other) = delete;
 	ResourceManager<T>(ResourceManager<T>&& other) = delete;
 	ResourceManager<T>& operator=(const ResourceManager<T>& other) = delete;
@@ -28,28 +28,29 @@ protected:
 };
 
 template<typename T>
-ResourceHandle ResourceManager<T>::add(T& resource)
+ResourceHandle ResourceManager<T>::Add(T& resource)
 {
 	static uint16_t magicNumber = 0;
 
 	ResourceHandle handle;
-	handle.index = m_resources.size();
+	handle.index = m_Resources.size();
 	handle.magicNumber = magicNumber++;
 
 	resource.magicNumber = handle.magicNumber;
-	m_resources.push_back(resource);
+
+	m_Resources.push_back(resource);
 
 	return handle;
 }
 
 template<typename T>
-T const* ResourceManager<T>::getPtrToConstResource(const ResourceHandle& resourceHandle) const
+T const* ResourceManager<T>::GetConstResourcePtr(const ResourceHandle& resourceHandle) const
 {
-	if (resourceHandle.index < m_resources.size())
+	if (resourceHandle.index < m_Resources.size())
 	{
-		if (m_resources[resourceHandle.index].magicNumber == resourceHandle.magicNumber)
+		if (m_Resources[resourceHandle.index].magicNumber == resourceHandle.magicNumber)
 		{
-			return &m_resources[resourceHandle.index];
+			return &m_Resources[resourceHandle.index];
 		}
 	}
 
@@ -57,13 +58,13 @@ T const* ResourceManager<T>::getPtrToConstResource(const ResourceHandle& resourc
 }
 
 template<typename T>
-T* ResourceManager<T>::getPtrToResource(const ResourceHandle& resourceHandle)
+T* ResourceManager<T>::GetResourcePtr(const ResourceHandle& resourceHandle)
 {
-	if (resourceHandle.index < m_resources.size() && resourceHandle.isValid())
+	if (resourceHandle.index < m_Resources.size() && resourceHandle.IsValid())
 	{
-		if (m_resources[resourceHandle.index].magicNumber == resourceHandle.magicNumber)
+		if (m_Resources[resourceHandle.index].magicNumber == resourceHandle.magicNumber)
 		{
-			return &m_resources[resourceHandle.index];
+			return &m_Resources[resourceHandle.index];
 		}
 	}
 
@@ -71,35 +72,35 @@ T* ResourceManager<T>::getPtrToResource(const ResourceHandle& resourceHandle)
 }
 
 template<typename T>
-bool ResourceManager<T>::exists(const ResourceHandle& resourceHandle) const
+bool ResourceManager<T>::Exists(const ResourceHandle& resourceHandle) const
 {
-	if (not resourceHandle.isValid())
+	if (not resourceHandle.IsValid())
 	{
 		return false;
 	}
 
-	ENGINE_ASSERT(resourceHandle.index >= 0 && resourceHandle.index < m_resources.size());
+	ENGINE_ASSERT(resourceHandle.index >= 0 && resourceHandle.index < m_Resources.size());
 
-	return resourceHandle.magicNumber == m_resources[resourceHandle.index].magicNumber;
+	return resourceHandle.magicNumber == m_Resources[resourceHandle.index].magicNumber;
 }
 
 template<typename T>
-void ResourceManager<T>::destroy(const ResourceHandle& resourceHandle)
+void ResourceManager<T>::Destroy(const ResourceHandle& resourceHandle)
 {
-	if (exists(resourceHandle))
+	if (Exists(resourceHandle))
 	{
-		m_resources[resourceHandle.index].destroy();
-		m_resources.erase(m_resources.begin() + resourceHandle.index);
+		m_Resources[resourceHandle.index].destroy();
+		m_Resources.erase(m_Resources.begin() + resourceHandle.index);
 	}
 }
 
 template<typename T>
-void ResourceManager<T>::destroyAll()
+void ResourceManager<T>::DestroyAll()
 {
-	for (T& resource : m_resources)
+	for (T& resource : m_Resources)
 	{
 		resource.destroy();
 		resource.magicNumber = 0xFFFF;
 	}
-	m_resources.clear();
+	m_Resources.clear();
 }

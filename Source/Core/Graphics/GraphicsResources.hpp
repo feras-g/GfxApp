@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Core/GeometryTypes.h>
-#include <Core/Graphics/Components/ResourceHandle.h>
+#include <Core/Graphics/ResourceManager/ResourceHandle.h>
 #include <Core/Graphics/GraphicsEnums.hpp>
 #include <Core/Graphics/GraphicsPipelineStates.hpp>
 #include <Core/Util/Assert.hpp>
@@ -30,12 +30,21 @@
 	};
 */
 
-struct GraphicsApiResource
+class GraphicsApiResource
 {
+public:
+	friend class RenderBackend;
+	friend class VulkanRenderBackend;
+
 	const char* debugName = nullptr;
+	bool IsValid() const { return gfxApiResourceHandle.IsValid() || !!(gfxApiObjectPtr); }
+
+	void* GetGfxApiResourcePtr() const { return gfxApiObjectPtr; }
+	ResourceHandle GetGfxApiResourceHandle() const { return gfxApiResourceHandle; }
+	virtual ~GraphicsApiResource() = default;
+private:
 	void* gfxApiObjectPtr = nullptr;
 	ResourceHandle gfxApiResourceHandle; // To be set only by render backends
-	virtual ~GraphicsApiResource() = default;
 };
 
 struct CommandBuffer : GraphicsApiResource
@@ -132,7 +141,7 @@ struct SwapchainDesc
 	uint32_t width = 1;
 	uint32_t height = 1;
 	uint32_t imageCount = 2;
-	Format format = Format::R8G8B8A8_UNORM;
+	Format format = Format::R8G8B8A8_SRGB;
 	ColorSpace colorSpace = ColorSpace::SRGB_NON_LINEAR;
 };
 
@@ -288,17 +297,17 @@ class DescriptorSet : public GraphicsApiResource
 {
 public:
 
-	DescriptorSetLayout & getLayout()
+	DescriptorSetLayout & GetLayout()
 	{
 		return m_Layout;
 	}
 
-	DescriptorSetLayout const & getLayout() const
+	DescriptorSetLayout const & GetLayout() const
 	{
 		return m_Layout;
 	}
 
-	void assignLayout(DescriptorSetLayout& newLayout)
+	void AssignLayout(DescriptorSetLayout& newLayout)
 	{
 		bufferDescriptorData.clear();
 		imageDescriptorData.clear();
@@ -334,7 +343,7 @@ public:
 		}
 	}
 
-	void addBufferDescriptorBinding(DescriptorType type, ShaderStage stage, uint32_t count, const std::vector<BufferDescriptor>& bufferDescriptors)
+	void AddBufferDescriptorBinding(DescriptorType type, ShaderStage stage, uint32_t count, const std::vector<BufferDescriptor>& bufferDescriptors)
 	{
 		m_Layout.bindings.push_back(
 		{
@@ -351,6 +360,7 @@ public:
 		{
 			bufferDescriptorData.push_back(bufferDescriptor);
 		}
+		isUpdated = false;
 	}
 
 	void addImageDescriptorBinding(DescriptorType type, ShaderStage stage, uint32_t count, const std::vector<ImageDescriptor>& imageDescriptors)
@@ -370,22 +380,26 @@ public:
 		{
 			imageDescriptorData.push_back(imageDescriptor);
 		}
+
+		isUpdated = false;
 	}
 
-	void writeDescriptorBindingData(size_t bindingNumber, std::vector<BufferDescriptor> updatedBufferDescriptor)
+	void WriteDescriptorBindingData(size_t bindingNumber, std::vector<BufferDescriptor> updatedBufferDescriptor)
 	{
 		for (size_t i = 0; i < updatedBufferDescriptor.size(); i++)
 		{
 			bufferDescriptorData[descriptorDataOffset[bindingNumber] + i] = updatedBufferDescriptor[i];
 		}
+		isUpdated = false;
 	}
 
-	void writeDescriptorBindingData(size_t bindingNumber, std::vector<ImageDescriptor> updatedImageDescriptor)
+	void WriteDescriptorBindingData(size_t bindingNumber, std::vector<ImageDescriptor> updatedImageDescriptor)
 	{
 		for (size_t i = 0; i < updatedImageDescriptor.size(); i++)
 		{
 			imageDescriptorData[descriptorDataOffset[bindingNumber] + i] = updatedImageDescriptor[i];
 		}
+		isUpdated = false;
 	}
 
 	/* 
@@ -412,7 +426,12 @@ private:
 
 	uint32_t lastBindingNumber = 0;
 
+	/* If the caller has written descriptor data, they need to be updated */
+	bool isUpdated = false;
+
 	DescriptorSetLayout m_Layout;
+
+	friend class VulkanRenderBackend;
 };
 
 struct DescriptorPoolSize
@@ -442,6 +461,21 @@ struct Shader : GraphicsApiResource
 	ShaderDesc desc;
 };
 
+struct VertexShader : Shader
+{
+	VertexShader() { desc = { .stage = ShaderStage::SHADER_STAGE_VERTEX }; }
+};
+
+struct FragmentShader : Shader
+{
+	FragmentShader() { desc = { .stage = ShaderStage::SHADER_STAGE_FRAGMENT }; }
+};
+
+struct ComputeShader : Shader
+{
+	ComputeShader() { desc = { .stage = ShaderStage::SHADER_STAGE_COMPUTE }; }
+};
+
 struct PushConstantRange
 {
 	uint32_t offset = 0;
@@ -463,6 +497,8 @@ struct GraphicsPipelineDesc
 
 	std::vector<DescriptorSetLayout> descriptorSetLayouts;
 	std::vector<PushConstantRange> pushConstantRanges;
+
+	RenderPassDesc renderPassDesc;
 };
 
 struct GraphicsPipeline : GraphicsApiResource
@@ -494,6 +530,20 @@ enum MemoryType
 	MEMORY_TYPE_DEVICE_UNCACHED = 0x00000080,
 };
 
+/* Based on https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkBufferUsageFlagBits.html */
+enum BufferUsage
+{
+	BU_INVALID = 0,
+	BU_TRANSFER_SRC = 0x00000001,
+	BU_TRANSFER_DST = 0x00000002,
+	BU_UNIFORM_TEXEL_BUFFER = 0x00000004,
+	BU_STORAGE_TEXEL_BUFFER = 0x00000008,
+	BU_UNIFORM_BUFFER = 0x00000010,
+	BU_STORAGE_BUFFER = 0x00000020,
+	BU_INDEX_BUFFER = 0x00000040,
+	BU_VERTEX_BUFFER = 0x00000080,
+	BU_INDIRECT_BUFFER = 0x00000100,
+};
 
 struct BufferDesc
 {
@@ -502,20 +552,7 @@ struct BufferDesc
 
 	MemoryType memoryTypeFlags = MemoryType::MEMORY_TYPE_DEVICE_LOCAL;
 
-	/* Based on https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkBufferUsageFlagBits.html */
-	enum Usage
-	{
-		INVALID = 0,
-		TRANSFER_SRC = 0x00000001,
-		TRANSFER_DST = 0x00000002,
-		UNIFORM_TEXEL_BUFFER = 0x00000004,
-		STORAGE_TEXEL_BUFFER = 0x00000008,
-		UNIFORM_BUFFER = 0x00000010,
-		STORAGE_BUFFER = 0x00000020,
-		INDEX_BUFFER = 0x00000040,
-		VERTEX_BUFFER = 0x00000080,
-		INDIRECT_BUFFER = 0x00000100,
-	} usageFlags = INVALID;
+	BufferUsage usageFlags = BU_INVALID;
 };
 
 struct Buffer : GraphicsApiResource

@@ -1,19 +1,18 @@
 #pragma once
 
-#include <Core/Graphics/Renderers/BaseRenderer.hpp>
+#include <Core/Graphics/Renderers/RendererBase.hpp>
 
-class ForwardRenderer : public BaseRenderer
+class ForwardRenderer
 {
 public:
 	ForwardRenderer() = default;
 
-	void init(RenderBackend& renderBackend, CommonRenderResources& rendererCommon, DescriptorSetLayout staticMeshLayout, DescriptorSetLayout skinnedMeshLayout, const std::vector<PushConstantRange>& pushConstantRanges);
+	void Init(RenderBackend& renderBackend, CommonRenderResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges);
 
-	virtual void beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) final override;
-
-	virtual void endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer) final override;
-	virtual void displayUI() final override;
-	virtual void destroy() final override;
+	virtual void beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer);
+	virtual void endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer);
+	virtual void displayUI();
+	virtual void destroy();
 
 	Texture const& getColorAttachmentTexture(uint32_t frameIndex);
 	Texture const& getDepthAttachmentTexture(uint32_t frameIndex);
@@ -23,19 +22,14 @@ public:
 	GraphicsPipeline const& getStaticMeshGraphicsPipeline() const { return m_StaticMeshGraphicsPipeline; }
 	GraphicsPipeline const& getSkinnedMeshGraphicsPipeline() const { return m_SkinnedMeshGraphicsPipeline; }
 
-	
-	void bindStaticMeshPipeline(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const { renderBackend.bindPipeline(cmdBuffer, m_StaticMeshGraphicsPipeline); renderBackend.setPolygonMode(cmdBuffer, PolygonMode::FILL); }
-	void bindSkinnedMeshPipeline(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const { renderBackend.bindPipeline(cmdBuffer, m_SkinnedMeshGraphicsPipeline); renderBackend.setPolygonMode(cmdBuffer, PolygonMode::FILL); }
-
 protected:
 	/* 
 		Creates the textures and attachments (render targets) for the render passes
 	*/
-	virtual void createAttachments(RenderBackend& renderBackend) final override {};
-	virtual void createRenderPass(RenderBackend& renderBackend) final override;
+	void CreateRenderPass();
 
-	virtual void createShaders(RenderBackend& renderBackend) final override;
-	void createGraphicsPipeline(RenderBackend& renderBackend, const RenderPassDesc& renderPassDesc, CommonRenderResources& rendererCommon, DescriptorSetLayout staticMeshLayout, DescriptorSetLayout skinnedMeshLayout, const std::vector<PushConstantRange>& pushConstantRanges);
+	void CreateShaders(RenderBackend& renderBackend);
+	void CreateGraphicsPipeline(RenderBackend& renderBackend, CommonRenderResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges);
 
 	Shader m_StaticMeshVertexShader;
 	GraphicsPipeline m_StaticMeshGraphicsPipeline;
@@ -51,4 +45,6 @@ protected:
 
 	ViewportDesc m_ViewportDesc;
 	Rect m_ScissorDesc;
+
+	RendererDesc m_RendererDesc;
 };

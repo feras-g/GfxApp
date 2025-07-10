@@ -15,7 +15,7 @@ const std::string engineRootFolder = EngineConfig::getEngineBasePath();
 	https://github.com/microsoft/hlsl-specs/blob/main/proposals/0016-c-interface-compiler-library.md 
 */
 
-std::vector<uint32_t> ShaderCompiler::compileHLSLtoSPIRV(std::string filename, ShaderStage stage)
+std::vector<uint32_t> ShaderCompiler::CompileHLSLtoSPIRV(std::string filename, ShaderStage stage)
 {
 	std::vector<LPCWSTR> arguments;
 	// -T : shader model/profile
@@ -56,7 +56,7 @@ std::vector<uint32_t> ShaderCompiler::compileHLSLtoSPIRV(std::string filename, S
 
 	arguments.push_back(L"-enable-16bit-types"); // https://github.com/microsoft/DirectXShaderCompiler/wiki/16-Bit-Scalar-Types
 	
-	ComPtr<IDxcBlob> shaderObject = compileHLSL(filename, arguments);
+	ComPtr<IDxcBlob> shaderObject = CompileHLSL(filename, arguments);
 
 	std::vector<uint32_t> bytecodeSpirv = {};
 
@@ -71,7 +71,7 @@ std::vector<uint32_t> ShaderCompiler::compileHLSLtoSPIRV(std::string filename, S
 	return bytecodeSpirv;
 }
 
-ComPtr<IDxcBlob> ShaderCompiler::compileHLSL(std::string filename, std::span<LPCWSTR> arguments)
+ComPtr<IDxcBlob> ShaderCompiler::CompileHLSL(std::string filename, std::span<LPCWSTR> arguments)
 {
 	if (nullptr == m_dxcCompiler)
 	{

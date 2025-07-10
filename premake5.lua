@@ -46,6 +46,8 @@ workspace "Engine"
 
 				links(libraries_to_link)
 
+				defines("GLM_ENABLE_EXPERIMENTAL")
+
 				filter "configurations:Release"
 					defines("ENGINE_RELEASE_BUILD")
 					optimize "On"
@@ -53,7 +55,7 @@ workspace "Engine"
 				filter "configurations:Debug"
 					defines("ENGINE_DEBUG_BUILD")
 					symbols "On"
-					buildoptions {"/Od /EHsc /W4 /D_DEBUG /MDd" }
+					buildoptions { "/Od /EHsc /W4 /D_DEBUG /MDd" }
 
 				filter "platforms:Win64Vulkan"
 					includedirs(os.getenv("VULKAN_SDK") .. "/Include")

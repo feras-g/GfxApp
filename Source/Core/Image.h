@@ -13,8 +13,7 @@ struct ImageInfo
 class Image
 {
 public:
-	static constexpr int numChannels = 4;
-	unsigned char* getDataPtr() 
+	unsigned char* GetDataPtr() 
 	{ 
 		if (data.empty())
 		{
@@ -23,13 +22,14 @@ public:
 		return data.data();
 	}
 	ImageInfo imageInfo;
-	size_t getSizeBytes() const 
+	size_t GetSizeBytes() const 
 	{ 
 		return data.size() * sizeof(unsigned char);
 	}
-	void loadFromFile(std::string filename);
-	void loadFromMemory(unsigned char* buffer, size_t bufferSizeBytes);
+	void LoadFromFile(std::string filename);
+	void LoadFromMemory(unsigned char* buffer, size_t bufferSizeBytes);
 
 protected:
 	std::vector<unsigned char> data;
+	void SetData(unsigned char* imdata);
 };

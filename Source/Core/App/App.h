@@ -13,7 +13,8 @@ protected:
 	const char* m_appTitle = "Unknown App";
 
 	/* Last CPU frame time in milliseconds */
-	double lastFrameTimeMs = 1.0f;
+	float m_LastFrameCpuTimeMs = 1.0f;
+	float m_TimeMs = 1.0f;
 	std::unique_ptr<Engine> m_pEngine;
 public:
 	App() = default;
@@ -29,17 +30,17 @@ public:
 	bool bInSuspend = false;
 	virtual void onSuspend();
 	virtual void onResume();
-	virtual void onWindowSizeChanged(uint32_t width, uint32_t height);
-	virtual void onMouseMove(uint32_t x, uint32_t y);
-	virtual void onLeftMouseButtonDown(uint32_t x, uint32_t y);
-	virtual void onMiddleMouseButtonDown(uint32_t x, uint32_t y);
-	virtual void onRightMouseButtonDown(uint32_t x, uint32_t y);
-	virtual void onMouseWheel(int zDelta);
+	virtual void OnWindowSizeChanged(uint32_t width, uint32_t height);
+	virtual void OnMouseMove(uint32_t x, uint32_t y) = 0;
+	virtual void OnLeftMouseButtonDown(uint32_t x, uint32_t y) = 0;
+	virtual void OnMiddleMouseButtonDown(uint32_t x, uint32_t y) = 0;
+	virtual void OnRightMouseButtonDown(uint32_t x, uint32_t y) = 0;
+	virtual void OnMouseWheel(int zDelta) = 0;
 
 	/* Derived app specific */
-	virtual void update(float deltaTimeMs, float timeMs) = 0;
-	virtual void render() = 0;
-	virtual void cleanup();
+	virtual void Update(float deltaTimeMs, float timeMs);
+	virtual void Render() = 0;
+	virtual void Cleanup();
 
 public:
 	App(const App&) = delete;

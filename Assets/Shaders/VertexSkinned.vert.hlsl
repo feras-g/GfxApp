@@ -5,7 +5,7 @@
 
 #define  FRAME_DESCRIPTOR_SET_INDEX space0
 #define  MESH_DESCRIPTOR_SET_INDEX space1
-#define  MESH_JOINTS_DESCRIPTOR_SET_INDEX space2
+#define  MESH_JOINTS_DESCRIPTOR_SET_INDEX space3
 
 struct VSInput
 {
@@ -25,10 +25,11 @@ StructuredBuffer<Joint> joints : register(t0, MESH_JOINTS_DESCRIPTOR_SET_INDEX);
 
 struct VSOutput
 {
-	float4 Pos : SV_POSITION;
+	float4 PosCS : SV_POSITION;
 	[[vk::location(0)]] float3 PosWS : POSITION0;
-	[[vk::location(1)]] float3 NormalWS : NORMAL0;
-	[[vk::location(2)]] float2 TexCoord : TEXCOORD0;
+	[[vk::location(1)]] float3 CameraPosWS : POSITION1;
+	[[vk::location(2)]] float3 NormalWS : NORMAL0;
+	[[vk::location(3)]] float2 TexCoord : TEXCOORD0;
 };
 
 VSOutput main(VSInput input)
@@ -43,7 +44,7 @@ VSOutput main(VSInput input)
         input.Weights.z * joints[int(input.JointIndices.z)].matrix +
         input.Weights.w * joints[int(input.JointIndices.w)].matrix;
 
-	output.Pos = mul(frameInfo.viewProjection, mul(worldMatrix, mul(skinMat, float4(input.Pos.xyz, 1.0))));
+	output.PosCS = mul(frameInfo.viewProjection, mul(worldMatrix, mul(skinMat, float4(input.Pos.xyz, 1.0))));
 	output.NormalWS = input.Normal;
 	output.TexCoord = input.TexCoord;
 	output.PosWS = mul(worldMatrix, float4(input.Pos.xyz, 1.0)).xyz;

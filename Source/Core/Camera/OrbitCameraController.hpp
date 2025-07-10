@@ -1,41 +1,26 @@
 #pragma once
 
-#include "ICameraController.hpp"
+#include "CameraControllerBase.hpp"
 
-
-
-class OrbitCameraController : public ICameraController
+class OrbitCameraController : public CameraControllerBase
 {
 public:
+	OrbitCameraController();
 
-	virtual void moveForward(float amount) final override;
-	virtual void moveRight(float amount) final override;
-	virtual void moveUp(float amount) final override;
+	virtual void ShowSettingsUI() final override;
 
-	void rotate(float yawAngleRadians, float pitchAngleRadians);
-	void pan(glm::vec2 offset);
-	void zoom(float amount);
+	void Update(float cpuDeltaTimeMS = 1.0f) final override;
 
-	void setRadius(float radius) { m_Rho = radius;	updatePosition(); }
-	void setYaw(float angleRadians) { m_Yaw = angleRadians;	updatePosition(); }
-	void setPitch(float angleRadians) { m_Pitch = angleRadians;	updatePosition(); }
+	virtual void Translate(glm::vec3 offset) final override;
+	virtual void Rotate(float yawAngleRadians, float pitchAngleRadians) final override;
 
-	bool ui();
-	void updatePosition();
+	void SetRadius(float radius) { m_Radius = radius;	m_ViewMatrixNeedsUpdate = true; }
+	void SetYaw(float angleRadians) { m_Yaw = angleRadians;	m_ViewMatrixNeedsUpdate = true; }
+	void SetPitch(float angleRadians) { m_Pitch = angleRadians;	m_ViewMatrixNeedsUpdate = true; }
 
 protected:
-	void rotateAzimuth(float radians);
-	void rotatePolar(float radians);
 
-	const char* m_DebugName = "OrbitCameraController";
-	// Camera position in cartesian coordinates
-	// Arcball sphere center - camera is rotated around this point
-	float m_kMinimumRadius = 0.0f;
-	float m_Rho = 0.0f; // Radius of the sphere
+	float m_kMinimumRadius;
+	float m_Radius; // Radius of the arcball sphere
 
-	float m_Pitch = 0.0f; // Y - Polar angle - Inclination - [0; PI]
-	float m_Yaw = -M_PI_OVER_2; // XZ - Azimuth -  [0; 2*PI]
-
-	float m_PanSensitivity = 2;
-	float m_ZoomSensitivity = 2;
 };

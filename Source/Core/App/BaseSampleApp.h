@@ -2,7 +2,7 @@
 
 #include <Core/CommonIncludes.h>
 #include <Core/Graphics/CommonRendererResources.hpp>
-#include <Core/Graphics/Components/RenderBackend.h>
+#include <Core/Graphics/RenderBackends/RenderBackend.h>
 #include <Core/Graphics/FrameData.hpp>
 #include <Core/Window/Window.h>
 #include <Core/Util/Logger.h>
@@ -16,19 +16,17 @@
 class BaseSampleApp : public App
 {
 public:
-	void init(const char* appName);
-	void update(float deltaTimeMs, float timeMs) override;
-	void cleanup() override;
-	virtual void sampleInit() = 0;
+	void Init(const char* appName);
+	void Update(float cpuDeltaTimeMs, float timeMs) override;
+	void Cleanup() override;
+	virtual void SampleInit() = 0;
 
-	void onWindowSizeChanged(uint32_t width, uint32_t height) override;
-	void onLeftMouseButtonDown(uint32_t x, uint32_t y) override;
-	void onMiddleMouseButtonDown(uint32_t x, uint32_t y) override;
-	void onRightMouseButtonDown(uint32_t x, uint32_t y) override;
-	void onMouseMove(uint32_t x, uint32_t y) override;
-	void onMouseWheel(int zDelta) override;
-
-	void uiCameraEditor();
+	void OnWindowSizeChanged(uint32_t width, uint32_t height) override;
+	void OnLeftMouseButtonDown(uint32_t x, uint32_t y) override;
+	void OnMiddleMouseButtonDown(uint32_t x, uint32_t y) override;
+	void OnRightMouseButtonDown(uint32_t x, uint32_t y) override;
+	void OnMouseMove(uint32_t x, uint32_t y) override;
+	void OnMouseWheel(int zDelta) override;
 
 protected:
 	Camera m_UserCamera;
@@ -36,5 +34,4 @@ protected:
 	CommonRenderResources m_CommonRenderResources;
 
 	RenderBackend* m_pRenderBackend = nullptr;
-	bool m_CanUpdateCamera = false;
 };

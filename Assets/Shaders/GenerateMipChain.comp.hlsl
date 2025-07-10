@@ -1,5 +1,5 @@
 /* A descriptor array where each descriptor is a mip level */
-RWTexture2D<float4> Input[] : register(u0, space0);
+RWTexture2D<float4> MipLevels[] : register(u0, space0);
 
 static const int WorkGroupSizeX = 16;
 static const int WorkGroupSizeY = 16;
@@ -19,12 +19,10 @@ void main(uint3 GroupID : SV_GroupID, uint3 GroupThreadID : SV_GroupThreadID, ui
 
     float4 Color = 0;
 
-    Color += Input[PC.SrcMipIndex][PixelCoordSrcMip + uint2(0, 0)];
-    Color += Input[PC.SrcMipIndex][PixelCoordSrcMip + uint2(1, 0)];
-    Color += Input[PC.SrcMipIndex][PixelCoordSrcMip + uint2(0, 1)];
-    Color += Input[PC.SrcMipIndex][PixelCoordSrcMip + uint2(1, 1)];
+    Color += MipLevels[PC.SrcMipIndex][PixelCoordSrcMip + uint2(0, 0)];
+    Color += MipLevels[PC.SrcMipIndex][PixelCoordSrcMip + uint2(1, 0)];
+    Color += MipLevels[PC.SrcMipIndex][PixelCoordSrcMip + uint2(0, 1)];
+    Color += MipLevels[PC.SrcMipIndex][PixelCoordSrcMip + uint2(1, 1)];
 
-    Color *= 0.25f;
-
-    Input[PC.DstMipIndex][DTid.xy] = Color;
+    MipLevels[PC.DstMipIndex][DTid.xy] = Color * 0.25f;
 }

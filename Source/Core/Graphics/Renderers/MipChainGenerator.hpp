@@ -9,7 +9,7 @@ class RenderBackend;
 class MipChainGenerator
 {
 public:
-	static void generate(RenderBackend& renderBackend, Texture& texture);
+	static void Generate(RenderBackend& renderBackend, Texture& texture);
 protected:
 
 	static inline Shader m_ComputeShader;

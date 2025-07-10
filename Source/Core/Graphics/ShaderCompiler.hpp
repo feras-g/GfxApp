@@ -22,7 +22,7 @@ public:
 	 *
 	 * return The SPIR-V bytecode as an array of 32 bits words
 	 */
-	static std::vector<uint32_t> compileHLSLtoSPIRV(std::string filename, ShaderStage stage);
+	static std::vector<uint32_t> CompileHLSLtoSPIRV(std::string filename, ShaderStage stage);
 
 protected:
 	/* Helper function to compile an HLSL shader file with arguments
@@ -32,7 +32,7 @@ protected:
 	 *
 	 * return A pointer to the shader object if successful, nullptr if not
 	 */
-	static ComPtr<IDxcBlob> compileHLSL(std::string filename, std::span<LPCWSTR> arguments);
+	static ComPtr<IDxcBlob> CompileHLSL(std::string filename, std::span<LPCWSTR> arguments);
 
 	static inline ComPtr<IDxcCompiler3> m_dxcCompiler;
 	static inline ComPtr<IDxcIncludeHandler> m_dxcIncludeHandler = nullptr;

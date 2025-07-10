@@ -3,36 +3,48 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
 
-void Image::loadFromFile(std::string filename)
-{
-    unsigned char* imdata = stbi_load(filename.c_str(), &imageInfo.width, &imageInfo.height, nullptr, 4);
+#include "Util/Logger.h"
 
+void Image::SetData(unsigned char* imdata)
+{
     assert(imdata);
-    /* Force using RGBA */
-    imageInfo.channels = 4;
 
     if (nullptr != imdata)
     {
-        size_t sizeBytes = imageInfo.width * imageInfo.height * imageInfo.channels * sizeof(unsigned char);
-        data.resize(sizeBytes);
-        memcpy(data.data(), imdata, sizeBytes);
-        stbi_image_free(imdata);
+        data.resize(imageInfo.width * imageInfo.height * imageInfo.channels * sizeof(unsigned char));
+        memcpy(data.data(), imdata, data.size());
     }
 }
 
-void Image::loadFromMemory(unsigned char* buffer, size_t bufferSizeBytes)
+void Image::LoadFromFile(std::string filename)
 {
-    unsigned char* imdata = stbi_load_from_memory(buffer, bufferSizeBytes, &imageInfo.width, &imageInfo.height, nullptr, 4);
+    stbi_info(filename.c_str(), &imageInfo.width, &imageInfo.height, &imageInfo.channels);
+    
+    int req_comp = 0;
 
-    assert(imdata);
-    /* Force using RGBA */
-    imageInfo.channels = 4;
-
-    if (nullptr != imdata)
+    if (imageInfo.channels == 3)
     {
-        size_t imageSizeBytes = imageInfo.width * imageInfo.height * imageInfo.channels * sizeof(unsigned char);
-        data.resize(imageSizeBytes);
-        memcpy(data.data(), imdata, imageSizeBytes);
-        stbi_image_free(imdata);
+        req_comp = 4;
+        imageInfo.channels = 4;
     }
+
+    unsigned char* imdata = stbi_load(filename.c_str(), &imageInfo.width, &imageInfo.height, nullptr, req_comp);
+    SetData(imdata);
+    free(imdata);
+}
+
+void Image::LoadFromMemory(unsigned char* buffer, size_t bufferSizeBytes)
+{
+    stbi_info_from_memory(buffer, bufferSizeBytes, &imageInfo.width, &imageInfo.height, &imageInfo.channels);
+    int req_comp = 0;
+
+    if (imageInfo.channels == 3)
+    {
+        req_comp = 4;
+        imageInfo.channels = 4;
+    }
+
+    unsigned char* imdata = stbi_load_from_memory(buffer, bufferSizeBytes, &imageInfo.width, &imageInfo.height, nullptr, req_comp);
+    SetData(imdata);
+    free(imdata);
 }

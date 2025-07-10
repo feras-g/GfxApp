@@ -13,22 +13,20 @@ class GltfSample : public BaseSampleApp
 {
 public:
 	void sampleInit() final override;
-	void update(float deltaTimeMs, float timeMs) override;
-	void render() override;
-	void onWindowSizeChanged(uint32_t width, uint32_t height) override;
-	void onMouseMove(uint32_t x, uint32_t y) override;
-	void onLeftMouseButtonDown(uint32_t x, uint32_t y) override;
+	void Update(float deltaTimeMs, float timeMs) override;
+	void Render() override;
+	void OnWindowSizeChanged(uint32_t width, uint32_t height) override;
+	void OnMouseMove(uint32_t x, uint32_t y) override;
+	void OnLeftMouseButtonDown(uint32_t x, uint32_t y) override;
 	void cleanup() override;
 
 	void uiShaderEditor();
-	void uiCameraEditor();
-	void uiSceneViewport();
 
 	void displayUI();
 
 protected:
-	GLTFScene m_Scene;
-	GLTFScene m_Grid;
+	GLTFImporter m_Scene;
+	GLTFImporter m_Grid;
 
 	Sampler m_LinearSampler;
 
@@ -44,7 +42,7 @@ void GltfSample::sampleInit()
 {
 	printf("Initializing GltfSample\n");
 
-	RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
+	RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
 	Window& window = m_pEngine->getWindowRef();
 
 	struct ModelDesc
@@ -83,41 +81,41 @@ void GltfSample::sampleInit()
 		GRID,
 		BUSTER_DRONE,
 		COUNTACH,
+		PORSCHE,
 	};
 
-	m_Scene.createFromFile(renderBackend, modelPath[SPONZA].path, modelPath[SPONZA].loadOption);
-	m_Grid.createFromFile(renderBackend, modelPath[GRID].path, modelPath[GRID].loadOption);
+	m_Scene.LoadModelFromFile(renderBackend, modelPath[SPONZA].path, modelPath[SPONZA].loadOption);
+	m_Grid.LoadModelFromFile(renderBackend, modelPath[GRID].path, modelPath[GRID].loadOption);
 
-	m_ForwardRenderer.init(renderBackend, m_CommonRenderResources, GLTFScene::s_StaticMeshDescriptorSetLayout, GLTFScene::s_SkinnedMeshDescriptorSetLayout, { Mesh::pushConstantRange });
+	m_ForwardRenderer.Init(renderBackend, m_CommonRenderResources, GLTFImporter::s_StaticMeshDescriptorSetLayout, GLTFImporter::s_SkinnedMeshDescriptorSetLayout, { Mesh::pushConstantRange });
 
 	if (not m_bShowSceneInViewport)
 	{
 		float aspectRatio = renderBackend.swapchain->desc.width / renderBackend.swapchain->desc.height;
-		m_UserCamera.setAspectRatio(aspectRatio);
+		m_UserCamera.SetAspectRatio(aspectRatio);
 	}
 }
 
-void GltfSample::update(float deltaTimeMs, float timeMs)
+void GltfSample::Update(float deltaTimeMs, float timeMs)
 {
-	BaseSampleApp::update(deltaTimeMs, timeMs);
+	BaseSampleApp::Update(deltaTimeMs, timeMs);
 	m_Scene.update();
 	displayUI();
-	m_CanUpdateCamera = UI::isMouseOverViewport() && (not UI::isMouseOverGizmo()) || m_CommonRenderResources.pActiveCamera->hasUpdatedCameraInEditor();
-	m_CommonRenderResources.updateFrameData(true, deltaTimeMs);
+	m_CommonRenderResources.updateFrameData(deltaTimeMs);
 }
 
-void GltfSample::render()
+void GltfSample::Render()
 {
-	static RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
+	static RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
 
-	CommandBuffer cmdBuffer = renderBackend.beginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
+	CommandBuffer cmdBuffer = renderBackend.BeginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 	{
 		const ViewportDesc viewportDesc{ .width = static_cast<float>(renderBackend.swapchain->desc.width), .height = static_cast<float>(renderBackend.swapchain->desc.height) };
 		const Rect scissorDesc{ .width = renderBackend.swapchain->desc.width, .height = renderBackend.swapchain->desc.height };
 
-		DescriptorSet& frameDescriptorSet = m_CommonRenderResources.perFrameData[renderBackend.getCurrentFrameIndex()].descriptorSet;
+		DescriptorSet& frameDescriptorSet = m_CommonRenderResources.perFrameData[renderBackend.GetCurrentFrameIndex()].descriptorSet;
 
-		renderBackend.setPolygonMode(cmdBuffer, PolygonMode::FILL);
+		renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
 
 		m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
 		{
@@ -129,9 +127,9 @@ void GltfSample::render()
 		/* Swapchain */
 		renderBackend.beginRenderPassSwapchain();
 		{
-			renderBackend.setViewports(1, &viewportDesc);
-			renderBackend.setScissors(1, &scissorDesc);
-			UIManager::render(cmdBuffer);
+			renderBackend.SetViewports(1, &viewportDesc);
+			renderBackend.SetScissors(1, &scissorDesc);
+			UIManager::Render(cmdBuffer);
 		}
 		renderBackend.endRenderPass();
 
@@ -142,33 +140,31 @@ void GltfSample::render()
 
 void GltfSample::displayUI()
 {
-	uiSceneViewport();
 	uiShaderEditor();
-	uiCameraEditor();
 	m_ForwardRenderer.displayUI();
 }
 
-void GltfSample::onWindowSizeChanged(uint32_t width, uint32_t height)
+void GltfSample::OnWindowSizeChanged(uint32_t width, uint32_t height)
 {
-	static RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
+	static RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
 
-	BaseSampleApp::onWindowSizeChanged(width, height);
+	BaseSampleApp::OnWindowSizeChanged(width, height);
 
 	if (not m_bShowSceneInViewport)
 	{
 		float aspectRatio = renderBackend.swapchain->desc.width / renderBackend.swapchain->desc.height;
-		m_UserCamera.setAspectRatio(aspectRatio);
+		m_UserCamera.SetAspectRatio(aspectRatio);
 	}
 }
 
-void GltfSample::onMouseMove(uint32_t x, uint32_t y)
+void GltfSample::OnMouseMove(uint32_t x, uint32_t y)
 {
-	BaseSampleApp::onMouseMove(x, y);
+	BaseSampleApp::OnMouseMove(x, y);
 }
 
-void mousePick(const Camera& camera, GLTFScene& scene)
+void mousePick(const Camera& camera, GLTFImporter& scene)
 {
-	if (UI::canMousePick())
+	if (not UIManager::WantCapture())
 	{
 		LOG_TRACE("Clicked : {} {}", InputManager::Get().PosMouseCursorClient().x, InputManager::Get().PosMouseCursorClient().y);
 
@@ -202,7 +198,7 @@ void mousePick(const Camera& camera, GLTFScene& scene)
 				{
 					LOG_INFO("Intersected mesh with id {}: at tmin={}", meshIdx, intersect.tmin);
 
-					if (intersect.tmin < closestTmin && intersect.tmin >= camera.zNear)
+					if (intersect.tmin < closestTmin && intersect.tmin >= camera.m_Znear)
 					{
 						closestTmin = intersect.tmin;
 						closestMeshIdx = meshIdx;
@@ -217,92 +213,32 @@ void mousePick(const Camera& camera, GLTFScene& scene)
 		{
 			LOG_TRACE("Mouse pick : Closest tmin = {} (Mesh : {} Primitive : {})", closestTmin, closestMeshIdx, closestPrimitiveIdx);
 			GltfMeshPrimitive& prim = scene.meshNode[closestMeshIdx].subMeshes[closestPrimitiveIdx];
-			UI::pSelectedMesh = &scene.meshNode[closestMeshIdx];
+			UI::pSelectedNode = &scene.meshNode[closestMeshIdx];
 			UI::pSelectedAABB = &scene.aabbs[prim.aabbIndex];
 		}
 	}
 }
 
-void GltfSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
+void GltfSample::OnLeftMouseButtonDown(uint32_t x, uint32_t y)
 {
-	BaseSampleApp::onLeftMouseButtonDown(x, y);
+	BaseSampleApp::OnLeftMouseButtonDown(x, y);
 	mousePick(*m_CommonRenderResources.pActiveCamera, m_Scene);
 }
 
 void GltfSample::uiShaderEditor()
 {
 	static std::string path = EngineConfig::getAssetsBasePath() + "/Shaders/Default.vert.hlsl";
-	TextEditorUI::render(path);
-}
-
-void GltfSample::uiCameraEditor()
-{
-	if (UIManager::beginWindow("Camera Controls"))
-	{
-		if (UIManager::button("Viewport Top View"))
-		{
-			m_EditorCamera.controller.setRadius(15);
-			m_EditorCamera.controller.setPitch(glm::radians(90.0f));
-			m_EditorCamera.controller.setYaw(glm::radians(0.0f));
-			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
-		}
-		if (UIManager::button("Viewport Bottom View"))
-		{
-			m_EditorCamera.controller.setRadius(15);
-			m_EditorCamera.controller.setPitch(glm::radians(-90.0f));
-			m_EditorCamera.controller.setYaw(glm::radians(0.0f));
-			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
-		}
-
-		if (UIManager::button("Viewport Left View"))
-		{
-			m_EditorCamera.controller.setRadius(15);
-			m_EditorCamera.controller.setPitch(glm::radians(0.0f));
-			m_EditorCamera.controller.setYaw(glm::radians(-180.0f));
-			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
-		}
-
-		if (UIManager::button("Viewport Right View"))
-		{
-			m_EditorCamera.controller.setRadius(15);
-			m_EditorCamera.controller.setPitch(glm::radians(0.0f));
-			m_EditorCamera.controller.setYaw(glm::radians(180.0f));
-			m_CommonRenderResources.pActiveCamera = &m_EditorCamera;
-		}
-
-		if (UIManager::button("Player Camera"))
-		{
-			m_CommonRenderResources.pActiveCamera = &m_UserCamera;
-		}
-	}
-
-	m_CommonRenderResources.pActiveCamera->uiEditorMenu();
-
-	UIManager::endWindow();
-}
-
-void GltfSample::uiSceneViewport()
-{
-	if (m_bShowSceneInViewport)
-	{
-		UI::showSceneViewport(*m_CommonRenderResources.pActiveCamera, 
-			m_ForwardRenderer.getColorAttachmentTexture(m_pEngine->getRenderBackendRef().getCurrentFrameIndex()), 
-			m_pEngine->getRenderBackendRef().GetSampler(SamplerType::CLAMP_LINEAR));
-
-
-		UI::showObjectInspector(m_Scene);
-		UI::showGltfSceneTree(m_Scene);
-	}
+	TextEditorUI::Render(path);
 }
 
 void GltfSample::cleanup()
 {
-	UIManager::cleanup();
+	UIManager::Cleanup();
 }
 
 int main()
 {
 	GltfSample app;
-	app.init("GltfSample");
+	app.Init("GltfSample");
 	app.runMainLoop();
 }

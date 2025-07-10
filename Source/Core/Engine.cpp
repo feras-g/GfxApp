@@ -7,7 +7,7 @@
 #endif 
 
 #ifdef ENGINE_PLATFORM_VULKAN
-	#include <Core/Graphics/Vulkan/VulkanRenderBackend.h>
+	#include <Core/Graphics/RenderBackends/Vulkan/VulkanRenderBackend.h>
 #endif // ENGINE_PLATFORM_VULKAN
 
 #include <Core/Util/Logger.h>
@@ -49,7 +49,7 @@ bool Engine::initWindow(const char* title, App* pUserData)
 	m_pRenderBackend->swapchain->desc.format = Format::R8G8B8A8_UNORM;
 	m_pRenderBackend->swapchain->desc.colorSpace = ColorSpace::SRGB_NON_LINEAR;
 
-	result = m_pRenderBackend->createSwapchain(*m_pRenderBackend->swapchain.get(), m_pWindow->getHandle());
+	result = m_pRenderBackend->CreateSwapchain(*m_pRenderBackend->swapchain.get(), m_pWindow->getHandle());
 	ENGINE_ASSERT(result);
 
 	return result;
@@ -62,7 +62,7 @@ bool Engine::initGraphicsBackend()
 	m_pRenderBackend = std::make_unique<VulkanRenderBackend>();
 #endif // ENGINE_PLATFORM_VULKAN
 
-	if (m_pRenderBackend->init() == false)
+	if (m_pRenderBackend->Init() == false)
 	{
 		LOG_ERROR("Failed to initialize Render Backend. Quitting.");
 		return false;
@@ -73,7 +73,7 @@ bool Engine::initGraphicsBackend()
 	return true;
 }
 
-RenderBackend& Engine::getRenderBackendRef()
+RenderBackend& Engine::GetRenderBackendRef()
 {
 	return *m_pRenderBackend;
 }

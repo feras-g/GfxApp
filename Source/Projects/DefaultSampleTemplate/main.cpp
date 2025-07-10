@@ -1,76 +1,73 @@
 #include <Core/App/BaseSampleApp.h>
-#include <Core/EngineImGui.h>
+#include <Core/UIManager.h>
 
 class DefaultSample : public BaseSampleApp
 {
 public:
-	void sampleInit() final override;
-	void update(float deltaTimeMs, float timeMs) override;
-	void render() override;
-	void onWindowSizeChanged(uint32_t width, uint32_t height) override;
-	void onMouseMove(uint32_t x, uint32_t y) override;
-	void onLeftMouseButtonDown(uint32_t x, uint32_t y) override;
-	void cleanup() override;
+	void SampleInit() final override;
+	void Update(float deltaTimeMs, float timeMs) override;
+	void Render() override;
+	void OnWindowSizeChanged(uint32_t width, uint32_t height) override;
+	void OnMouseMove(uint32_t x, uint32_t y) override;
+	void OnLeftMouseButtonDown(uint32_t x, uint32_t y) override;
+	void Cleanup() override;
 };
 
-void DefaultSample::sampleInit()
+void DefaultSample::SampleInit()
 {
 	printf("Initializing DefaultSample\n");
 }
 
-void DefaultSample::update(float deltaTimeMs, float timeMs)
+void DefaultSample::Update(float deltaTimeMs, float timeMs)
 {
-	BaseSampleApp::update(deltaTimeMs, timeMs);
-	
-	static Sampler clampLinearSampler = m_pEngine->getRenderBackendRef().GetSampler(SamplerType::CLAMP_LINEAR);
-	UI::showSceneViewport(*m_CommonRenderResources.pActiveCamera, m_CommonRenderResources.offscreenColorAttachment[m_pEngine->getRenderBackendRef().getCurrentFrameIndex()].texture, clampLinearSampler);
-	m_CanUpdateCamera = UI::isMouseOverViewport || m_CommonRenderResources.pActiveCamera->hasUpdatedCameraInEditor();
-	m_CommonRenderResources.updateFrameData(m_CanUpdateCamera, deltaTimeMs);
+	BaseSampleApp::Update(deltaTimeMs, timeMs);
+	static Sampler clampLinearSampler = m_pEngine->GetRenderBackendRef().GetOrCreateSampler(SamplerType::CLAMP_LINEAR);
+	m_CommonRenderResources.updateFrameData(deltaTimeMs);
 }
 
-void DefaultSample::render()
+void DefaultSample::Render()
 {
 	RenderBackend& renderBackend = *m_pRenderBackend;
 	static const ViewportDesc viewportDesc { .width = static_cast<float>(renderBackend.swapchain->desc.width), .height = static_cast<float>(renderBackend.swapchain->desc.height) };
 	static const Rect scissorDesc { .width = renderBackend.swapchain->desc.width, .height = renderBackend.swapchain->desc.height };
-	CommandBuffer cmdBuffer = renderBackend.beginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
+	CommandBuffer cmdBuffer = renderBackend.BeginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 
-	Texture& currentColorAttachment = m_CommonRenderResources.offscreenColorAttachment[m_pEngine->getRenderBackendRef().getCurrentFrameIndex()].texture;
+	Texture& currentColorAttachment = m_CommonRenderResources.offscreenColorAttachment[m_pEngine->GetRenderBackendRef().GetCurrentFrameIndex()].texture;
 	renderBackend.addImageMemoryBarrier(cmdBuffer, currentColorAttachment, ImageLayout::COLOR_ATTACHMENT);
 	/* render stuff */
 	renderBackend.addImageMemoryBarrier(cmdBuffer, currentColorAttachment, ImageLayout::SHADER_READ_ONLY);
 
 	renderBackend.beginRenderPassSwapchain();
-	renderBackend.setViewports(1, &viewportDesc);
-	renderBackend.setScissors(1, &scissorDesc);
-	UIManager::render(cmdBuffer);
+	renderBackend.SetViewports(1, &viewportDesc);
+	renderBackend.SetScissors(1, &scissorDesc);
+	UIManager::Render(cmdBuffer);
 	renderBackend.endRenderPass();
 	renderBackend.submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
 
-void DefaultSample::onWindowSizeChanged(uint32_t width, uint32_t height)
+void DefaultSample::OnWindowSizeChanged(uint32_t width, uint32_t height)
 {
-	BaseSampleApp::onWindowSizeChanged(width, height);
+	BaseSampleApp::OnWindowSizeChanged(width, height);
 }
 
-void DefaultSample::onMouseMove(uint32_t x, uint32_t y)
+void DefaultSample::OnMouseMove(uint32_t x, uint32_t y)
 {
-	BaseSampleApp::onMouseMove(x, y);
+	BaseSampleApp::OnMouseMove(x, y);
 }
 
-void DefaultSample::onLeftMouseButtonDown(uint32_t x, uint32_t y)
+void DefaultSample::OnLeftMouseButtonDown(uint32_t x, uint32_t y)
 {
-	BaseSampleApp::onLeftMouseButtonDown(x, y);
+	BaseSampleApp::OnLeftMouseButtonDown(x, y);
 }
 
-void DefaultSample::cleanup()
+void DefaultSample::Cleanup()
 {
-	UIManager::cleanup();
+	UIManager::Cleanup();
 }
 
 int main()
 {
 	DefaultSample app;
-	app.init("DefaultSample");
+	app.Init("DefaultSample");
 	app.runMainLoop();
 }

@@ -25,6 +25,8 @@ enum class Format : uint32_t
 	R16G16_UNORM = 15,
 	R8_UNORM = 16,
 	R8G8_UNORM = 17,
+	R8G8B8A8_SRGB = 18,
+	R16G16B16A16_UNORM = 19,
 };
 
 static constexpr uint32_t GetFormatSizeInBytes(Format format)
@@ -65,6 +67,10 @@ static constexpr uint32_t GetFormatSizeInBytes(Format format)
 		return 1;
 	case Format::R8G8_UNORM:
 		return 2;
+	case Format::R8G8B8A8_SRGB:
+		return 4;
+	case Format::R16G16B16A16_UNORM:
+		return 8;
 	}
 
 	return 0;

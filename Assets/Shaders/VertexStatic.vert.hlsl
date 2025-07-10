@@ -22,10 +22,11 @@ StructuredBuffer<InstanceInfo> instanceBuffer : register(t0, MESH_DESCRIPTOR_SET
 
 struct VSOutput
 {
-	float4 Pos : SV_POSITION;
+	float4 PosCS : SV_POSITION;
 	[[vk::location(0)]] float3 PosWS : POSITION0;
-	[[vk::location(1)]] float3 NormalWS : NORMAL0;
-	[[vk::location(2)]] float2 TexCoord : TEXCOORD0;
+	[[vk::location(1)]] float3 CameraPosWS : POSITION1;
+	[[vk::location(2)]] float3 NormalWS : NORMAL0;
+	[[vk::location(3)]] float2 TexCoord : TEXCOORD0;
 };
 
 VSOutput main(VSInput input)
@@ -34,8 +35,9 @@ VSOutput main(VSInput input)
 
 	float4x4 worldMatrix = mul(pcSubMesh.worldMatrix, instanceBuffer[input.instanceId].model);
 
-	output.Pos = mul(frameInfo.viewProjection, mul(worldMatrix, float4(input.Pos.xyz, 1.0f)));
 	output.PosWS = mul(worldMatrix, float4(input.Pos.xyz, 1.0f)).xyz;
+	output.PosCS = mul(frameInfo.viewProjection, float4(output.PosWS, 1.0));
+	output.CameraPosWS = frameInfo.cameraPosWS;
 	output.NormalWS = mul(worldMatrix, float4(input.Normal, 0.0f)).xyz;
 	output.TexCoord = input.TexCoord;
 	return output;

@@ -13,7 +13,7 @@ public:
 	bool initWindow(const char* title, App* pUserData);
 	bool initGraphicsBackend();
 
-	RenderBackend& getRenderBackendRef();
+	RenderBackend& GetRenderBackendRef();
 	Window& getWindowRef();
 
 protected:

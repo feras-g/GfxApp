@@ -1,11 +1,11 @@
 #include <Core/App/BaseSampleApp.h>
-#include <Core/EngineImGui.h>
+#include <Core/UIManager.h>
 
 class ExampleImGuiApp : public BaseSampleApp
 {
 public:
 	void sampleInit() final override;
-	void update(float deltaTimeMs, float timeMs) override;
+	void Update(float deltaTimeMs, float timeMs) override;
 	void render() override;
 	void cleanup() override;
 };
@@ -15,30 +15,30 @@ void ExampleImGuiApp::sampleInit()
 	LOG_INFO("Initialized ExampleImGuiApp");
 }
 
-void ExampleImGuiApp::update(float deltaTimeMs, float timeMs)
+void ExampleImGuiApp::Update(float deltaTimeMs, float timeMs)
 {
-	BaseSampleApp::update(deltaTimeMs, timeMs);
+	BaseSampleApp::Update(deltaTimeMs, timeMs);
 }
 
 void ExampleImGuiApp::render()
 {
-	RenderBackend& renderBackend = m_pEngine->getRenderBackendRef();
-	CommandBuffer cmdBuffer = renderBackend.beginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
+	RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
+	CommandBuffer cmdBuffer = renderBackend.BeginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 	renderBackend.beginRenderPassSwapchain();
-	UIManager::render(cmdBuffer);
+	UIManager::Render(cmdBuffer);
 	renderBackend.endRenderPass();
 	renderBackend.submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
 
 void ExampleImGuiApp::cleanup()
 {
-	m_pRenderBackend->waitIdleGPU();
-	BaseSampleApp::cleanup();
+	m_pRenderBackend->WaitIdleGPU();
+	BaseSampleApp::Cleanup();
 }
 
 int main()
 {
 	ExampleImGuiApp app;
-	app.init("ExampleImGuiApp");
+	app.Init("ExampleImGuiApp");
 	app.runMainLoop();
 }

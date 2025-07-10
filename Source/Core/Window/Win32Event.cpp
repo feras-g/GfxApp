@@ -3,14 +3,15 @@
 #include <stdio.h>
 
 #include <Core/App/App.h>
+#include <Core/EngineMacros.hpp>
 #include <Core/Window/Input.h>
 #include <Core/Window/Window.h>
 #include <ThirdParty/imgui/backends/imgui_impl_win32.h>
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
-static float s_ClientWidth = 0.0f;
-static float s_ClientHeight = 0.0f;
+static LONG s_MinClientWidth = 400;
+static LONG s_MinClientHeight = 400;
 
 LRESULT CALLBACK Win32Event::HandleEvents(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -41,14 +42,16 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hWnd, UINT uMsg, WPARAM wParam, L
 		{
 			auto params = reinterpret_cast<LPCREATESTRUCTW>(lParam);
 			SetWindowLongPtr(hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(params->lpCreateParams));
-
-			RECT rc;
-			GetClientRect(hWnd, &rc);
-			s_ClientWidth = rc.right - rc.left;
-			s_ClientHeight = rc.bottom - rc.top;
 		}
 		break;
 
+		case WM_GETMINMAXINFO: 
+		{
+			MINMAXINFO* mmi = (MINMAXINFO*)lParam;
+			mmi->ptMinTrackSize.x = s_MinClientWidth; // Minimum width
+			mmi->ptMinTrackSize.y = s_MinClientHeight; // Minimum height
+		}
+		break;
 		case WM_PAINT:
 		{
 			PAINTSTRUCT ps;
@@ -68,7 +71,7 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hWnd, UINT uMsg, WPARAM wParam, L
 			input.mouse.posLeftButtonClick.x = GET_X_LPARAM(lParam);
 			input.mouse.posLeftButtonClick.y = GET_Y_LPARAM(lParam);
 
-			app->onLeftMouseButtonDown(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+			app->OnLeftMouseButtonDown(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
 		}
 		break;
 		case WM_LBUTTONUP:
@@ -79,13 +82,13 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hWnd, UINT uMsg, WPARAM wParam, L
 		case WM_MBUTTONDOWN:
 		{
 			input.mouse.isMiddleMouseButtonDown = true;
-			app->onMiddleMouseButtonDown(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+			app->OnMiddleMouseButtonDown(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
 		}
 		break;
 		case WM_RBUTTONDOWN:
 		{
 			input.mouse.isRightMouseButtonDown = true;
-			app->onRightMouseButtonDown(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+			app->OnRightMouseButtonDown(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
 		};
 		break;
 		case WM_RBUTTONUP:
@@ -102,7 +105,7 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hWnd, UINT uMsg, WPARAM wParam, L
 		{
 			input.mouse.posCursorClient.x = GET_X_LPARAM(lParam);
 			input.mouse.posCursorClient.y = GET_Y_LPARAM(lParam);
-			app->onMouseMove(input.mouse.posCursorClient.x, input.mouse.posCursorClient.y);
+			app->OnMouseMove(input.mouse.posCursorClient.x, input.mouse.posCursorClient.y);
 		}
 		break;
 		case WM_ENTERSIZEMOVE:
@@ -118,9 +121,7 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hWnd, UINT uMsg, WPARAM wParam, L
 			{
 				RECT rc;
 				GetClientRect(hWnd, &rc);
-				s_ClientWidth = rc.right - rc.left;
-				s_ClientHeight = rc.bottom - rc.top;
-				app->onWindowSizeChanged(rc.right - rc.left, rc.bottom - rc.top);
+				app->OnWindowSizeChanged(rc.right - rc.left, rc.bottom - rc.top);
 				s_InResize = false;
 			}
 		}
@@ -145,7 +146,7 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hWnd, UINT uMsg, WPARAM wParam, L
 			{
 				RECT rc;
 				GetClientRect(hWnd, &rc);
-				app->onWindowSizeChanged(rc.right - rc.left, rc.bottom - rc.top);
+				app->OnWindowSizeChanged(rc.right - rc.left, rc.bottom - rc.top);
 				s_IsMaximized = true;
 			}
 			else if (wParam == SIZE_RESTORED)
@@ -154,7 +155,7 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hWnd, UINT uMsg, WPARAM wParam, L
 				{
 					RECT rc;
 					GetClientRect(hWnd, &rc);
-					app->onWindowSizeChanged(rc.right - rc.left, rc.bottom - rc.top);
+					app->OnWindowSizeChanged(rc.right - rc.left, rc.bottom - rc.top);
 					s_IsMaximized = false;
 				}
 			}
@@ -173,7 +174,7 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hWnd, UINT uMsg, WPARAM wParam, L
 		case WM_MOUSEWHEEL:
 		{
 			OnMouseWheel(wParam);
-			app->onMouseWheel(GET_WHEEL_DELTA_WPARAM(wParam) / WHEEL_DELTA);
+			app->OnMouseWheel(GET_WHEEL_DELTA_WPARAM(wParam) / WHEEL_DELTA);
 		};
 		break;
 	}
@@ -189,14 +190,12 @@ void Win32Event::OnClose()
 
 void Win32Event::OnMouseMove(LPARAM lParam)
 {
-
-
-	
+	UNUSED_PARAMETER(lParam);
 }
 
 void Win32Event::OnWindowSizeChanged(LPARAM lParam)
 {
-
+	UNUSED_PARAMETER(lParam);
 }
 
 void Win32Event::SetKeyState(WPARAM wParam, bool isKeyDown)
@@ -354,6 +353,7 @@ void Win32Event::OnLeftMouseButtonDown(LPARAM lParam)
 
 void Win32Event::OnMiddleMouseButtonDown(LPARAM lParam)
 {
+	UNUSED_PARAMETER(lParam);
 }
 
 void Event::getEvents(bool& quit)
