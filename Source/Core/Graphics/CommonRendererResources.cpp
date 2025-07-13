@@ -1,6 +1,9 @@
 #include "CommonRendererResources.hpp"
 
-void CommonRenderResources::create(RenderBackend& renderBackend, Config& config)
+#include <Core/Camera/Camera.h>
+#include <Core/Graphics/RenderBackends/RenderBackend.h>
+
+void CommonRendererResources::create(RenderBackend& renderBackend, Config& config)
 {
 	pRenderBackend = &renderBackend;
 	pActiveCamera = config.pActiveCamera;
@@ -10,7 +13,7 @@ void CommonRenderResources::create(RenderBackend& renderBackend, Config& config)
 	{
 		/* Color attachment */
 		offscreenColorAttachment[frameIdx] = RenderPassColorAttachment();
-		offscreenColorAttachment[frameIdx].texture.debugName = "CommonRenderResources Color Attachment";
+		offscreenColorAttachment[frameIdx].texture.debugName = "CommonRendererResources Color Attachment";
 		offscreenColorAttachment[frameIdx].texture.desc =
 		{
 			.width = config.renderWidth,
@@ -25,7 +28,7 @@ void CommonRenderResources::create(RenderBackend& renderBackend, Config& config)
 
 		/* Depth attachment */
 		offscreenDepthAttachment[frameIdx] = RenderPassDepthAttachment();
-		offscreenDepthAttachment[frameIdx].texture.debugName = "CommonRenderResources Depth Attachment";
+		offscreenDepthAttachment[frameIdx].texture.debugName = "CommonRendererResources Depth Attachment";
 		offscreenDepthAttachment[frameIdx].texture.desc =
 		{
 			.width = config.renderWidth,
@@ -46,8 +49,8 @@ void CommonRenderResources::create(RenderBackend& renderBackend, Config& config)
 		renderBackend.CreateBuffer(perFrameData[frameIdx].uniformBuffer, &perFrameData[frameIdx].CPU, sizeof(FrameData::CPU));
 
 		perFrameData[frameIdx].descriptorSet.debugName = (std::string("Per frame data #") + std::to_string(frameIdx)).c_str();
-		perFrameData[frameIdx].descriptorSet.AddBufferDescriptorBinding(DescriptorType::UNIFORM_BUFFER, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 1, { { perFrameData[frameIdx].uniformBuffer.GetGfxApiResourceHandle(), 0, perFrameData[frameIdx].uniformBuffer.desc.sizeBytes}});
-		
+		perFrameData[frameIdx].descriptorSet.AddBufferDescriptorBinding(DescriptorType::UNIFORM_BUFFER, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 1, { { perFrameData[frameIdx].uniformBuffer.GetGfxApiResourceHandle(), 0, perFrameData[frameIdx].uniformBuffer.desc.sizeBytes} });
+
 		renderBackend.CreateDescriptorSet(perFrameData[frameIdx].descriptorSet);
 		renderBackend.UpdateDescriptorSet(perFrameData[frameIdx].descriptorSet);
 	}
@@ -55,9 +58,9 @@ void CommonRenderResources::create(RenderBackend& renderBackend, Config& config)
 	perFrameDataDescriptorLayout = perFrameData[0].descriptorSet.GetLayout();
 }
 
-void CommonRenderResources::initWithDefaultConfig(RenderBackend& renderBackend)
+void CommonRendererResources::initWithDefaultConfig(RenderBackend& renderBackend)
 {
-	CommonRenderResources::Config config;
+	CommonRendererResources::Config config;
 	config.renderWidth = renderBackend.swapchain->desc.width;
 	config.renderHeight = renderBackend.swapchain->desc.height;
 	config.colorAttachmentFormat = renderBackend.swapchain->desc.format;
@@ -65,7 +68,7 @@ void CommonRenderResources::initWithDefaultConfig(RenderBackend& renderBackend)
 	create(renderBackend, config);
 }
 
-void CommonRenderResources::updateFrameData(float deltaTimeMs)
+void CommonRendererResources::updateFrameData(float cpuDeltaTimeMs)
 {
 	pActiveCamera->Update();
 	

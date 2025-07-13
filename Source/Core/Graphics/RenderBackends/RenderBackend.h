@@ -1,11 +1,21 @@
 #pragma once
 
 #include <Core/PlatformDefinitions.h>
-#include <Core/Graphics/GraphicsResources.hpp>
+#include "RenderBackendConstants.hpp"
 #include <Core/Graphics/ResourceManager/ResourceManager.hpp>
 #include <Core/Util/ResourceDeletionQueue.hpp>
 #include <Core/Util/Singleton.hpp>
 #include <Core/Util/Hash.hpp>
+
+#include <Core/Graphics/Buffer.hpp>
+#include <Core/Graphics/GraphicsEnums.hpp>
+#include <Core/Graphics/Texture.hpp>
+#include <Core/Graphics/Swapchain.hpp>
+#include <Core/Graphics/Descriptors.hpp>
+#include <Core/Graphics/Pipeline.hpp>
+#include <Core/Graphics/CommandBuffer.hpp>
+#include <Core/Graphics/Shader.hpp>
+#include <Core/GeometryTypes.h>
 
 #include <unordered_set>
 #include <unordered_map>
@@ -33,12 +43,6 @@ class RenderBackend
 {
 public:
 	const char* debugName = "Unknown API";
-	/*
-	 *	 Pipeling frames allows the GPU and CPU to still have work to perform
-	 *   when either one finishes early, avoiding idle times. Recommanded number of frames in flight is 2.
-	 *   This number is NOT linked to the number of swapchain images.
-	 */
-	static constexpr uint32_t NUM_FRAMES_IN_FLIGHT = 2;
 
 	std::unique_ptr<Swapchain> swapchain;
 	static inline Texture defaultTexture;

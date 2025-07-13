@@ -11,8 +11,6 @@
 
 #include <fstream>
 
-#include <Core/Graphics/GraphicsResources.hpp>
-
 #include <Core/Camera/Camera.h>
 #include <Core/Graphics/Mesh.h>
 #include <Core/Graphics/LightingManager.hpp>
@@ -21,6 +19,10 @@
 #include <Core/Window/Input.h>
 #include <ThirdParty/ImGuizmo/ImGuizmo.h>
 #include <Core/Util/RandomNumberGenerator.hpp>
+#include <Core/Graphics/CommandBuffer.hpp>
+#include <Core/EngineConfig.hpp>
+#include <Core/Graphics/Pipeline.hpp>
+#include <Core/Graphics/Scene.hpp>
 
 constexpr uint32_t MAX_TEXTURE_COUNT = 64;
 
@@ -441,16 +443,16 @@ void TextEditorUI::Render(std::string_view fileToEditPath)
     ImGui::End();
 }
 
-void UI::ShowSceneHierarchy(std::shared_ptr<SceneNode> sceneRoot)
+void UI::ShowSceneHierarchy(Scene& scene)
 {
     if (ImGui::Begin("Scene Hierarchy"))
     {
-        RenderNodeHierarchy(sceneRoot);
+        RenderNodeHierarchy(&scene.GetRootNode());
     }
     ImGui::End();
 }
 
-void UI::RenderNodeHierarchy(std::shared_ptr<SceneNode> sceneNode)
+void UI::RenderNodeHierarchy(SceneNode* sceneNode)
 {
     if (sceneNode != nullptr)
     {
@@ -460,16 +462,16 @@ void UI::RenderNodeHierarchy(std::shared_ptr<SceneNode> sceneNode)
             flags |= ImGuiTreeNodeFlags_Leaf;
         }
 
-        if (pSelectedNode == sceneNode.get())
+        if (pSelectedNode == sceneNode)
         {
             flags |= ImGuiTreeNodeFlags_Selected;
         }
             
-        bool isOpen = ImGui::TreeNodeEx((void*)sceneNode.get(), flags, "%s", sceneNode->GetName().c_str());
+        bool isOpen = ImGui::TreeNodeEx((void*)sceneNode, flags, "%s", sceneNode->GetName().c_str());
 
         if (ImGui::IsItemClicked()) 
         {
-            pSelectedNode = sceneNode.get();
+            pSelectedNode = sceneNode;
             ShowSelectedNodeProperties();
         }
 
@@ -477,7 +479,7 @@ void UI::RenderNodeHierarchy(std::shared_ptr<SceneNode> sceneNode)
         {
             for (auto child = sceneNode->ChildrenBegin(); child != sceneNode->ChildrenEnd(); child++)
             {
-                RenderNodeHierarchy(*child);
+                RenderNodeHierarchy(child->get());
             }
             ImGui::TreePop();
         }
@@ -639,7 +641,7 @@ void UI::ShowShaderEditor()
 
 }
 
-void UI::ShowLightingManagerPanel(LightingManager& lightingManager, std::vector<std::shared_ptr<SceneNode>>& sceneNodes)
+void UI::ShowLightingManagerPanel(LightingManager& lightingManager, SceneNode& sceneRootNode)
 {
     if (UIManager::BeginWindow("Light Manager"))
     {
@@ -661,7 +663,7 @@ void UI::ShowLightingManagerPanel(LightingManager& lightingManager, std::vector<
                 pointLight->position = randomPosition;
                 pointLight->color = randomColor;
                 pointLight->radius = rng.UniformReal(1.0f, 5.0f);
-                sceneNodes.emplace_back(std::make_shared<SceneNode>(pointLight, "PointLight #" + std::to_string(lightingManager.GetLightsCount())));
+                sceneRootNode.AddChild(std::make_shared<SceneNode>(pointLight, "PointLight #" + std::to_string(lightingManager.GetLightsCount())));
             }
 
         }
@@ -679,7 +681,7 @@ void UI::ShowLightingManagerPanel(LightingManager& lightingManager, std::vector<
                 spotLight->direction = randomDirection;
                 spotLight->innerConeAngle = rng.UniformReal(0.0f, M_PI / 2);
                 spotLight->outerConeAngle = rng.UniformReal(0.0f, M_PI / 2);
-                sceneNodes.emplace_back(std::make_shared<SceneNode>(spotLight, "SpotLight #" + std::to_string(lightingManager.GetLightsCount())));
+                sceneRootNode.AddChild(std::make_shared<SceneNode>(spotLight, "SpotLight #" + std::to_string(lightingManager.GetLightsCount())));
             }
 
         }

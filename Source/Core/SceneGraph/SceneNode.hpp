@@ -12,6 +12,7 @@ class Renderer;
 struct GraphicsPipeline;
 struct Light;
 struct Joint;
+struct Model;
 
 class SceneNode
 {
@@ -33,8 +34,6 @@ public:
 	std::string GetName() const;
 	glm::mat4 const& GetInverseBindMatrix() const;
 
-	Mesh* GetMesh() const;
-
 	void SetTranslation(glm::vec3 value);
 	void SetScale(glm::vec3 value);
 	void SetRotation(glm::quat value);
@@ -45,7 +44,6 @@ public:
 	void SetLocalTransform(glm::mat4 t);
 
 	bool HasChildren() const;
-	bool HasMesh() const;
 	bool HasParent() const;
 
 	std::vector<std::shared_ptr<SceneNode>>::const_iterator ChildrenBegin() const;

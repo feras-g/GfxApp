@@ -8,15 +8,15 @@
 
 struct Light
 {
-	FLOAT3 direction;
-	FLOAT radius;
+	float3 direction;
+	float radius;
 	/* -- 16 bytes -- */
-	FLOAT3 color;
-	INT type;
+	float3 color;
+	int type;
 	/* -- 16 bytes -- */
-	FLOAT3 position;
-	FLOAT innerConeAngle;	// Cosine of the angle of full light intensity of the spot light
+	float3 position;
+	float innerConeAngle;	// Cosine of the angle of full light intensity of the spot light
 	/* -- 16 bytes -- */
-	FLOAT outerConeAngle;	
-	FLOAT3 unused;
+	float outerConeAngle;	
+	float3 unused;
 };

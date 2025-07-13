@@ -1,12 +1,14 @@
 #pragma once
 
 #include <Core/PlatformDefinitions.h>
-#include <Core/Graphics/GraphicsResources.hpp>
+#include <Core/Graphics/GraphicsEnums.hpp>
 #include <dxcapi.h>
 #include <wrl/client.h>
 
 #include <string_view>
 #include <span>
+#include <string>
+#include <vector>
 
 using namespace Microsoft::WRL;
 

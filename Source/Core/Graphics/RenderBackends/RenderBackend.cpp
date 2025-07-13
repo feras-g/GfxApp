@@ -2,6 +2,8 @@
 
 #include <Core/Image.h>
 #include <Core/EngineConfig.hpp>
+#include <Core/Graphics/Sampler.hpp>
+#include <Core/Graphics/Texture.hpp>
 
 const Sampler& RenderBackend::GetOrCreateSampler(SamplerType samplerType)
 {
@@ -35,7 +37,7 @@ const Sampler& RenderBackend::GetOrCreateSampler(SamplerType samplerType)
 		s_SamplersCreated = true;
 	}
 
-	assert(s_Samplers[(int)samplerType].gfxApiResourceHandle.IsValid());
+	assert(s_Samplers[(int)samplerType].IsValid());
 
 	return s_Samplers[(int)samplerType];
 }
@@ -58,5 +60,5 @@ void RenderBackend::createDefaultResources()
 
 	defaultImageDescriptor.sampler = defaultTexture.sampler;
 	defaultImageDescriptor.imageLayout = ImageLayout::SHADER_READ_ONLY;
-	defaultImageDescriptor.imageHandle = defaultTexture.gfxApiResourceHandle;
+	defaultImageDescriptor.imageHandle = defaultTexture.GetGfxApiResourceHandle();
 }

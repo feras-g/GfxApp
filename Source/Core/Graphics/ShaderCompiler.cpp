@@ -3,8 +3,8 @@
 #include <Core/Util/Logger.h>
 #include <Core/Util/Assert.hpp>
 #include <Core/Util/FileUtils.hpp>
-#include <Core/Graphics/GraphicsResources.hpp>
 #include <Core/EngineConfig.hpp>
+#include <Core/Graphics/GraphicsEnums.hpp>
 
 #include <filesystem>
 

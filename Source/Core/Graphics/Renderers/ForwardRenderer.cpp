@@ -4,8 +4,12 @@
 #include <Core/Graphics/VertexDesc.hpp>
 #include <Core/Graphics/Gltf.hpp>
 #include <Core/Graphics/LightingManager.hpp>
+#include <Core/Graphics/CommonRendererResources.hpp>
+#include <Core/Graphics/PushConstantRange.hpp>
+#include <Core/Graphics/RenderBackends/RenderBackend.h>
+#include <Core/Graphics/Model.hpp>
 
-void ForwardRenderer::Init(RenderBackend& renderBackend, CommonRenderResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges)
+void ForwardRenderer::Init(RenderBackend& renderBackend, CommonRendererResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges)
 {
 	m_RenderWidth = rendererCommon.offscreenColorAttachment[0].texture.desc.width;
 	m_RenderHeight = rendererCommon.offscreenColorAttachment[0].texture.desc.height;
@@ -13,7 +17,7 @@ void ForwardRenderer::Init(RenderBackend& renderBackend, CommonRenderResources& 
 	m_ViewportDesc.width = m_ScissorDesc.width = m_RenderWidth;
 	m_ViewportDesc.height = m_ScissorDesc.height = m_RenderHeight;
 
-	for (uint32_t i = 0; i < RenderBackend::NUM_FRAMES_IN_FLIGHT; i++)
+	for (uint32_t i = 0; i < NUM_FRAMES_IN_FLIGHT; i++)
 	{
 		m_ColorAttachments[i] = &rendererCommon.offscreenColorAttachment[i];
 		m_DepthAttachments[i] = &rendererCommon.offscreenDepthAttachment[i];
@@ -97,7 +101,7 @@ void ForwardRenderer::CreateShaders(RenderBackend& renderBackend)
 	renderBackend.CreateShader(m_RendererDesc.fragmentShader);
 }
 
-void ForwardRenderer::CreateGraphicsPipeline(RenderBackend& renderBackend, CommonRenderResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges)
+void ForwardRenderer::CreateGraphicsPipeline(RenderBackend& renderBackend, CommonRendererResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges)
 {
 	FrontFace frontFace = FrontFace::COUNTER_CLOCKWISE;
 	CullMode cullMode = CullMode::BACK;

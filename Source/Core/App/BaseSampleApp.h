@@ -31,7 +31,7 @@ public:
 protected:
 	Camera m_UserCamera;
 	Camera m_EditorCamera;
-	CommonRenderResources m_CommonRenderResources;
+	CommonRendererResources m_CommonRenderResources;
 
 	RenderBackend* m_pRenderBackend = nullptr;
 };

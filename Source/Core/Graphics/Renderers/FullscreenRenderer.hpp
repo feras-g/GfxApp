@@ -2,12 +2,7 @@
 
 #include "RendererBase.hpp"
 
-struct GraphicsPipelineObjects
-{
-	VertexShader vertexShader;
-	FragmentShader fragmentShader;
-	GraphicsPipeline graphicsPipeline;
-};
+/* Use this to render to a fullscreen quad displayed by the swapchain */
 
 class FullscreenRenderer
 {
@@ -16,7 +11,6 @@ public:
 	void Render(RenderBackend& renderBackend, CommandBuffer cmdBuffer, const DescriptorSet& descriptorSet);
 private:
 	RendererDesc m_RendererDesc;
-	GraphicsPipelineObjects m_GraphicsPipelineObjects;
 	virtual void CreateShaders(RenderBackend& renderBackend);
 	virtual void CreatePipelines(RenderBackend& renderBackend);
 };

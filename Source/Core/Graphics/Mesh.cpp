@@ -90,7 +90,7 @@ DescriptorSetLayout& Mesh::GetOrCreateDescriptorSetLayout(RenderBackend& renderB
 	return s_MeshDescriptorSetLayout;
 }
 
-std::vector<Primitive>& Mesh::GetSubMeshList()
+std::vector<MeshPrimitive>& Mesh::GetSubMeshList()
 {
 	return m_SubMeshes;
 }

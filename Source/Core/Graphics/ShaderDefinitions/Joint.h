@@ -4,5 +4,5 @@
 
 struct Joint
 {
-	FLOAT4X4 matrix;
+	float4x4 matrix;
 };

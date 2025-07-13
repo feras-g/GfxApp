@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Core/Graphics/ResourceManager/ResourceHandle.h>
+#include <Core/Graphics/ResourceManager/ResourceHandle.hpp>
 #include <Core/Util/Assert.hpp>
 
 #include <vector>

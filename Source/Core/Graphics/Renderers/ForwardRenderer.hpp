@@ -1,13 +1,18 @@
 #pragma once
 
 #include <Core/Graphics/Renderers/RendererBase.hpp>
+#include <Core/Graphics/RenderBackends/RenderBackend.h>
+
+struct CommonRendererResources;
+class RenderBackend;
+struct PushConstantRange;
 
 class ForwardRenderer
 {
 public:
 	ForwardRenderer() = default;
 
-	void Init(RenderBackend& renderBackend, CommonRenderResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges);
+	void Init(RenderBackend& renderBackend, CommonRendererResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges);
 
 	virtual void beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer);
 	virtual void endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer);
@@ -29,7 +34,7 @@ protected:
 	void CreateRenderPass();
 
 	void CreateShaders(RenderBackend& renderBackend);
-	void CreateGraphicsPipeline(RenderBackend& renderBackend, CommonRenderResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges);
+	void CreateGraphicsPipeline(RenderBackend& renderBackend, CommonRendererResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges);
 
 	Shader m_StaticMeshVertexShader;
 	GraphicsPipeline m_StaticMeshGraphicsPipeline;
@@ -37,8 +42,8 @@ protected:
 	Shader m_SkinnedMeshVertexShader;
 	GraphicsPipeline m_SkinnedMeshGraphicsPipeline;
 
-	std::array<RenderPassAttachment*, RenderBackend::NUM_FRAMES_IN_FLIGHT> m_ColorAttachments;
-	std::array<RenderPassAttachment*, RenderBackend::NUM_FRAMES_IN_FLIGHT> m_DepthAttachments;
+	std::array<RenderPassAttachment*, NUM_FRAMES_IN_FLIGHT> m_ColorAttachments;
+	std::array<RenderPassAttachment*, NUM_FRAMES_IN_FLIGHT> m_DepthAttachments;
 
 	uint32_t m_RenderWidth;
 	uint32_t m_RenderHeight;

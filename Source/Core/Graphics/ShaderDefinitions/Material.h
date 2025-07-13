@@ -22,47 +22,47 @@ struct AlphaCoverage
 
 struct Material
 {
-    INT baseColorTexId = -1;
-    INT metallicRoughnessTexId = -1;
-    INT emissiveTexId = -1;                 // Green Channel : Roughness, Blue channel : Metalness 
+    int baseColorTexId = -1;
+    int metallicRoughnessTexId = -1;
+    int emissiveTexId = -1;                 // Green Channel : Roughness, Blue channel : Metalness 
                                             // https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#metallic-roughness-material
-    INT unused_0 = -1;
+    int unused_0 = -1;
     /* -- 16 bytes -- */
-    FLOAT3 emissiveFactor{ 0, 0, 0 };       // https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#_material_emissivefactor
-    INT normalTexId = -1;
+    float3 emissiveFactor{ 0, 0, 0 };       // https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#_material_emissivefactor
+    int normalTexId = -1;
     /* -- 16 bytes -- */
-    FLOAT4 baseColorFactor{ 1, 1, 1, 1 };
+    float4 baseColorFactor{ 1, 1, 1, 1 };
     /* -- 16 bytes -- */                    // https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_clearcoat/README.md#clearcoat
-    FLOAT clearcoatIntensityFactor = 0.0f;
-    INT clearcoatIntensityTexId = -1;
-    FLOAT clearcoatRoughnessFactor = 0.0f;
-    INT clearcoatRoughnessTexId = -1;
+    float clearcoatIntensityFactor = 0.0f;
+    int clearcoatIntensityTexId = -1;
+    float clearcoatRoughnessFactor = 0.0f;
+    int clearcoatRoughnessTexId = -1;
     /* -- 16 bytes -- */
-    INT clearcoatNormalTexId = -1;
-    FLOAT3 unused_1;
+    int clearcoatNormalTexId = -1;
+    float3 unused_1;
 };
 
 #else
 
 struct Material
 {
-    INT baseColorTexId;
-    INT metallicRoughnessTexId;
-    INT emissiveTexId;
-    INT unused_0;
+    int baseColorTexId;
+    int metallicRoughnessTexId;
+    int emissiveTexId;
+    int unused_0;
     /* -- 16 bytes -- */
-    FLOAT3 emissiveFactor;
-    INT normalTexId;
+    float3 emissiveFactor;
+    int normalTexId;
     /* -- 16 bytes -- */
-    FLOAT4 baseColorFactor;
+    float4 baseColorFactor;
     /* -- 16 bytes -- */                    // https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_clearcoat/README.md#clearcoat
-    FLOAT clearcoatIntensityFactor;
-    INT clearcoatIntensityTexId;
-    FLOAT clearcoatRoughnessFactor;
-    INT clearcoatRoughnessTexId;
+    float clearcoatIntensityFactor;
+    int clearcoatIntensityTexId;
+    float clearcoatRoughnessFactor;
+    int clearcoatRoughnessTexId;
     /* -- 16 bytes -- */
-    INT clearcoatNormalTexId;
-    FLOAT3 unused_1;
+    int clearcoatNormalTexId;
+    float3 unused_1;
 };
 
 #endif // __cplusplus

@@ -5,6 +5,10 @@
 #include <Core/Graphics/Renderers/ForwardRenderer.hpp>
 #include <Core/Graphics/Renderers/FinalOutputRenderer.hpp>
 #include <Core/Graphics/LightingManager.hpp>
+#include <Core/Graphics/Model.hpp>
+#include <Core/Graphics/MeshPrimitive.hpp>
+#include <Core/Graphics/CommonRendererResources.hpp>
+#include <Core/Graphics/Scene.hpp>
 
 class SceneGraphSample : public BaseSampleApp
 {
@@ -16,10 +20,8 @@ public:
 
 	void InitRenderers();
 protected:
-	std::shared_ptr<SceneNode> m_World;
-	std::shared_ptr<SceneNode> m_Node;
 
-	std::vector<Model> m_Models;
+	Scene m_Scene;
 
 	ForwardRenderer m_ForwardRenderer;
 	FinalOutputRenderer m_FinalOutputRenderer;
@@ -75,8 +77,8 @@ void SceneGraphSample::SampleInit()
 		TEST_NODE_ORIENTATION,
 	};
 
-	m_Models.push_back(Model());
-	m_Models.back().LoadFromFile(renderBackend, modelPath[TEST_MOUSE_PICKING_V2]);
+	m_Scene.Init(renderBackend);
+	m_Scene.AddModel(renderBackend, modelPath[TEST_POINT_LIGHT_INTENSITY]);
 
 	InitRenderers();
 
@@ -87,7 +89,7 @@ void SceneGraphSample::InitRenderers()
 {
 	RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
 
-	m_ForwardRenderer.Init(renderBackend, m_CommonRenderResources, { Primitive::pushConstantRange });
+	m_ForwardRenderer.Init(renderBackend, m_CommonRenderResources, { MeshPrimitive::pushConstantRange });
 	m_FinalOutputRenderer.Init(renderBackend, m_CommonRenderResources);
 }
 
@@ -99,16 +101,13 @@ void SceneGraphSample::Update(float deltaTimeMs, float timeMs)
 	m_CommonRenderResources.pActiveCamera->Update();
 	m_CommonRenderResources.updateFrameData(deltaTimeMs);
 
-	for (Model& model : m_Models)
-	{
-		for (std::shared_ptr<SceneNode> node : model.GetRootNodes())
-		{
-			UI::ShowSceneHierarchy(node);
-			node->Update(timeMs);
-		}
-		UI::ShowLightingManagerPanel(model.GetLigthtingManager(), model.GetRootNodes());
-		model.GetLigthtingManager().Update();
-	}
+	LightingManager* sceneLighting = m_Scene.GetLightingManager();
+
+	UI::ShowSceneHierarchy(m_Scene);
+	m_Scene.GetRootNode().Update(deltaTimeMs);
+
+	UI::ShowLightingManagerPanel(*sceneLighting, m_Scene.GetRootNode());
+	sceneLighting->Update();
 
 	UI::ShowSelectedNodeProperties();
 
@@ -133,24 +132,11 @@ void SceneGraphSample::Render()
 			const GraphicsPipeline& staticMeshGraphicsPipeline = m_ForwardRenderer.getStaticMeshGraphicsPipeline();
 			renderBackend.BindPipeline(cmdBuffer, staticMeshGraphicsPipeline);
 			renderBackend.BindDescriptorSet(cmdBuffer, 0, staticMeshGraphicsPipeline, frameDescriptorSet);
+			renderBackend.BindDescriptorSet(cmdBuffer, 2, staticMeshGraphicsPipeline, m_Scene.GetLightingManager()->GetDescriptorSet());
+			renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
 
-			for (Model& model : m_Models)
-			{
-				renderBackend.BindDescriptorSet(cmdBuffer, 2, staticMeshGraphicsPipeline, model.GetLigthtingManager().GetDescriptorSet());
+			m_Scene.GetRootNode().Draw(renderBackend, cmdBuffer, staticMeshGraphicsPipeline);
 
-				for (std::shared_ptr<SceneNode>& node : model.GetRootNodes())
-				{
-					if (node->m_Mesh && node->m_Light)
-					{
-						renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::LINE);
-					}
-					else
-					{
-						renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
-					}
-					node->Draw(renderBackend, cmdBuffer, staticMeshGraphicsPipeline);
-				}
-			}
 			m_ForwardRenderer.endRenderPass(renderBackend, cmdBuffer);
 		}
 

@@ -1,20 +1,25 @@
 #include "Model.hpp"
 
+
+#include <Core/Graphics/ShaderDefinitions/Material.h>
+#include <Core/Graphics/LightingManager.hpp>
+#include <Core/Image.h>
+#include <Core/EngineConfig.hpp>
+
 #include <Core/Graphics/RenderBackends/RenderBackend.h>
 #include <Core/Graphics/Gltf.hpp>
+#include <Core/Graphics/Scene.hpp>
 
-// TODO : Keep Mesh class as geomtry only class, move other data (textures, material) to this class
-
-bool Model::LoadFromFile(RenderBackend& renderBackend, std::string filename)
+bool Model::LoadFromFile(RenderBackend& renderBackend, Scene& scene, std::string filename)
 {
 	std::string ext = filename.substr(filename.find_last_of('.') + 1);
 	std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
 
-	m_LightingManager.Init(renderBackend);
+	m_MaterialsGPUBuffer = std::make_unique<Buffer>();
 
 	if (ext == "gltf" || ext == "glb")
 	{
-		return GLTFImporter::LoadModelFromFile(renderBackend, *this, filename.c_str());
+		return GLTFImporter::LoadModelFromFile(renderBackend, scene, *this, filename.c_str());
 	}
 
 	CreateDescriptorSet(renderBackend);
@@ -28,18 +33,21 @@ void Model::CreateDescriptorSet(RenderBackend& renderBackend)
 	static const uint32_t BINDLESS_TEXTURES_BINDING_INDEX = 1;
 	static const uint32_t defaultTextureDescriptorArraySize = 512;
 
-	if (not m_DescriptorSetLayout.IsValid())
+	m_DescriptorSetLayout = std::make_unique<DescriptorSetLayout>();
+	m_DescriptorSet = std::make_unique<DescriptorSet>();
+
+	if (not m_DescriptorSetLayout->IsValid())
 	{
 		DescriptorBinding materialsBufferBinding  = { "Materials", MATERIALS_BUFFER_BINDING_INDEX, 1,  DescriptorType::STORAGE_BUFFER, ShaderStage::SHADER_STAGE_FRAGMENT };
 		DescriptorBinding bindlessTexturesBinding = { "Bindless Textures", BINDLESS_TEXTURES_BINDING_INDEX, defaultTextureDescriptorArraySize, DescriptorType::COMBINED_IMAGE_SAMPLER, ShaderStage::SHADER_STAGE_FRAGMENT };
 
-		m_DescriptorSetLayout.debugName = "Mesh Descriptor Set Layout";
-		m_DescriptorSetLayout.bindings = { materialsBufferBinding, bindlessTexturesBinding };
-		renderBackend.CreateDescriptorSetLayout(m_DescriptorSetLayout);
+		m_DescriptorSetLayout->debugName = "Mesh Descriptor Set Layout";
+		m_DescriptorSetLayout->bindings = { materialsBufferBinding, bindlessTexturesBinding };
+		renderBackend.CreateDescriptorSetLayout(*m_DescriptorSetLayout);
 	}
 
 	/* Create descriptor set layout once */
-	m_DescriptorSet.AssignLayout(m_DescriptorSetLayout);
+	m_DescriptorSet->AssignLayout(*m_DescriptorSetLayout);
 
 	static Material m_DefaultMaterial;
 	static Buffer m_DefaultMaterialGPUBuffer;
@@ -81,8 +89,8 @@ void Model::CreateDescriptorSet(RenderBackend& renderBackend)
 	}
 
 	/* Update descriptor set */
-	m_DescriptorSet.WriteDescriptorBindingData(MATERIALS_BUFFER_BINDING_INDEX, { { m_DefaultMaterialGPUBuffer.GetGfxApiResourceHandle(), 0, m_DefaultMaterialGPUBuffer.desc.sizeBytes } });
-	m_DescriptorSet.WriteDescriptorBindingData(BINDLESS_TEXTURES_BINDING_INDEX, { defaultTextureDescriptor });
+	m_DescriptorSet->WriteDescriptorBindingData(MATERIALS_BUFFER_BINDING_INDEX, { { m_DefaultMaterialGPUBuffer.GetGfxApiResourceHandle(), 0, m_DefaultMaterialGPUBuffer.desc.sizeBytes } });
+	m_DescriptorSet->WriteDescriptorBindingData(BINDLESS_TEXTURES_BINDING_INDEX, { defaultTextureDescriptor });
 }
 
 
@@ -105,28 +113,28 @@ void Model::CreateSkinnedMeshDescriptorSet(RenderBackend& renderBackend)
 {
 	std::vector<Joint> joints = m_Joints;
 
-	Buffer& skeletonGPUBuffer = m_MeshSkeletonGPUBuffer;
-	DescriptorSet& jointsDescriptorSet = m_JointsDescriptorSet;
+	m_MeshSkeletonGPUBuffer = std::make_unique<Buffer>();
+	m_JointsDescriptorSet = std::make_unique<DescriptorSet>();
 
 	/* Skinned Mesh Descriptor Set */
 	if (joints.size() > 0)
 	{
-		skeletonGPUBuffer.debugName = "Mesh Skeletal Info";
-		skeletonGPUBuffer.desc.usageFlags = BufferUsage::BU_STORAGE_BUFFER;
-		skeletonGPUBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
-		skeletonGPUBuffer.desc.sizeBytes = (uint32_t)(sizeof(Joint) * joints.size());
-		renderBackend.CreateBuffer(skeletonGPUBuffer, joints.data(), sizeof(Joint) * joints.size());
-		renderBackend.mapBuffer(skeletonGPUBuffer, 0, sizeof(Joint) * joints.size());
+		m_MeshSkeletonGPUBuffer->debugName = "Mesh Skeletal Info";
+		m_MeshSkeletonGPUBuffer->desc.usageFlags = BufferUsage::BU_STORAGE_BUFFER;
+		m_MeshSkeletonGPUBuffer->desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
+		m_MeshSkeletonGPUBuffer->desc.sizeBytes = (uint32_t)(sizeof(Joint) * joints.size());
+		renderBackend.CreateBuffer(*m_MeshSkeletonGPUBuffer, joints.data(), sizeof(Joint) * joints.size());
+		renderBackend.mapBuffer(*m_MeshSkeletonGPUBuffer, 0, sizeof(Joint) * joints.size());
 
-		BufferDescriptor jointsBufferDescriptor = { skeletonGPUBuffer.GetGfxApiResourceHandle(), 0, skeletonGPUBuffer.desc.sizeBytes };
+		BufferDescriptor jointsBufferDescriptor = { m_MeshSkeletonGPUBuffer->GetGfxApiResourceHandle(), 0, m_MeshSkeletonGPUBuffer->desc.sizeBytes };
 
 		GetOrCreateSkinnedMeshDescriptorSetLayout(renderBackend);
 
-		jointsDescriptorSet.debugName = "Model with Skinning";
-		jointsDescriptorSet.AssignLayout(GetOrCreateSkinnedMeshDescriptorSetLayout(renderBackend));
-		renderBackend.CreateDescriptorSet(jointsDescriptorSet);
-		jointsDescriptorSet.WriteDescriptorBindingData(0, { jointsBufferDescriptor });
-		renderBackend.UpdateDescriptorSet(jointsDescriptorSet);
+		m_JointsDescriptorSet->debugName = "Model with Skinning";
+		m_JointsDescriptorSet->AssignLayout(GetOrCreateSkinnedMeshDescriptorSetLayout(renderBackend));
+		renderBackend.CreateDescriptorSet(*m_JointsDescriptorSet);
+		m_JointsDescriptorSet->WriteDescriptorBindingData(0, { jointsBufferDescriptor });
+		renderBackend.UpdateDescriptorSet(*m_JointsDescriptorSet);
 	}
 }
 

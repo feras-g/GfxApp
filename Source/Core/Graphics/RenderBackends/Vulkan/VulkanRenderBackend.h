@@ -2,7 +2,15 @@
 
 #ifdef ENGINE_PLATFORM_VULKAN
 
-#include <Core/Graphics/RenderBackends/Vulkan/CommonIncludes.h>
+#include <Core/Graphics/RenderBackends/RenderBackend.h>
+#include <Core/Graphics/RenderBackends/Vulkan/VulkanContext.h>
+#include <Core/GeometryTypes.h>
+#include <Core/Graphics/Descriptors.hpp>
+#include <Core/Graphics/DescriptorSet.hpp>
+#include <Core/Graphics/RenderPass.hpp>
+#include <Core/Graphics/Shader.hpp>
+#include <Core/Graphics/Swapchain.hpp>
+#include <Core/Graphics/Pipeline.hpp>
 
 class VulkanRenderBackend : public RenderBackend
 {
@@ -127,7 +135,7 @@ protected:
      * Internal function creating the Vulkan resources needed by a frame
      */
     bool createVulkanFrames();
-	std::array<Frame, RenderBackend::NUM_FRAMES_IN_FLIGHT> m_frames;
+	std::array<Frame, NUM_FRAMES_IN_FLIGHT> m_frames;
     constexpr Frame& getCurrentFrame() { return m_frames[m_CurrentFrameIndex]; };
 
     /* Holds the handles of all created vulkan graphics resources */
@@ -219,28 +227,28 @@ static constexpr VkImageType ConvertImageType(ImageType imageType)
     return VK_IMAGE_TYPE_2D;
 }
 
-static constexpr VkAttachmentLoadOp ConvertLoadOp(RenderPassAttachment::LoadOp loadOp)
+static constexpr VkAttachmentLoadOp ConvertLoadOp(AttachmentLoadOp loadOp)
 {
     switch (loadOp)
     {
-    case RenderPassAttachment::LoadOp::LOAD:
+    case AttachmentLoadOp::LOAD:
         return VK_ATTACHMENT_LOAD_OP_LOAD;
-    case RenderPassAttachment::LoadOp::CLEAR:
+    case AttachmentLoadOp::CLEAR:
         return VK_ATTACHMENT_LOAD_OP_CLEAR;
-    case RenderPassAttachment::LoadOp::DONT_CARE:
+    case AttachmentLoadOp::DONT_CARE:
         return VK_ATTACHMENT_LOAD_OP_DONT_CARE;
     }
 
     return VK_ATTACHMENT_LOAD_OP_NONE_EXT;
 }
 
-static constexpr VkAttachmentStoreOp ConvertStoreOp(RenderPassAttachment::StoreOp storeOp)
+static constexpr VkAttachmentStoreOp ConvertStoreOp(AttachmentStoreOp storeOp)
 {
     switch (storeOp)
     {
-    case RenderPassAttachment::StoreOp::STORE:
+    case AttachmentStoreOp::STORE:
         return VK_ATTACHMENT_STORE_OP_STORE;
-    case RenderPassAttachment::StoreOp::DONT_CARE:
+    case AttachmentStoreOp::DONT_CARE:
         return VK_ATTACHMENT_STORE_OP_DONT_CARE;
     }
 
@@ -946,23 +954,23 @@ static constexpr VkPipelineStageFlags ConvertPipelineStage(PipelineStage pipelin
 {
     VkPipelineStageFlags pipelineStageFlags = 0;
 
-    if (!!(uint16_t(PipelineStage::TOP_OF_PIPE) & uint16_t(pipelineStage)))                     { pipelineStageFlags |= VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT; }
-    if (!!(uint16_t(PipelineStage::DRAW_INDIRECT) & uint16_t(pipelineStage)))                   { pipelineStageFlags |= VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT; }
-    if (!!(uint16_t(PipelineStage::VERTEX_INPUT) & uint16_t(pipelineStage)))                    { pipelineStageFlags |= VK_PIPELINE_STAGE_VERTEX_INPUT_BIT; }
-    if (!!(uint16_t(PipelineStage::VERTEX_SHADER) & uint16_t(pipelineStage)))                   { pipelineStageFlags |= VK_PIPELINE_STAGE_VERTEX_SHADER_BIT; }
-    if (!!(uint16_t(PipelineStage::TESSELLATION_CONTROL_SHADER) & uint16_t(pipelineStage)))     { pipelineStageFlags |= VK_PIPELINE_STAGE_TESSELLATION_CONTROL_SHADER_BIT; }
-    if (!!(uint16_t(PipelineStage::TESSELLATION_EVALUATION_SHADER) & uint16_t(pipelineStage)))  { pipelineStageFlags |= VK_PIPELINE_STAGE_TESSELLATION_EVALUATION_SHADER_BIT; }
-    if (!!(uint16_t(PipelineStage::GEOMETRY_SHADER) & uint16_t(pipelineStage)))                 { pipelineStageFlags |= VK_PIPELINE_STAGE_GEOMETRY_SHADER_BIT; }
-    if (!!(uint16_t(PipelineStage::FRAGMENT_SHADER) & uint16_t(pipelineStage)))                 { pipelineStageFlags |= VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT; }
-    if (!!(uint16_t(PipelineStage::EARLY_FRAGMENT_TESTS) & uint16_t(pipelineStage)))            { pipelineStageFlags |= VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT; }
-    if (!!(uint16_t(PipelineStage::LATE_FRAGMENT_TESTS) & uint16_t(pipelineStage)))             { pipelineStageFlags |= VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT; }
-    if (!!(uint16_t(PipelineStage::COLOR_ATTACHMENT_OUTPUT) & uint16_t(pipelineStage)))         { pipelineStageFlags |= VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT; }
-    if (!!(uint16_t(PipelineStage::COMPUTE_SHADER) & uint16_t(pipelineStage)))                  { pipelineStageFlags |= VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT; }
-    if (!!(uint16_t(PipelineStage::TRANSFER) & uint16_t(pipelineStage)))                        { pipelineStageFlags |= VK_PIPELINE_STAGE_TRANSFER_BIT; }
-    if (!!(uint16_t(PipelineStage::BOTTOM_OF_PIPE) & uint16_t(pipelineStage)))                  { pipelineStageFlags |= VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT; }
-    if (!!(uint16_t(PipelineStage::HOST) & uint16_t(pipelineStage)))                            { pipelineStageFlags |= VK_PIPELINE_STAGE_HOST_BIT; }
-    if (!!(uint16_t(PipelineStage::ALL_GRAPHICS) & uint16_t(pipelineStage)))                    { pipelineStageFlags |= VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT; }
-    if (!!(uint16_t(PipelineStage::ALL_COMMANDS) & uint16_t(pipelineStage)))                    { pipelineStageFlags |= VK_PIPELINE_STAGE_ALL_COMMANDS_BIT; }
+    if (!!(uint32_t(PipelineStage::TOP_OF_PIPE) & uint32_t(pipelineStage)))                     { pipelineStageFlags |= VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT; }
+    if (!!(uint32_t(PipelineStage::DRAW_INDIRECT) & uint32_t(pipelineStage)))                   { pipelineStageFlags |= VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT; }
+    if (!!(uint32_t(PipelineStage::VERTEX_INPUT) & uint32_t(pipelineStage)))                    { pipelineStageFlags |= VK_PIPELINE_STAGE_VERTEX_INPUT_BIT; }
+    if (!!(uint32_t(PipelineStage::VERTEX_SHADER) & uint32_t(pipelineStage)))                   { pipelineStageFlags |= VK_PIPELINE_STAGE_VERTEX_SHADER_BIT; }
+    if (!!(uint32_t(PipelineStage::TESSELLATION_CONTROL_SHADER) & uint32_t(pipelineStage)))     { pipelineStageFlags |= VK_PIPELINE_STAGE_TESSELLATION_CONTROL_SHADER_BIT; }
+    if (!!(uint32_t(PipelineStage::TESSELLATION_EVALUATION_SHADER) & uint32_t(pipelineStage)))  { pipelineStageFlags |= VK_PIPELINE_STAGE_TESSELLATION_EVALUATION_SHADER_BIT; }
+    if (!!(uint32_t(PipelineStage::GEOMETRY_SHADER) & uint32_t(pipelineStage)))                 { pipelineStageFlags |= VK_PIPELINE_STAGE_GEOMETRY_SHADER_BIT; }
+    if (!!(uint32_t(PipelineStage::FRAGMENT_SHADER) & uint32_t(pipelineStage)))                 { pipelineStageFlags |= VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT; }
+    if (!!(uint32_t(PipelineStage::EARLY_FRAGMENT_TESTS) & uint32_t(pipelineStage)))            { pipelineStageFlags |= VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT; }
+    if (!!(uint32_t(PipelineStage::LATE_FRAGMENT_TESTS) & uint32_t(pipelineStage)))             { pipelineStageFlags |= VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT; }
+    if (!!(uint32_t(PipelineStage::COLOR_ATTACHMENT_OUTPUT) & uint32_t(pipelineStage)))         { pipelineStageFlags |= VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT; }
+    if (!!(uint32_t(PipelineStage::COMPUTE_SHADER) & uint32_t(pipelineStage)))                  { pipelineStageFlags |= VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT; }
+    if (!!(uint32_t(PipelineStage::TRANSFER) & uint32_t(pipelineStage)))                        { pipelineStageFlags |= VK_PIPELINE_STAGE_TRANSFER_BIT; }
+    if (!!(uint32_t(PipelineStage::BOTTOM_OF_PIPE) & uint32_t(pipelineStage)))                  { pipelineStageFlags |= VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT; }
+    if (!!(uint32_t(PipelineStage::HOST) & uint32_t(pipelineStage)))                            { pipelineStageFlags |= VK_PIPELINE_STAGE_HOST_BIT; }
+    if (!!(uint32_t(PipelineStage::ALL_GRAPHICS) & uint32_t(pipelineStage)))                    { pipelineStageFlags |= VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT; }
+    if (!!(uint32_t(PipelineStage::ALL_COMMANDS) & uint32_t(pipelineStage)))                    { pipelineStageFlags |= VK_PIPELINE_STAGE_ALL_COMMANDS_BIT; }
 
     return pipelineStageFlags;
 }

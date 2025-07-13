@@ -2,9 +2,9 @@
 
 #include <functional>
 
-// https://www.boost.org/doc/libs/1_43_0/doc/html/hash/reference.html#boost.hash_combine
+#include <Core/Graphics/Sampler.hpp>
 
-#include <Core/Graphics/GraphicsResources.hpp>
+// https://www.boost.org/doc/libs/1_43_0/doc/html/hash/reference.html#boost.hash_combine
 
 using HashValue = size_t;
 

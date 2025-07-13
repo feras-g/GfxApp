@@ -1,8 +1,9 @@
 #include "MipChainGenerator.hpp"
 
-#include <Core/Graphics/RenderBackends/RenderBackend.h>
-
 #include <unordered_map>
+
+#include <Core/Graphics/RenderBackends/RenderBackend.h>
+#include <Core/Graphics/CommandBuffer.hpp>
 
 const unsigned int BlockDimX = 16;
 const unsigned int BlockDimY = 16;
@@ -13,15 +14,18 @@ void MipChainGenerator::Generate(RenderBackend& renderBackend, Texture& texture)
 	static bool m_bIsPipelineCreated = false;
 	static bool m_bIsDescriptorSetCreated = false;
 
+	static Shader computeShader;
+	static ComputePipeline computePipeline;
+
 	/* Allows reusing a descriptor set for a given number of mip-maps to generate */
 	static std::unordered_map<size_t, DescriptorSet> mipCountToDescriptorSet;
 
 	if (not m_bIsShaderCreated)
 	{
-		m_ComputeShader.debugName = "GenerateMipChain.comp.hlsl";
-		m_ComputeShader.desc.stage = ShaderStage::SHADER_STAGE_COMPUTE;
-		m_ComputeShader.desc.shaderFilename = "GenerateMipChain.comp.hlsl";
-		renderBackend.CreateShader(m_ComputeShader);
+		computeShader.debugName = "GenerateMipChain.comp.hlsl";
+		computeShader.desc.stage = ShaderStage::SHADER_STAGE_COMPUTE;
+		computeShader.desc.shaderFilename = "GenerateMipChain.comp.hlsl";
+		renderBackend.CreateShader(computeShader);
 		m_bIsShaderCreated = true;
 	}
 
@@ -32,9 +36,9 @@ void MipChainGenerator::Generate(RenderBackend& renderBackend, Texture& texture)
 		mipCountToDescriptorSet.insert({ texture.desc.mipLevels, DescriptorSet() });
 
 		std::vector<ImageDescriptor> mipDescriptors(texture.desc.mipLevels);
-		for (int mipLevel = 0; mipLevel < texture.desc.mipLevels; mipLevel++)
+		for (uint32_t mipLevel = 0; mipLevel < texture.desc.mipLevels; mipLevel++)
 		{
-			mipDescriptors[mipLevel] = { texture.GetGfxApiResourceHandle(), ImageLayout::GENERAL, mipLevel};
+			mipDescriptors[mipLevel] = { texture.GetGfxApiResourceHandle(), ImageLayout::GENERAL, (int)mipLevel};
 		}
 
 		mipCountToDescriptorSet[texture.desc.mipLevels].addImageDescriptorBinding(DescriptorType::STORAGE_IMAGE, ShaderStage::SHADER_STAGE_COMPUTE, texture.desc.mipLevels, mipDescriptors);
@@ -44,9 +48,9 @@ void MipChainGenerator::Generate(RenderBackend& renderBackend, Texture& texture)
 	else
 	{
 		std::vector<ImageDescriptor> mipDescriptors(texture.desc.mipLevels);
-		for (int mipLevel = 0; mipLevel < texture.desc.mipLevels; mipLevel++)
+		for (uint32_t mipLevel = 0; mipLevel < texture.desc.mipLevels; mipLevel++)
 		{
-			mipDescriptors[mipLevel] = { texture.GetGfxApiResourceHandle(), ImageLayout::GENERAL, mipLevel};
+			mipDescriptors[mipLevel] = { texture.GetGfxApiResourceHandle(), ImageLayout::GENERAL, (int)mipLevel};
 		}
 
 		mipCountToDescriptorSet[texture.desc.mipLevels].WriteDescriptorBindingData(0, mipDescriptors);
@@ -57,35 +61,35 @@ void MipChainGenerator::Generate(RenderBackend& renderBackend, Texture& texture)
 	/* Compute pipeline */
 	if (not m_bIsPipelineCreated)
 	{
-		m_ComputePipeline.debugName = "MipChain Generator Pipeline";
-		m_ComputePipeline.desc.CS = m_ComputeShader.GetGfxApiResourceHandle();
-		m_ComputePipeline.desc.pushConstantRanges.push_back({ 0, sizeof(m_PushConstants), ShaderStage::SHADER_STAGE_COMPUTE });
+		computePipeline.debugName = "MipChain Generator Pipeline";
+		computePipeline.desc.CS = computeShader.GetGfxApiResourceHandle();
+		computePipeline.desc.pushConstantRanges.push_back({ 0, sizeof(m_PushConstants), ShaderStage::SHADER_STAGE_COMPUTE });
 		m_bIsPipelineCreated = true;
 	}
-	m_ComputePipeline.desc.descriptorSetLayouts = { mipCountToDescriptorSet[texture.desc.mipLevels].GetLayout() };
-	renderBackend.CreateComputePipeline(m_ComputePipeline);
+	computePipeline.desc.descriptorSetLayouts = { mipCountToDescriptorSet[texture.desc.mipLevels].GetLayout() };
+	renderBackend.CreateComputePipeline(computePipeline);
 
 	unsigned int dstTexWidth = std::max(1u, texture.desc.width / 2);
 	unsigned int dstTexHeight = std::max(1u, texture.desc.height / 2);
 
 	CommandBuffer cmdBuffer;
 	renderBackend.BeginSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
-	renderBackend.BindDescriptorSet(cmdBuffer, 0, m_ComputePipeline, mipCountToDescriptorSet[texture.desc.mipLevels]);
-	renderBackend.BindPipeline(cmdBuffer, m_ComputePipeline);
+	renderBackend.BindDescriptorSet(cmdBuffer, 0, computePipeline, mipCountToDescriptorSet[texture.desc.mipLevels]);
+	renderBackend.BindPipeline(cmdBuffer, computePipeline);
 
 	for (unsigned int i = 1; i < texture.desc.mipLevels; i++)
 	{
 		m_PushConstants.srcMipIndex = i - 1;
 		m_PushConstants.dstMipIndex = i;
-		renderBackend.PushConstants(cmdBuffer, m_ComputePipeline, ShaderStage::SHADER_STAGE_COMPUTE, 0, sizeof(m_PushConstants), &m_PushConstants);
+		renderBackend.PushConstants(cmdBuffer, computePipeline, ShaderStage::SHADER_STAGE_COMPUTE, 0, sizeof(m_PushConstants), &m_PushConstants);
 
-		const unsigned int dispatchSizeX = std::max(1u, dstTexWidth / BlockDimX);
-		const unsigned int dispatchSizeY = std::max(1u, dstTexHeight / BlockDimY);
+		const unsigned int gridSizeX = std::max(1u, dstTexWidth / BlockDimX);
+		const unsigned int gridSizeY = std::max(1u, dstTexHeight / BlockDimY);
 
 #ifdef ENGINE_DEBUG_BUILD 
-		LOG_INFO("DispatchSizeXY : {},{} | SrcDstMip : {}->{} | DstSize {}x{}", dispatchSizeX, dispatchSizeY, m_PushConstants.srcMipIndex, m_PushConstants.dstMipIndex, dstTexWidth, dstTexHeight);
+		LOG_INFO("GridSizeXY : {},{} | SrcDstMip : {}->{} | DstSize {}x{}", gridSizeX, gridSizeY, m_PushConstants.srcMipIndex, m_PushConstants.dstMipIndex, dstTexWidth, dstTexHeight);
 #endif // ENGINE_DEBUG_BUILD
-		renderBackend.Dispatch(cmdBuffer, dispatchSizeX, dispatchSizeY, 1);
+		renderBackend.Dispatch(cmdBuffer, gridSizeX, gridSizeY, 1);
 		renderBackend.AddExecutionDependency(cmdBuffer, PipelineStage::COMPUTE_SHADER, PipelineStage::COMPUTE_SHADER);
 
 		dstTexWidth = std::max(1u, dstTexWidth / 2);

@@ -5,12 +5,12 @@
 struct FrameInfo
 {
     /* -- 64 bytes -- */
-    FLOAT4X4 viewProjection;
+    float4x4 viewProjection;
     /* -- 64 bytes -- */
-    FLOAT4X4 viewInv;
+    float4x4 viewInv;
     /* -- 64 bytes -- */
-    FLOAT4X4 projectionInv;
+    float4x4 projectionInv;
     /* -- 64 bytes -- */
-	FLOAT timeSeconds;
-    FLOAT3 cameraPosWS;
+	float timeSeconds;
+    float3 cameraPosWS;
 };

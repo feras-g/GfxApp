@@ -4,5 +4,5 @@
 
 struct InstanceInfo
 {
-	FLOAT4X4 model;
+	float4x4 model;
 };

@@ -6,6 +6,8 @@
 #include<Core/Graphics/Animation.hpp>
 
 #include<Core/Graphics/RenderBackends/RenderBackend.h>
+#include<Core/Graphics/MeshPrimitive.hpp>
+#include<Core/Graphics/Model.hpp>
 
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/gtx/quaternion.hpp>
@@ -35,13 +37,11 @@ m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm
 		m_Name = "[Point Light] ";
 		SetTranslation(m_Light->position);
 		SetScale({ m_Light->radius, m_Light->radius, m_Light->radius });
-		//m_Mesh = &LightingManager::GetDebugMesh(*m_Light);
 	}
 	else if (m_Light->type == LIGHT_TYPE_SPOTLIGHT)
 	{
 		m_Name = "[Spot Light] ";
 		SetTranslation(m_Light->position);
-		//m_Mesh = &LightingManager::GetDebugMesh(*m_Light);
 	}
 	else
 	{
@@ -104,25 +104,15 @@ void SceneNode::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, con
 
 		renderBackend.BindDescriptorSet(cmdBuffer, MESH_DESCRIPTOR_SET_INDEX, graphicsPipeline, m_Mesh->GetDescriptorSet());
 
-		Primitive::PushConstant meshPushConstant;
+		MeshPrimitive::PushConstant meshPushConstant;
 		meshPushConstant.worldMatrix = m_WorldTransform;
 
-		if (m_Light)
+		for (const MeshPrimitive& submesh : m_Mesh->GetSubMeshList())
 		{
-			meshPushConstant.materialId = 0;
-			meshPushConstant.debugColor = { 1.0f, 0.0f, 1.0f };
-			renderBackend.PushConstants(cmdBuffer, graphicsPipeline, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 0, sizeof(Primitive::PushConstant), &meshPushConstant);
-			renderBackend.DrawIndexed(m_Mesh->GetIndexCount(), 1, 0, 0);
-		}
-		else
-		{
-			for (const Primitive& submesh : m_Mesh->GetSubMeshList())
-			{
-				meshPushConstant.materialId = submesh.materialId;
-				meshPushConstant.debugColor = submesh.debugColor;
-				renderBackend.PushConstants(cmdBuffer, graphicsPipeline, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 0, sizeof(Primitive::PushConstant), &meshPushConstant);
-				renderBackend.DrawIndexed(submesh.indexCount, 1, submesh.firstIndex, 0);
-			}
+			meshPushConstant.materialId = submesh.materialId;
+			meshPushConstant.debugColor = submesh.debugColor;
+			renderBackend.PushConstants(cmdBuffer, graphicsPipeline, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 0, sizeof(MeshPrimitive::PushConstant), &meshPushConstant);
+			renderBackend.DrawIndexed(submesh.indexCount, 1, submesh.firstIndex, 0);
 		}
 	}
 
@@ -209,19 +199,9 @@ glm::mat4 const& SceneNode::GetInverseBindMatrix() const
 	return m_InverseBindMatrix;
 }
 
-Mesh* SceneNode::GetMesh() const
-{
-	return m_Mesh;
-}
-
 bool SceneNode::HasChildren() const
 {
 	return not m_Children.empty();
-}
-
-bool SceneNode::HasMesh() const
-{
-	return m_Mesh != nullptr;
 }
 
 bool SceneNode::HasParent() const

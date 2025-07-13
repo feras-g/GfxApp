@@ -8,23 +8,29 @@
 #include <future>
 #include <fstream>
 
-#include <Core/EngineConfig.hpp>
-#include <Core/Util/Assert.hpp>
-#include <Core/Util/Logger.h>
-#include <Core/Util/Timer.h>
+#include <Core/Graphics/Model.hpp>
+#include <Core/Graphics/VertexDesc.hpp>
+#include <Core/Graphics/Sampler.hpp>
 #include <Core/Image.h>
+#include <Core/Graphics/Triangle.hpp>
+#include <Core/Graphics/MeshPrimitive.hpp>
+#include <Core/Graphics/Texture.hpp>
+#include <Core/Graphics/Model.hpp>
+#include <Core/Graphics/ShaderDefinitions/Material.h>
+#include <Core/Graphics/Animation.hpp>
 #include <Core/Graphics/RenderBackends/RenderBackend.h>
-#include <Core/Graphics/Renderers/DebugLineRenderer.hpp>
+#include <Core/EngineConfig.hpp>
 #include <Core/Graphics/Mesh.h>
-
-#include <glm/gtx/quaternion.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include <Core/Graphics/LightingManager.hpp>
+#include <Core/Graphics/Scene.hpp>
 
 /* Temporary mesh geometry data filled during node traversal, used at mesh creation time, deleted after. */
 struct MeshGeometryData
 {
 	std::vector<uint32_t> indices;
 	std::vector<TriangleIndices> triangles;
-	std::vector<Primitive> primitives;
+	std::vector<MeshPrimitive> primitives;
 
 	std::vector<glm::vec3> positions;
 	std::vector<glm::vec3> normals;
@@ -192,7 +198,7 @@ static void LoadGltfImages(std::string textureDirectory, cgltf_texture* gltfText
 static void CreateMeshSceneNode(std::shared_ptr<SceneNode> pNode, MeshGeometryData& geometry, const cgltf_node& cgltfNode);
 static void DestroyStaticResources();
 
-bool GLTFImporter::LoadModelFromFile(RenderBackend& renderBackend, Model& model, const char* filename)
+bool GLTFImporter::LoadModelFromFile(RenderBackend& renderBackend, Scene& scene, Model& model, const char* filename)
 {
 	std::vector<std::shared_ptr<SceneNode>>& rootNodes = model.m_RootNodes;
 	std::vector<std::shared_ptr<SceneNode>>& nodes = model.m_Nodes;
@@ -246,7 +252,7 @@ bool GLTFImporter::LoadModelFromFile(RenderBackend& renderBackend, Model& model,
 				{
 					for (size_t nodeIdx = 0; nodeIdx < data->scene[sceneIdx].nodes_count; nodeIdx++)
 					{
-						TraverseGltfNodes(model, *data->scene[sceneIdx].nodes[nodeIdx], 0);
+						TraverseGltfNodes(scene, model, *data->scene[sceneIdx].nodes[nodeIdx], 0);
 					}
 				}
 			}
@@ -331,7 +337,7 @@ void GLTFImporter::CreateMeshes(RenderBackend& renderBackend, Model& model)
 	std::vector<Material>& materials = model.m_Materials;
 	std::vector<Mesh>& meshes = model.m_Meshes;
 
-	Buffer& materialsGPUBuffer = model.m_MaterialsGPUBuffer;
+	Buffer& materialsGPUBuffer = *model.m_MaterialsGPUBuffer;
 
 	/* Create materials and texture descriptors */
 	size_t materialCount = materials.empty() ? 1 : materials.size();
@@ -743,7 +749,7 @@ static void SetSceneNodeName(std::shared_ptr<SceneNode> sceneNode, cgltf_node co
 
 }
 
-void GLTFImporter::CreateSceneNodeFromGltfNode(Model& model, const cgltf_node& cgltfNode, std::shared_ptr<SceneNode> pSceneNode)
+void GLTFImporter::CreateSceneNodeFromGltfNode(Scene& scene, Model& model, const cgltf_node& cgltfNode, std::shared_ptr<SceneNode> pSceneNode)
 {
 	SetSceneNodeName(pSceneNode, cgltfNode);
 	SetSceneNodeTransform(pSceneNode, cgltfNode);
@@ -791,7 +797,7 @@ void GLTFImporter::CreateSceneNodeFromGltfNode(Model& model, const cgltf_node& c
 
 	if (cgltfNode.light)
 	{
-		LightingManager& lightingManager = model.m_LightingManager;
+		LightingManager& lightingManager = *scene.GetLightingManager();
 
 		// https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_lights_punctual
 		glm::mat4 worldMatrix;
@@ -808,16 +814,17 @@ void GLTFImporter::CreateSceneNodeFromGltfNode(Model& model, const cgltf_node& c
 				pointLight->color = glm::vec3(cgltfNode.light->color[0], cgltfNode.light->color[1], cgltfNode.light->color[2]) * cgltfNode.light->intensity;
 				pointLight->radius = cgltfNode.light->range;
 				pointLight->position = nodePosition;
+				pSceneNode->m_Light = pointLight;
 			}
 		}
-
-		//if (cgltfNode.light->type == cgltf_light_type_directional)
-		//{
-		//	Light& directionalLight = scene.lightingManager.GetLight(scene.lightingManager.AddDirectionalLight());
-		//	directionalLight.color = glm::vec3(cgltfNode.light->color[0], cgltfNode.light->color[1], cgltfNode.light->color[2]) * cgltfNode.light->intensity;
-		//	directionalLight.direction = -glm::normalize(glm::vec3(0, 0, 0) - nodePosition);
-		//}
-
+		else if (cgltfNode.light->type == cgltf_light_type_directional)
+		{
+			int index = lightingManager.AddDirectionalLight();
+			Light* directionalLight = lightingManager.GetLight(index);
+			directionalLight->color = glm::vec3(cgltfNode.light->color[0], cgltfNode.light->color[1], cgltfNode.light->color[2]) * cgltfNode.light->intensity;
+			directionalLight->direction = -glm::normalize(glm::vec3(0, 0, 0) - nodePosition);
+			pSceneNode->m_Light = directionalLight;
+		}
 	}
 
 	if (cgltfNode.weights)
@@ -840,7 +847,7 @@ static void CreateMeshSceneNode(std::shared_ptr<SceneNode> pNode, MeshGeometryDa
 		const size_t triangleOffset = geometry.triangles.size();
 
 		/* Primitive information */
-		Primitive& primitive = geometry.primitives[subMeshIdx];
+		MeshPrimitive& primitive = geometry.primitives[subMeshIdx];
 
 		primitive.name = pNode->GetName();
 		
@@ -958,15 +965,15 @@ static void CreateMeshSceneNode(std::shared_ptr<SceneNode> pNode, MeshGeometryDa
 	}
 }
 
-void GLTFImporter::TraverseGltfNodes(Model& model, const cgltf_node& cgltfNode, int depth)
+void GLTFImporter::TraverseGltfNodes(Scene& scene, Model& model, const cgltf_node& cgltfNode, int depth)
 {
 	std::shared_ptr<SceneNode> pParentNode = GetSceneNodeFromGltfNode(cgltfNode);
 
-	CreateSceneNodeFromGltfNode(model, cgltfNode, pParentNode);
+	CreateSceneNodeFromGltfNode(scene, model, cgltfNode, pParentNode);
 
 	for (size_t i = 0; i < cgltfNode.children_count; i++)
 	{
-		TraverseGltfNodes(model, *cgltfNode.children[i], depth + 1);
+		TraverseGltfNodes(scene, model, *cgltfNode.children[i], depth + 1);
 	}
 }
 

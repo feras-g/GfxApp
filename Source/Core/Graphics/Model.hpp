@@ -2,23 +2,40 @@
 
 #include <vector>
 #include <string>
+#include <memory>
 
-#include <Core/Graphics/Mesh.h>
-#include <Core/Graphics/GraphicsResources.hpp>
-#include <Core/Graphics/ShaderDefinitions/Material.h>
 #include <Core/Graphics/Animation.hpp>
-#include <Core/Graphics/LightingManager.hpp>
+#include <Core/Graphics/ShaderDefinitions/Material.h>
+#include <Core/Graphics/Texture.hpp>
+#include <Core/Graphics/Mesh.h>
+
+class RenderBackend;
+class SceneNode;
+
+struct DescriptorSetLayout;
+struct Material;
+struct Texture;
+struct AABB;
+struct AnimationData;
+struct Joint;
+struct Buffer;
+class DescriptorSet;
+
+class LightingManager;
+class Mesh;
+class Scene;
 
 class Model
 {
 public:
 	friend class GLTFImporter;
 
-	bool LoadFromFile(RenderBackend& renderBackend, std::string filename);
+	bool LoadFromFile(RenderBackend& renderBackend, Scene& scene, std::string filename);
 
 public:
 	std::vector<std::shared_ptr<SceneNode>>& GetRootNodes() { return m_RootNodes; }
-	LightingManager& GetLigthtingManager() { return m_LightingManager; }
+	std::vector<Mesh>& GetMeshes() { return m_Meshes; }
+
 	static DescriptorSetLayout& GetOrCreateSkinnedMeshDescriptorSetLayout(RenderBackend& renderBackend);
 	void CreateSkinnedMeshDescriptorSet(RenderBackend& renderBackend);
 private:
@@ -38,16 +55,13 @@ private:
 	std::vector<Joint> m_Joints;
 	std::vector<Skin> m_Skins;
 
-	/* Lighting */
-	LightingManager m_LightingManager;
-
 	/* Misc */
 	std::vector<std::string> m_MaterialNames;
 
-	Buffer m_MeshSkeletonGPUBuffer;
-	DescriptorSet m_JointsDescriptorSet;
+	std::unique_ptr<Buffer> m_MeshSkeletonGPUBuffer;
+	std::unique_ptr<DescriptorSet> m_JointsDescriptorSet;
 
-	Buffer m_MaterialsGPUBuffer;
+	std::unique_ptr<Buffer> m_MaterialsGPUBuffer;
 
 	void CreateDescriptorSet(RenderBackend& renderBackend);
 
@@ -55,7 +69,7 @@ private:
 	 *	0 : Material Buffer 
 	 *  1 : Bindless Textures Descriptor Array
 	 */
-	static inline DescriptorSetLayout m_DescriptorSetLayout;
+	static inline std::unique_ptr<DescriptorSetLayout> m_DescriptorSetLayout;
 
-	DescriptorSet m_DescriptorSet;
+	std::unique_ptr<DescriptorSet> m_DescriptorSet;
 };

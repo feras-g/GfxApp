@@ -10,7 +10,7 @@ Camera::Camera() : m_FovDegrees(60.0f), m_AspectRatio(1.0f), m_Znear(0.01f), m_Z
 {
 	InitCameraControllers({ 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f }, { 0.0f, 1.0f, 0.0f });
 
-	for (uint32_t frameIdx = 0; frameIdx < RenderBackend::NUM_FRAMES_IN_FLIGHT; frameIdx++)
+	for (uint32_t frameIdx = 0; frameIdx < NUM_FRAMES_IN_FLIGHT; frameIdx++)
 	{
 		m_CameraCPUData[frameIdx].view = GetCurrentCameraController().m_ViewMatrix;
 		m_CameraCPUData[frameIdx].projection = glm::perspective(glm::radians(m_FovDegrees), m_AspectRatio, m_Znear, m_Zfar);
@@ -22,7 +22,7 @@ Camera::Camera(float fovDegrees, float aspectRatio, float zNear, float zFar)
 {
 	InitCameraControllers({ 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f }, { 0.0f, 1.0f, 0.0f });
 
-	for (uint32_t frameIdx = 0; frameIdx < RenderBackend::NUM_FRAMES_IN_FLIGHT; frameIdx++)
+	for (uint32_t frameIdx = 0; frameIdx < NUM_FRAMES_IN_FLIGHT; frameIdx++)
 	{
 		m_CameraCPUData[frameIdx].view = GetCurrentCameraController().m_ViewMatrix;
 		m_CameraCPUData[frameIdx].projection = glm::perspective(glm::radians(m_FovDegrees), m_AspectRatio, m_Znear, m_Zfar);
@@ -36,12 +36,16 @@ Camera::Camera(glm::vec3 pos, glm::vec3 target, glm::vec3 up, float fovDegrees, 
 
 	UpdateProjectionMatrix();
 
-	for (uint32_t frameIdx = 0; frameIdx < RenderBackend::NUM_FRAMES_IN_FLIGHT; frameIdx++)
+	for (uint32_t frameIdx = 0; frameIdx < NUM_FRAMES_IN_FLIGHT; frameIdx++)
 	{
 		m_CameraCPUData[frameIdx].view = GetCurrentCameraController().m_ViewMatrix;
 		m_CameraCPUData[frameIdx].projection = glm::perspective(glm::radians(fovDegrees), m_AspectRatio, zNear, zFar);
 	}
 }
+
+glm::mat4& Camera::getView() { return  m_CameraCPUData[RenderBackend::GetCurrentFrameIndex()].view; }
+const glm::mat4& Camera::getView() const { return  m_CameraCPUData[RenderBackend::GetCurrentFrameIndex()].view; }
+const glm::mat4& Camera::getProjection() const { return  m_CameraCPUData[RenderBackend::GetCurrentFrameIndex()].projection; }
 
 void Camera::Update()
 {

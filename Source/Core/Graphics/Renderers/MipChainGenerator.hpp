@@ -2,18 +2,17 @@
 
 /* Generates a mipchain for a given texture */
 
-#include <Core/Graphics/GraphicsResources.hpp>
+#include <Core/Graphics/Shader.hpp>
+#include <Core/Graphics/Pipeline.hpp>
 
 class RenderBackend;
+class Texture;
 
 class MipChainGenerator
 {
 public:
 	static void Generate(RenderBackend& renderBackend, Texture& texture);
 protected:
-
-	static inline Shader m_ComputeShader;
-	static inline ComputePipeline m_ComputePipeline;
 
 	struct PushConstant
 	{

@@ -1,57 +1,26 @@
 #pragma once
 
-#include <Core/Graphics/GraphicsResources.hpp>
+#include <string>
 
-#include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/ext/matrix_transform.hpp>
 
-#include <span>
-
-#include <Core/EngineConfig.hpp>
 #include <Core/Graphics/ShaderArraySizesDefinitions.h>
-#include <Core/Graphics/RenderBackends/RenderBackend.h>
-#include <Core/Graphics/ShaderDefinitions/Material.h>
-#include <Core/Graphics/Triangle.hpp>
-#include <Core/Graphics/GraphicsResources.hpp>
+#include <Core/Graphics/Descriptors.hpp>
+#include <Core/Graphics/Buffer.hpp>
+#include <Core/Graphics/MeshPrimitive.hpp>
 #include <Core/Graphics/BVH.hpp>
-#include <Core/Image.h>
+#include <Core/Graphics/ShaderDefinitions/Material.h>
+#include <Core/Graphics/CommandBuffer.hpp>
+#include <Core/Util/Assert.hpp>
+#include <Core/Graphics/RenderBackends/RenderBackend.h>
+#include <Core/Graphics/DescriptorSet.hpp>
 
 class RenderBackend;
 
 struct MeshInstanceData
 {
 	glm::mat4 model;
-};
-
-/*
-	A submesh is a view into a vertex/index buffer.
-*/
-struct Primitive
-{
-	std::string name;
-
-	uint32_t firstVertex = 0;
-	uint32_t vertexCount = 0;
-	uint32_t firstIndex = 0;
-	uint32_t indexCount = 0;
-	uint32_t materialId = 0;
-
-	glm::vec3 debugColor{ 1.0f, 1.0f, 1.0f };
-
-	AABB aabb;
-
-	struct PushConstant
-	{
-		glm::mat4 worldMatrix;
-		glm::vec3 debugColor;
-		uint32_t materialId;
-	};
-
-	static inline PushConstantRange pushConstantRange
-	{
-		0, sizeof(PushConstant), (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT)
-	};
 };
 
 class Mesh
@@ -70,7 +39,7 @@ public:
 	 *	@param subMeshes	The subMeshes, if empty, the mesh is drawn with the default vertex/index count
 	 */
 	template<typename T>
-	void CreateFromData(RenderBackend& renderBackend, const std::string& name, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, const std::vector<Primitive> subMeshes = {});
+	void CreateFromData(RenderBackend& renderBackend, const std::string& name, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, const std::vector<MeshPrimitive> subMeshes = {});
 
 	/*
 	*	Updates the meshe's descriptor set with Material information and bindless texture array
@@ -102,7 +71,7 @@ public:
 	DescriptorSet& GetDescriptorSet();
 	static DescriptorSetLayout& GetOrCreateDescriptorSetLayout(RenderBackend& renderBackend);
 
-	std::vector<Primitive>& GetSubMeshList();
+	std::vector<MeshPrimitive>& GetSubMeshList();
 
 protected:
 
@@ -142,11 +111,11 @@ protected:
 	/* Experimental */
 	BVH m_bvh;
 
-	std::vector<Primitive> m_SubMeshes;
+	std::vector<MeshPrimitive> m_SubMeshes;
 };
 
 template<typename T>
-void Mesh::CreateFromData(RenderBackend& renderBackend, const std::string& name, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, const std::vector<Primitive> subMeshes)
+void Mesh::CreateFromData(RenderBackend& renderBackend, const std::string& name, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, const std::vector<MeshPrimitive> subMeshes)
 {
 	ENGINE_ASSERT(not indices.empty());
 	ENGINE_ASSERT(not vertices.empty());

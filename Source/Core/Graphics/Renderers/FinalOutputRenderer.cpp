@@ -1,11 +1,14 @@
 #include "FinalOutputRenderer.hpp"
 
-void FinalOutputRenderer::Init(RenderBackend& renderBackend, const CommonRenderResources& commonRendererResources)
+#include <Core/Graphics/RenderBackends/RenderBackend.h>
+#include <Core/Graphics/CommonRendererResources.hpp>
+
+void FinalOutputRenderer::Init(RenderBackend& renderBackend, const CommonRendererResources& commonRendererResources)
 {
-	m_RendererDesc.fragmentShader.debugName = "FS Fullscreen Triangle Solid Color";
+	m_RendererDesc.fragmentShader.debugName = "FS Fullscreen Triangle Texture";
 	m_RendererDesc.fragmentShader.desc.shaderFilename = "TriangleFullscreenTexture.frag.hlsl";
 
-	for (uint32_t i = 0; i < RenderBackend::NUM_FRAMES_IN_FLIGHT; i++)
+	for (uint32_t i = 0; i < NUM_FRAMES_IN_FLIGHT; i++)
 	{
 		DescriptorSet finalBlitDescriptorSet;
 		finalBlitDescriptorSet.debugName = "FinalOutputRenderer Descriptor Set";

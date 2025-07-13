@@ -8,10 +8,9 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-#include <Core/Graphics/ResourceManager/ResourceHandle.h>
+#include <Core/Graphics/ResourceManager/ResourceHandle.hpp>
 #include <Core/Window/Window.h>
 
-#include <ThirdParty/ImGuiColorTextEdit/TextEditor.h>
 #include <ThirdParty/ImGuiColorTextEdit/TextEditor.h>
 
 struct CommandBuffer;
@@ -22,6 +21,7 @@ class Camera;
 class RenderBackend;
 class SceneNode;
 class LightingManager;
+class Scene;
 
 /*
 	Base class for projects using an ImGui interface
@@ -110,12 +110,12 @@ class UI
 {
 public:
 	static void ShowGizmo(Camera& camera);
-	static void ShowSceneHierarchy(std::shared_ptr<SceneNode> sceneRoot);
+	static void ShowSceneHierarchy(Scene& scene);
 	static void ShowRenderStatistics(std::span<std::pair<const char*, double>> labeledStatistic);
 	static void ShowSelectedNodeProperties();
 	static void ShowLightNodeProperties(SceneNode* lightNode);
 	static void ShowShaderEditor();
-	static void ShowLightingManagerPanel(LightingManager& lightManager, std::vector<std::shared_ptr<SceneNode>>& sceneNodes);
+	static void ShowLightingManagerPanel(LightingManager& lightingManager, SceneNode& sceneRootNode);
 
 	/* Mouse position inside the viewport window */
 	static inline glm::vec2 viewportMousePos;
@@ -128,7 +128,7 @@ public:
 
 	friend class UIManager;
 private:
-	static void RenderNodeHierarchy(std::shared_ptr<SceneNode> sceneNode);
+	static void RenderNodeHierarchy(SceneNode* sceneNode);
 	static inline TextEditorUI m_ShaderEditor;
 	static inline RenderBackend* m_pRenderBackend = nullptr;
 };

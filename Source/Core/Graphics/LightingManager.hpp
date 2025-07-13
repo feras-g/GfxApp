@@ -1,7 +1,6 @@
 #pragma once
 
 #include "RenderBackends/RenderBackend.h"
-#include "GraphicsResources.hpp"
 #include "ShaderDefinitions/Light.h"
 
 #include <memory>

@@ -1,12 +1,12 @@
 #pragma once
 
+#include <array>
+#include <memory>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <Core/Camera/OrbitCameraController.hpp>
 #include <Core/Camera/FirstPersonCameraController.hpp>
-
-#include <Core/Graphics/GraphicsResources.hpp>
-#include <Core/Graphics/RenderBackends/RenderBackend.h>
+#include <Core/Graphics/RenderBackends/RenderBackendConstants.hpp>
 
 class Camera
 {
@@ -19,14 +19,14 @@ public:
 	void ShowSettingsUI();
 	void SetAspectRatio(float aspectRatio);
 
+	glm::mat4& getView();
+	const glm::mat4& getView() const;
+	const glm::mat4& getProjection() const;
+
 	void Translate(glm::vec3 offset, float cpuDeltaTimeMS);
 	void Rotate(glm::vec2 mouseClickPos, float cpuDeltaTimeMS);
 
 	void SetBeginRotation(bool value) { m_beginRotation = value; };
-
-	glm::mat4& getView() { return  m_CameraCPUData[RenderBackend::GetCurrentFrameIndex()].view; }
-	const glm::mat4& getView() const { return  m_CameraCPUData[RenderBackend::GetCurrentFrameIndex()].view; }
-	const glm::mat4& getProjection() const { return  m_CameraCPUData[RenderBackend::GetCurrentFrameIndex()].projection; }
 
 	void UpdateViewMatrix();
 	void UpdateProjectionMatrix();
@@ -47,7 +47,7 @@ protected:
 		glm::mat4 projection = glm::identity<glm::mat4>();
 	};
 
-	std::array<CameraCPUData, RenderBackend::NUM_FRAMES_IN_FLIGHT> m_CameraCPUData;
+	std::array<CameraCPUData, NUM_FRAMES_IN_FLIGHT> m_CameraCPUData;
 
 	bool m_beginRotation = true;
 	bool m_beginPan = true;
