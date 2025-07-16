@@ -2,7 +2,7 @@
 
 void Scene::Init(RenderBackend& renderBackend)
 {
-	m_RootNode = std::make_unique<SceneNode>();
+	m_RootNode = std::make_unique<SceneNode>("ROOT");
 	m_LightingManager = std::make_unique<LightingManager>();
 	m_LightingManager->Init(renderBackend);
 	m_isInitialized = true;
@@ -16,10 +16,7 @@ bool Scene::AddModel(RenderBackend& renderBackend, const char* modelPath)
 	{
 		m_Models.push_back(model);
 		
-		for (auto& node : model->GetRootNodes())
-		{
-			m_RootNode->AddChild(node);
-		}
+		m_RootNode->AddChild(model->GetRootNode());
 
 		return true;
 	}

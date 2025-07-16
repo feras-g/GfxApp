@@ -12,8 +12,8 @@
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/gtx/quaternion.hpp>
 
-SceneNode::SceneNode() : m_Parent(nullptr), m_Mesh(nullptr), m_Name("Unnamed Node"),
-	m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm::mat4>()), m_InverseBindMatrix({ 0 }), m_Translation({0}), m_Rotation({0}), m_Scale({1})
+SceneNode::SceneNode(std::string name) : m_Parent(nullptr), m_Mesh(nullptr), m_Name(name),
+m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm::mat4>()), m_InverseBindMatrix({ 0 }), m_Translation({ 0 }), m_Rotation({ 0 }), m_Scale({ 1 })
 {
 }
 

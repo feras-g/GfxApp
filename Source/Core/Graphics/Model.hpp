@@ -33,7 +33,7 @@ public:
 	bool LoadFromFile(RenderBackend& renderBackend, Scene& scene, std::string filename);
 
 public:
-	std::vector<std::shared_ptr<SceneNode>>& GetRootNodes() { return m_RootNodes; }
+	std::shared_ptr<SceneNode> GetRootNode() { return m_RootNode; }
 	std::vector<Mesh>& GetMeshes() { return m_Meshes; }
 
 	static DescriptorSetLayout& GetOrCreateSkinnedMeshDescriptorSetLayout(RenderBackend& renderBackend);
@@ -47,8 +47,7 @@ private:
 	std::vector<AABB> m_BoundingBoxes;
 
 	/* Nodes */
-	std::vector<std::shared_ptr<SceneNode>> m_RootNodes;
-	std::vector<std::shared_ptr<SceneNode>> m_Nodes;
+	std::shared_ptr<SceneNode> m_RootNode;
 
 	/* Animation */
 	std::vector<AnimationData> m_Animations;

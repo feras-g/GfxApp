@@ -200,8 +200,8 @@ static void DestroyStaticResources();
 
 bool GLTFImporter::LoadModelFromFile(RenderBackend& renderBackend, Scene& scene, Model& model, const char* filename)
 {
-	std::vector<std::shared_ptr<SceneNode>>& rootNodes = model.m_RootNodes;
-	std::vector<std::shared_ptr<SceneNode>>& nodes = model.m_Nodes;
+	/* The global model root node */
+	std::shared_ptr<SceneNode>& modelRootNode = model.m_RootNode;
 
 	static const std::string modelBaseFolder(EngineConfig::getAssetsBasePath() + "/Models/");
 
@@ -231,12 +231,14 @@ bool GLTFImporter::LoadModelFromFile(RenderBackend& renderBackend, Scene& scene,
 			*/
 			for (size_t nodeIndex = 0; nodeIndex < data->nodes_count; nodeIndex++)
 			{
-				std::shared_ptr<SceneNode> node = std::make_shared<SceneNode>();
+				std::shared_ptr<SceneNode> node = std::make_shared<SceneNode>("");
+
+				/* Only add gltf root nodes to the global model root node. */
 				if (data->nodes[nodeIndex].parent == nullptr)
 				{
-					rootNodes.push_back(node);
+					modelRootNode->AddChild(node);
 				}
-				nodes.push_back(node);
+
 				s_cgltfNodeToSceneNode[&data->nodes[nodeIndex]] = node;
 			}
 

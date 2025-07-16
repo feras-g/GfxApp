@@ -17,6 +17,7 @@ bool Model::LoadFromFile(RenderBackend& renderBackend, Scene& scene, std::string
 
 	m_MaterialsGPUBuffer = std::make_unique<Buffer>();
 
+	m_RootNode = std::make_shared<SceneNode>(filename.c_str());
 	if (ext == "gltf" || ext == "glb")
 	{
 		return GLTFImporter::LoadModelFromFile(renderBackend, scene, *this, filename.c_str());

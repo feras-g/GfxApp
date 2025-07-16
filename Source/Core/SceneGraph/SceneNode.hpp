@@ -17,7 +17,7 @@ struct Model;
 class SceneNode
 {
 public:
-	SceneNode();
+	SceneNode(std::string name);
 	SceneNode(Mesh* mesh, std::string name);
 	SceneNode(Light* light, std::string name);
 

@@ -572,7 +572,6 @@ void UI::ShowShaderEditor()
             {
                 selectedShaderFilename = ite.first;
                 selectedShaderGraphicsPipelines = ite.second;
-                
             }
 
             if (isOpen)
