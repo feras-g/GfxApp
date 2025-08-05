@@ -3,7 +3,9 @@
 #include <vector>
 #include <memory>
 #include <string>
+
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 struct CommandBuffer;
 class Mesh;
@@ -24,7 +26,7 @@ public:
 	virtual ~SceneNode() = default;
 
 	void AddChild(std::shared_ptr<SceneNode> child);
-	virtual void Update(float timeMs);
+	virtual void Update(float deltaTimeMs);
 	virtual void Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, const GraphicsPipeline& graphicsPipeline) const;
 
 	glm::mat4 & GetLocalTransform();
@@ -34,9 +36,15 @@ public:
 	std::string GetName() const;
 	glm::mat4 const& GetInverseBindMatrix() const;
 
-	void SetTranslation(glm::vec3 value);
-	void SetScale(glm::vec3 value);
-	void SetRotation(glm::quat value);
+	/* Overwrites the translation part of the local matrix with a new value. */
+	void SetLocalTranslation(glm::vec3 value);
+
+	/* Overwrites the rotation part of the local matrix with a new value. */
+	void SetLocalRotation(glm::quat value);
+
+	/* Overwrites the scale part of the local matrix with a new value. */
+	void SetLocalScale(glm::vec3 value);
+
 	void SetInverseBindMatrix(const glm::mat4& matrix);
 
 	void SetParent(SceneNode* parent);
@@ -54,11 +62,14 @@ public:
 	Light* m_Light = nullptr;
 
 	glm::vec3 m_Translation;
-	glm::vec3 m_Rotation;
+	glm::quat m_Rotation;
 	glm::vec3 m_Scale;
+
 	SceneNode* m_Parent = nullptr;
 
 protected:
+
+	bool m_LocalTransformNeedsUpdate = true;
 
 	std::string m_Name;
 	std::vector<std::shared_ptr<SceneNode>> m_Children;

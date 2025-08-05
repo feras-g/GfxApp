@@ -13,18 +13,18 @@
 #include <glm/gtx/quaternion.hpp>
 
 SceneNode::SceneNode(std::string name) : m_Parent(nullptr), m_Mesh(nullptr), m_Name(name),
-m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm::mat4>()), m_InverseBindMatrix({ 0 }), m_Translation({ 0 }), m_Rotation({ 0 }), m_Scale({ 1 })
+m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm::mat4>()), m_InverseBindMatrix({ 0 }), m_Translation({ 0 }), m_Rotation(glm::identity<glm::quat>()), m_Scale({1}), m_LocalTransformNeedsUpdate(true)
 {
 }
 
 SceneNode::SceneNode(Mesh* mesh, std::string name) : m_Parent(nullptr), m_Mesh(mesh), m_Name(name),
-	m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm::mat4>()), m_InverseBindMatrix({0}), m_Translation({0}), m_Rotation({0}), m_Scale({1})
+	m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm::mat4>()), m_InverseBindMatrix({0}), m_Translation({0}), m_Rotation(glm::identity<glm::quat>()), m_Scale({1}), m_LocalTransformNeedsUpdate(true)
 {
 	m_Name = "[MESH] " + std::string(name);
 }
 
 SceneNode::SceneNode(Light* light, std::string name) : m_Parent(nullptr), m_Light(light), m_Name(name),
-m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm::mat4>()), m_InverseBindMatrix({ 0 }), m_Translation({ 0 }), m_Rotation({ 0 }), m_Scale({ 1 })
+m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm::mat4>()), m_InverseBindMatrix({ 0 }), m_Translation({ 0 }), m_Rotation(glm::identity<glm::quat>()), m_Scale({1}), m_LocalTransformNeedsUpdate(true)
 {
 	ENGINE_ASSERT(m_Light);
 
@@ -35,13 +35,13 @@ m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm
 	else if (m_Light->type == LIGHT_TYPE_POINTLIGHT)
 	{
 		m_Name = "[Point Light] ";
-		SetTranslation(m_Light->position);
-		SetScale({ m_Light->radius, m_Light->radius, m_Light->radius });
+		SetLocalTranslation(m_Light->position);
+		SetLocalScale({ m_Light->radius, m_Light->radius, m_Light->radius });
 	}
 	else if (m_Light->type == LIGHT_TYPE_SPOTLIGHT)
 	{
 		m_Name = "[Spot Light] ";
-		SetTranslation(m_Light->position);
+		SetLocalTranslation(m_Light->position);
 	}
 	else
 	{
@@ -57,8 +57,19 @@ void SceneNode::AddChild(std::shared_ptr<SceneNode> child)
 	child->m_Parent = this;
 }
 
-void SceneNode::Update(float timeMs)
+void SceneNode::Update(float deltaTimeMs)
 {
+	if (m_LocalTransformNeedsUpdate)
+	{
+		glm::mat4 T = glm::translate(glm::identity<glm::mat4>(), m_Translation);
+		glm::mat4 R = glm::mat4(m_Rotation);
+		glm::mat4 S = glm::scale(glm::identity<glm::mat4>(), m_Scale);
+
+		m_LocalTransform = T * R * S;
+
+		m_LocalTransformNeedsUpdate = false;
+	}
+
 	if (m_Parent)
 	{
 		m_WorldTransform = m_Parent->m_WorldTransform * m_LocalTransform;
@@ -73,7 +84,6 @@ void SceneNode::Update(float timeMs)
 		if (m_Light->type == LIGHT_TYPE_POINTLIGHT)
 		{
 			m_Light->position = m_WorldTransform[3];
-			//m_Light->radius = std::max(std::max(m_WorldTransform[0][0], m_WorldTransform[1][1]), m_WorldTransform[2][1]);
 		}
 
 		if (m_Light->type == LIGHT_TYPE_SPOTLIGHT)
@@ -90,19 +100,22 @@ void SceneNode::Update(float timeMs)
 
 	for (std::shared_ptr<SceneNode> child : m_Children)
 	{
-		child->Update(timeMs);
+		child->Update(deltaTimeMs);
 	}
 }
 
 void SceneNode::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, const GraphicsPipeline& graphicsPipeline) const
 {
 	static constexpr uint32_t MESH_DESCRIPTOR_SET_INDEX = 1;
+	static constexpr uint32_t MESH_JOINTS_DESCRIPTOR_SET_INDEX = 3;
+
 	if (m_Mesh)
 	{
 		renderBackend.BindVertexBuffer(cmdBuffer, m_Mesh->GetVertexBuffer());
 		renderBackend.BindIndexBuffer(cmdBuffer, m_Mesh->GetIndexBuffer());
 
 		renderBackend.BindDescriptorSet(cmdBuffer, MESH_DESCRIPTOR_SET_INDEX, graphicsPipeline, m_Mesh->GetDescriptorSet());
+		//renderBackend.BindDescriptorSet(cmdBuffer, MESH_JOINTS_DESCRIPTOR_SET_INDEX, graphicsPipeline, m_Mesh->GetDescriptorSet());
 
 		MeshPrimitive::PushConstant meshPushConstant;
 		meshPushConstant.worldMatrix = m_WorldTransform;
@@ -142,21 +155,22 @@ glm::mat4 const & SceneNode::GetWorldTransform() const
 	return m_WorldTransform;
 }
 
-void SceneNode::SetTranslation(glm::vec3 value)
+void SceneNode::SetLocalTranslation(glm::vec3 value)
 {
 	m_Translation = value;
-	m_LocalTransform = glm::translate(m_LocalTransform, m_Translation);
+	m_LocalTransformNeedsUpdate = true;
 }
 
-void SceneNode::SetScale(glm::vec3 value)
+void SceneNode::SetLocalScale(glm::vec3 value)
 {
 	m_Scale = value;
-	m_LocalTransform = glm::scale(m_LocalTransform, value);
+	m_LocalTransformNeedsUpdate = true;
 }
 
-void SceneNode::SetRotation(glm::quat value)
+void SceneNode::SetLocalRotation(glm::quat value)
 {
-	m_LocalTransform = m_LocalTransform * glm::toMat4(value);
+	m_Rotation = value;
+	m_LocalTransformNeedsUpdate = true;
 }
 
 void SceneNode::SetParent(SceneNode* parent)
@@ -172,6 +186,7 @@ void SceneNode::SetName(const std::string& name)
 void SceneNode::SetLocalTransform(glm::mat4 t)
 {
 	m_LocalTransform = t;
+	m_LocalTransformNeedsUpdate = false;
 }
 
 std::vector<std::shared_ptr<SceneNode>>::const_iterator SceneNode::ChildrenBegin() const
