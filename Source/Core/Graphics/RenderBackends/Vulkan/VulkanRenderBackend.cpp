@@ -1501,7 +1501,7 @@ void VulkanRenderBackend::Dispatch(const CommandBuffer& cmdBuffer, uint32_t numW
 {
 	const VkCommandBuffer* pVkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr());
 	ENGINE_ASSERT(pVkCmdBuffer);
-	vkCmdDispatch(*pVkCmdBuffer, numWorkgroupsX, numWorkgroupsX, numWorkgroupsX);
+	vkCmdDispatch(*pVkCmdBuffer, numWorkgroupsX, numWorkgroupsY, numWorkgroupsZ);
 }
 
 bool VulkanRenderBackend::CreateGraphicsPipeline(GraphicsPipeline& graphicsPipeline)
