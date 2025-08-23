@@ -21,7 +21,7 @@ DescriptorSet& Mesh::GetDescriptorSet()
 	return m_DescriptorSet;
 }
 
-void Mesh::setMaterialAndTextureDescriptors(RenderBackend& renderBackend, const BufferDescriptor& materialsBufferDescriptor, const std::vector<ImageDescriptor>& textureDescriptors)
+void Mesh::SetMaterialAndTextureDescriptors(RenderBackend& renderBackend, const BufferDescriptor& materialsBufferDescriptor, const std::vector<ImageDescriptor>& textureDescriptors)
 {
 	m_DescriptorSet.WriteDescriptorBindingData(MATERIALS_BUFFER_BINDING_INDEX, { materialsBufferDescriptor });
 	m_DescriptorSet.WriteDescriptorBindingData(BINDLESS_TEXTURES_BINDING_INDEX, textureDescriptors);

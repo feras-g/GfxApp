@@ -24,7 +24,7 @@ void ExampleImGuiApp::render()
 {
 	RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
 	CommandBuffer cmdBuffer = renderBackend.BeginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
-	renderBackend.beginRenderPassSwapchain();
+	renderBackend.BeginRenderPassSwapchain();
 	UIManager::Render(cmdBuffer);
 	renderBackend.endRenderPass();
 	renderBackend.submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
@@ -40,5 +40,5 @@ int main()
 {
 	ExampleImGuiApp app;
 	app.Init("ExampleImGuiApp");
-	app.runMainLoop();
+	app.Run();
 }

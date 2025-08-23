@@ -52,6 +52,7 @@ void SceneGraphSample::SampleInit()
 		{ "debug_meshes/unit_sphere.glb"},
 		{ "test/lighting/PointLightIntensityTest.glb"},
 		{ "test/nodes/OrientationTest.glb"},
+		{ "powerplant/powerplant.gltf"},
 	};
 
 	enum modelNames
@@ -75,12 +76,16 @@ void SceneGraphSample::SampleInit()
 		DEBUG_MESH_SPHERE,
 		TEST_POINT_LIGHT_INTENSITY,
 		TEST_NODE_ORIENTATION,
+		POWERPLANT,
 	};
 
 	m_Scene.Init(renderBackend);
-	m_Scene.AddModel(renderBackend, modelPath[UNIT_SPHERE]);
-	m_Scene.AddModel(renderBackend, modelPath[GRID]);
-	m_Scene.AddModel(renderBackend, modelPath[TEST_POINT_LIGHT_INTENSITY]);
+	//m_Scene.AddModel(renderBackend, modelPath[UNIT_SPHERE]);
+	//m_Scene.AddModel(renderBackend, modelPath[GRID]);
+	//m_Scene.AddModel(renderBackend, modelPath[TEST_POINT_LIGHT_INTENSITY]);
+	m_Scene.AddModel(renderBackend, modelPath[BISTRO]);
+
+	m_Scene.AddDirectionalLight({ 0.8f, 0.8f, 0.8f}, { 0.0f, 1.0f, 0.0f });
 
 	InitRenderers();
 
@@ -98,24 +103,24 @@ void SceneGraphSample::InitRenderers()
 void SceneGraphSample::Update(float deltaTimeMs, float timeMs)
 {
 	BaseSampleApp::Update(deltaTimeMs, timeMs);
-	static Sampler clampLinearSampler = m_pEngine->GetRenderBackendRef().GetOrCreateSampler(SamplerType::CLAMP_LINEAR);
 
-	m_CommonRenderResources.pActiveCamera->Update();
-	m_CommonRenderResources.updateFrameData(deltaTimeMs);
-
-	LightingManager* sceneLighting = m_Scene.GetLightingManager();
-
+	UI::ShowMainMenuBar();
 	UI::ShowSceneHierarchy(m_Scene);
-	m_Scene.GetRootNode().Update(deltaTimeMs);
-
-	UI::ShowLightingManagerPanel(*sceneLighting, m_Scene.GetRootNode());
-	sceneLighting->Update();
-
-	UI::ShowSelectedNodeProperties();
-
+	UI::ShowSceneLightingManager(m_Scene);
 	UI::ShowShaderEditor();
 	UI::ShowGizmo(*m_CommonRenderResources.pActiveCamera);
+
 	m_CommonRenderResources.pActiveCamera->ShowSettingsUI();
+
+	CPUTimer::Start("m_Scene.Update");
+	m_Scene.Update(deltaTimeMs);
+	CPUTimer::Stop("m_Scene.Update");
+
+	UI::ShowTimeSamplesPlot(CPUTimer::GetTimeSamples("m_Scene.Update"));
+	UI::ShowTimeSamplesPlot(CPUTimer::GetTimeSamples("m_Scene.Draw"));
+	UI::ShowTimeSamplesPlot(CPUTimer::GetTimeSamples("Scene::Update::Animate"));
+	UI::ShowTimeSamplesPlot(CPUTimer::GetTimeSamples("Scene::Update m_RootNode->Update"));
+	UI::ShowTimeSamplesPlot(CPUTimer::GetTimeSamples("Scene::Update::m_LightingManager->Update()"));
 }
 
 void SceneGraphSample::Render()
@@ -123,31 +128,23 @@ void SceneGraphSample::Render()
 	RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
 	CommandBuffer cmdBuffer = renderBackend.BeginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 
+	const ViewportDesc viewportDesc{ .width = static_cast<float>(renderBackend.swapchain->desc.width), .height = static_cast<float>(renderBackend.swapchain->desc.height) };
+	const Rect scissorDesc{ .width = renderBackend.swapchain->desc.width, .height = renderBackend.swapchain->desc.height };
+	DescriptorSet& frameDescriptorSet = m_CommonRenderResources.perFrameData[renderBackend.GetCurrentFrameIndex()].descriptorSet;
+
 	{
-		const ViewportDesc viewportDesc{ .width = static_cast<float>(renderBackend.swapchain->desc.width), .height = static_cast<float>(renderBackend.swapchain->desc.height) };
-		const Rect scissorDesc{ .width = renderBackend.swapchain->desc.width, .height = renderBackend.swapchain->desc.height };
-		DescriptorSet& frameDescriptorSet = m_CommonRenderResources.perFrameData[renderBackend.GetCurrentFrameIndex()].descriptorSet;
+		m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
+		CPUTimer::Start("m_Scene.Draw");
+		m_Scene.Draw(renderBackend, cmdBuffer, frameDescriptorSet, m_ForwardRenderer);
+		CPUTimer::Stop("m_Scene.Draw");
+		m_ForwardRenderer.endRenderPass(renderBackend, cmdBuffer);
+	}
 
-		{
-			m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
-
-			const GraphicsPipeline& staticMeshGraphicsPipeline = m_ForwardRenderer.getStaticMeshGraphicsPipeline();
-			renderBackend.BindPipeline(cmdBuffer, staticMeshGraphicsPipeline);
-			renderBackend.BindDescriptorSet(cmdBuffer, 0, staticMeshGraphicsPipeline, frameDescriptorSet);
-			renderBackend.BindDescriptorSet(cmdBuffer, 2, staticMeshGraphicsPipeline, m_Scene.GetLightingManager()->GetDescriptorSet());
-			renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
-
-			m_Scene.GetRootNode().Draw(renderBackend, cmdBuffer, staticMeshGraphicsPipeline);
-
-			m_ForwardRenderer.endRenderPass(renderBackend, cmdBuffer);
-		}
-
-		{
-			renderBackend.beginRenderPassSwapchain();
-			m_FinalOutputRenderer.Render(renderBackend, cmdBuffer);
-			UIManager::Render(cmdBuffer);
-			renderBackend.endRenderPass();
-		}
+	{
+		renderBackend.BeginRenderPassSwapchain();
+		m_FinalOutputRenderer.Render(renderBackend, cmdBuffer);
+		UIManager::Render(cmdBuffer);
+		renderBackend.endRenderPass();
 	}
 
 	renderBackend.submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
@@ -163,5 +160,5 @@ int main()
 {
 	SceneGraphSample app;
 	app.Init("SceneGraphSample");
-	app.runMainLoop();
+	app.Run();
 }

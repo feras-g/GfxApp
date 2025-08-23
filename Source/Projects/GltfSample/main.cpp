@@ -43,7 +43,7 @@ void GltfSample::sampleInit()
 	printf("Initializing GltfSample\n");
 
 	RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
-	Window& window = m_pEngine->getWindowRef();
+	Window& window = m_pEngine->GetWindowRef();
 
 	struct ModelDesc
 	{
@@ -101,7 +101,7 @@ void GltfSample::Update(float deltaTimeMs, float timeMs)
 	BaseSampleApp::Update(deltaTimeMs, timeMs);
 	m_Scene.update();
 	displayUI();
-	m_CommonRenderResources.updateFrameData(deltaTimeMs);
+	m_CommonRenderResources.UpdateFrameData(deltaTimeMs);
 }
 
 void GltfSample::Render()
@@ -119,13 +119,13 @@ void GltfSample::Render()
 
 		m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
 		{
-			m_Scene.drawStaticMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.getStaticMeshGraphicsPipeline(), cmdBuffer);
-			m_Scene.drawSkinnedMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.getSkinnedMeshGraphicsPipeline(), cmdBuffer);
+			m_Scene.drawStaticMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.GetStaticMeshGraphicsPipeline(), cmdBuffer);
+			m_Scene.drawSkinnedMeshes(renderBackend, frameDescriptorSet, m_ForwardRenderer.GetSkinnedMeshGraphicsPipeline(), cmdBuffer);
 		}
 		m_ForwardRenderer.endRenderPass(renderBackend, cmdBuffer);
 
 		/* Swapchain */
-		renderBackend.beginRenderPassSwapchain();
+		renderBackend.BeginRenderPassSwapchain();
 		{
 			renderBackend.SetViewports(1, &viewportDesc);
 			renderBackend.SetScissors(1, &scissorDesc);
@@ -240,5 +240,5 @@ int main()
 {
 	GltfSample app;
 	app.Init("GltfSample");
-	app.runMainLoop();
+	app.Run();
 }

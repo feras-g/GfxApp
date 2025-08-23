@@ -12,24 +12,26 @@ class App
 protected:
 	const char* m_appTitle = "Unknown App";
 
-	/* Last CPU frame time in milliseconds */
-	float m_LastFrameCpuTimeMs = 1.0f;
+	/* Time elapsed between start of previous frame and start of current frame */
+	float m_DeltaTimeMs = 1.0f;
+	float m_LastFrameStart = 0.0f;
+
 	float m_TimeMs = 1.0f;
 	std::unique_ptr<Engine> m_pEngine;
 public:
 	App() = default;
 	virtual ~App() = default;
 
-	bool init(const char* appName);
+	bool Init(const char* appName);
 
 	/* Main application loop */
-	void runMainLoop();
+	void Run();
 
 	/* Events */
 	bool bQuit = false;
-	bool bInSuspend = false;
-	virtual void onSuspend();
-	virtual void onResume();
+	bool bIsSuspended = false;
+	virtual void OnSuspend();
+	virtual void OnResume();
 	virtual void OnWindowSizeChanged(uint32_t width, uint32_t height);
 	virtual void OnMouseMove(uint32_t x, uint32_t y) = 0;
 	virtual void OnLeftMouseButtonDown(uint32_t x, uint32_t y) = 0;

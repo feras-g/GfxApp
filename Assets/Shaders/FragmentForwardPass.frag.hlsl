@@ -57,14 +57,14 @@ float3 evalLambert(BRDFData data)
 
 float3 evalPhong(BRDFData data)
 {
-    float shininess = 64;
+    float shininess = 1;
     return data.specularReflectance * pow(data.RdotV, shininess);
 }
 
 float3 evalPointDirectionalLight(BRDFData brdfData, Light light)
 {
     float3 diffuse  = evalLambert(brdfData);
-    float3 specular = evalPhong(brdfData);
+    float3 specular = float3(0,0,0);//evalPhong(brdfData);
     return (diffuse + specular) * light.color;
 }
 
@@ -78,7 +78,7 @@ float evalPointLightAttenuation(float3 pointLightPosWS, float radius, float3 fra
 float3 evalSpotlight(BRDFData brdfData, Light spotlight)
 {
     float3 diffuse  = evalLambert(brdfData);
-    float3 specular = evalPhong(brdfData);
+    float3 specular =  float3(0,0,0);//evalPhong(brdfData);
     float3 color = float3(0,0,0);
 
     // float DdotL = dot(normalize(spotlight.direction), brdfData.L);

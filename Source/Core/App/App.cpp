@@ -12,7 +12,7 @@
 #include <Core/UIManager.h>
 #include <Core/EngineConfig.hpp>
 
-bool App::init(const char* appTitle)
+bool App::Init(const char* appTitle)
 {
     /* initializes basic systems used by the derived applications i.e window, inputs, timer ... */
     m_appTitle = appTitle;
@@ -21,19 +21,19 @@ bool App::init(const char* appTitle)
     return true;
 }
 
-void App::runMainLoop()
+void App::Run()
 {
     while (!bQuit)
     {
-        Event::Get().getEvents(bQuit);
-
-        if (!bInSuspend)
+        if (!bIsSuspended)
         {
-            const float frameDeltaTimeMs = static_cast<float>(Timer::getTimeMs() - m_LastFrameCpuTimeMs);
-            const float start = static_cast<float>(Timer::getTimeMs());
-            Update(frameDeltaTimeMs, start);
+            Event::Get().getEvents(bQuit);
+            float start = static_cast<float>(Timer::GetTimeMs());
+            m_DeltaTimeMs = start - m_LastFrameStart;
+            m_LastFrameStart = start;
+            Update(m_DeltaTimeMs, start);
             Render();
-            m_LastFrameCpuTimeMs = float(Timer::getTimeMs() - start);
+            const float end = static_cast<float>(Timer::GetTimeMs());
         }
     }
 
@@ -41,15 +41,15 @@ void App::runMainLoop()
     Cleanup();
 }
 
-void App::onSuspend()
+void App::OnSuspend()
 {
     m_pEngine->GetRenderBackendRef().WaitIdleGPU();
-    bInSuspend = true;
+    bIsSuspended = true;
 }
 
-void App::onResume()
+void App::OnResume()
 {
-    bInSuspend = false;
+    bIsSuspended = false;
 }
 
 void App::OnWindowSizeChanged(uint32_t width, uint32_t height)
@@ -60,14 +60,14 @@ void App::OnWindowSizeChanged(uint32_t width, uint32_t height)
 
     m_pEngine->GetRenderBackendRef().swapchain->desc.width = clamped_width;
     m_pEngine->GetRenderBackendRef().swapchain->desc.height = clamped_height;
-    m_pEngine->getWindowRef().info.width = clamped_width;
-    m_pEngine->getWindowRef().info.height = clamped_height;
-    m_pEngine->getWindowRef().setAspectRatio((float)clamped_width / height);
+    m_pEngine->GetWindowRef().info.width = clamped_width;
+    m_pEngine->GetWindowRef().info.height = clamped_height;
+    m_pEngine->GetWindowRef().SetAspectRatio((float)clamped_width / height);
 }
 
 void App::Update(float deltaTimeMs, float timeMs)
 {
-    m_LastFrameCpuTimeMs = deltaTimeMs;
+    m_DeltaTimeMs = deltaTimeMs;
     m_TimeMs = timeMs;
 }
 

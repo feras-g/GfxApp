@@ -8,11 +8,20 @@
 #include <Core/Graphics/LightingManager.hpp>
 #include <Core/SceneGraph/SceneNode.hpp>
 
+class ForwardRenderer;
+
 class Scene
 {
 public:
 	void Init(RenderBackend& renderBackend);
 	bool AddModel(RenderBackend& renderBackend, const char* modelPath);
+	void Update(float deltaTimeMs);
+
+	void Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, DescriptorSet& frameDescriptorSet, const ForwardRenderer& forwardRenderer);
+
+	void AddPointLight(glm::vec3 position, glm::vec3 color, float radius);
+	void AddSpotLight(glm::vec3 position, glm::vec3 color, glm::vec3 direction, float innerConeCosAngle, float outerConeCosAngle);
+	void AddDirectionalLight(glm::vec3 color, glm::vec3 direction);
 
 	LightingManager* GetLightingManager();
 	std::vector<std::shared_ptr<Model>>& GetModels();

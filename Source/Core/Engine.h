@@ -14,7 +14,7 @@ public:
 	bool initGraphicsBackend();
 
 	RenderBackend& GetRenderBackendRef();
-	Window& getWindowRef();
+	Window& GetWindowRef();
 
 protected:
 	std::unique_ptr<RenderBackend> m_pRenderBackend;

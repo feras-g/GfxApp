@@ -16,8 +16,10 @@ protected:
 
 	struct PushConstant
 	{
-		int srcMipIndex = 0;
-		int dstMipIndex = 0;
+		unsigned int srcMipIndex = 0;
+		unsigned int dstMipIndex = 0;
+		unsigned int srcWidth = 0;
+		unsigned int srcHeight = 0;
 	};
 
 	static inline PushConstant m_PushConstants;

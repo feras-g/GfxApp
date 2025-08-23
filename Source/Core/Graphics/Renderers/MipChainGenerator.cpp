@@ -81,13 +81,16 @@ void MipChainGenerator::Generate(RenderBackend& renderBackend, Texture& texture)
 	{
 		m_PushConstants.srcMipIndex = i - 1;
 		m_PushConstants.dstMipIndex = i;
+		m_PushConstants.srcWidth = dstTexWidth * 2;
+		m_PushConstants.srcHeight = dstTexHeight * 2;
+
 		renderBackend.PushConstants(cmdBuffer, computePipeline, ShaderStage::SHADER_STAGE_COMPUTE, 0, sizeof(m_PushConstants), &m_PushConstants);
 
 		const unsigned int gridSizeX = std::max(1u, dstTexWidth / BlockDimX);
 		const unsigned int gridSizeY = std::max(1u, dstTexHeight / BlockDimY);
 
 #ifdef ENGINE_DEBUG_BUILD 
-		LOG_INFO("GridSizeXY : {},{} | SrcDstMip : {}->{} | DstSize {}x{}", gridSizeX, gridSizeY, m_PushConstants.srcMipIndex, m_PushConstants.dstMipIndex, dstTexWidth, dstTexHeight);
+		//LOG_INFO("GridSizeXY : {},{} | SrcDstMip : {}->{} | DstSize {}x{}", gridSizeX, gridSizeY, m_PushConstants.srcMipIndex, m_PushConstants.dstMipIndex, dstTexWidth, dstTexHeight);
 #endif // ENGINE_DEBUG_BUILD
 		renderBackend.Dispatch(cmdBuffer, gridSizeX, gridSizeY, 1);
 		renderBackend.AddExecutionDependency(cmdBuffer, PipelineStage::COMPUTE_SHADER, PipelineStage::COMPUTE_SHADER);

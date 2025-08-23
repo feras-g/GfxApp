@@ -44,7 +44,7 @@ public:
 	/*
 	*	Updates the meshe's descriptor set with Material information and bindless texture array
 	*/
-	void setMaterialAndTextureDescriptors(RenderBackend& renderBackend, const BufferDescriptor& materialsBufferDescriptor, const std::vector<ImageDescriptor>& textureDescriptors);
+	void SetMaterialAndTextureDescriptors(RenderBackend& renderBackend, const BufferDescriptor& materialsBufferDescriptor, const std::vector<ImageDescriptor>& textureDescriptors);
 
 	size_t AddInstance(glm::mat4 modelInstance);
 	void clearInstances();

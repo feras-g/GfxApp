@@ -5,16 +5,16 @@
 
 void BaseSampleApp::Init(const char* appName)
 {
-	if (App::init(appName))
+	if (App::Init(appName))
 	{
-		m_UserCamera = Camera(60.0f, m_pEngine->getWindowRef().getAspectRatio(), 0.1f, 100.0f);
-		m_EditorCamera = Camera(60.0f, m_pEngine->getWindowRef().getAspectRatio(), 0.1f, 100.0f);
+		m_UserCamera = Camera(60.0f, m_pEngine->GetWindowRef().getAspectRatio(), 0.1f, 100.0f);
+		m_EditorCamera = Camera(60.0f, m_pEngine->GetWindowRef().getAspectRatio(), 0.1f, 100.0f);
 		m_pRenderBackend = &m_pEngine->GetRenderBackendRef();
 
 		m_CommonRenderResources.initWithDefaultConfig(*m_pRenderBackend);
 		m_CommonRenderResources.pActiveCamera = &m_UserCamera;
 
-		UIManager::Init(m_pEngine->getWindowRef().getHandle(), *m_pRenderBackend);
+		UIManager::Init(m_pEngine->GetWindowRef().getHandle(), *m_pRenderBackend);
 
 		SampleInit();
 	}
@@ -24,13 +24,14 @@ void BaseSampleApp::Update(float deltaTimeMs, float timeMs)
 {
 	App::Update(deltaTimeMs, timeMs);
 	m_CommonRenderResources.pActiveCamera->GetCurrentCameraController().Update(deltaTimeMs);
+	m_CommonRenderResources.UpdateFrameData(deltaTimeMs);
 	UIManager::BeginNewFrame();
 }
 
 void BaseSampleApp::OnWindowSizeChanged(uint32_t width, uint32_t height)
 {
 	App::OnWindowSizeChanged(width, height);
-	float aspectRatio = m_pEngine->getWindowRef().getAspectRatio();
+	float aspectRatio = m_pEngine->GetWindowRef().getAspectRatio();
 	m_UserCamera.SetAspectRatio(aspectRatio);
 	m_EditorCamera.SetAspectRatio(aspectRatio);
 	UI::viewportSize = { width, height };
@@ -44,7 +45,7 @@ void BaseSampleApp::OnMouseMove(uint32_t x, uint32_t y)
 
 		if (input.IsLeftMouseButtonDown())
 		{
-			m_CommonRenderResources.pActiveCamera->Rotate({ x, y }, m_LastFrameCpuTimeMs);
+			m_CommonRenderResources.pActiveCamera->Rotate({ x, y }, m_DeltaTimeMs);
 		}
 	}
 }

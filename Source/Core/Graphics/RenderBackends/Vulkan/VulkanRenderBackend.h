@@ -21,9 +21,9 @@ public:
     virtual CommandBuffer BeginFrameCommandBuffer(QueueFamily queueFamily) final override;
     virtual void submitFrameCommandBuffer(QueueFamily queueFamily) final override;
     virtual void beginRenderPass(const std::span<RenderPassAttachment>& attachments) final override;
-    virtual void beginRenderPassSwapchain() final override;
+    virtual void BeginRenderPassSwapchain() final override;
     virtual void endRenderPass() final override;
-    virtual void addImageMemoryBarrier(CommandBuffer& cmdBuffer, Texture& texture, ImageLayout newImageLayout);
+    virtual void AddImageMemoryBarrier(CommandBuffer& cmdBuffer, Texture& texture, ImageLayout newImageLayout);
 
     virtual void AddExecutionDependency(CommandBuffer& cmdBuffer, PipelineStage srcStage, PipelineStage dstStage) final override;
     virtual void WaitIdleGPU() final override;

@@ -94,7 +94,7 @@ int LightingManager::AddSpotLight()
 
 int LightingManager::AddDirectionalLight()
 {
-	return AddLight({ .type = LIGHT_TYPE_DIRECTIONAL });
+	return AddLight({ .type = LIGHT_TYPE_DIRECTIONAL, .color { 0.8f, 0.8f, 0.8f }, .direction { 0.0f, 1.0f, 0.0f } });
 }
 
 DescriptorSetLayout const & LightingManager::GetOrCreateDescriptorSetLayout(RenderBackend& renderBackend)

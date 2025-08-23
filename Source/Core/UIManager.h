@@ -13,6 +13,8 @@
 
 #include <ThirdParty/ImGuiColorTextEdit/TextEditor.h>
 
+#include <Core/Util/Timer.h>
+
 struct CommandBuffer;
 struct Texture;
 struct AABB;
@@ -109,13 +111,16 @@ protected:
 class UI
 {
 public:
+	static void ShowMainMenuBar();
 	static void ShowGizmo(Camera& camera);
 	static void ShowSceneHierarchy(Scene& scene);
 	static void ShowRenderStatistics(std::span<std::pair<const char*, double>> labeledStatistic);
 	static void ShowSelectedNodeProperties();
 	static void ShowLightNodeProperties(SceneNode* lightNode);
 	static void ShowShaderEditor();
-	static void ShowLightingManagerPanel(LightingManager& lightingManager, SceneNode& sceneRootNode);
+	static void ShowSceneLightingManager(Scene& scene);
+
+	static void ShowTimeSamplesPlot(TimeSamples* sample);
 
 	/* Mouse position inside the viewport window */
 	static inline glm::vec2 viewportMousePos;

@@ -39,7 +39,7 @@ struct MeshGeometryData
 	std::vector<glm::vec4> skinWeights;
 	std::vector<glm::vec4> skinJointIndices;
 
-	SceneNode* sceneNode;
+	SceneNode* node = nullptr;
 
 	void clear()
 	{
@@ -73,7 +73,7 @@ struct TextureInfo
 	Sampler sampler;
 };
 
-Sampler getSampler(RenderBackend& renderBackend, cgltf_sampler* pSampler)
+Sampler GetSampler(RenderBackend& renderBackend, cgltf_sampler* pSampler)
 {
 	// https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#textures
 	Sampler sampler;
@@ -184,7 +184,7 @@ static std::unordered_map<cgltf_material*, size_t> s_cgltfMaterialToMaterialId;
 static std::unordered_map<cgltf_node const *, std::shared_ptr<SceneNode>> s_cgltfNodeToSceneNode; /* SceneNode index into the scene's node array */
 static std::vector<Image> s_Images;
 static std::vector<MeshGeometryData> s_MeshGeometryData;
-
+static SceneNode* s_RootNode;
 
 /*
 	Returns a pointer to the SceneNode object corresponding to the passed cgltf_node.
@@ -200,9 +200,6 @@ static void DestroyStaticResources();
 
 bool GLTFImporter::LoadModelFromFile(RenderBackend& renderBackend, Scene& scene, Model& model, const char* filename)
 {
-	/* The global model root node */
-	std::shared_ptr<SceneNode>& modelRootNode = model.m_RootNode;
-
 	static const std::string modelBaseFolder(EngineConfig::getAssetsBasePath() + "/Models/");
 
 	/* Absolute path containing the model name */
@@ -226,26 +223,32 @@ bool GLTFImporter::LoadModelFromFile(RenderBackend& renderBackend, Scene& scene,
 		{
 			result = cgltf_load_buffers(&options, data, (modelBaseFolder + filename).c_str());
 
+			LOG_DEBUG("Loading GLTF model : {}", filename);
+			LOG_DEBUG("Meshes count : {}", data->meshes_count);
+			LOG_DEBUG("Cameras count : {}", data->cameras_count);
+			LOG_DEBUG("Materials count : {}", data->materials_count);
+			LOG_DEBUG("Animations count : {}", data->animations_count);
+			LOG_DEBUG("Nodes count : {}", data->nodes_count);
+
+			/* Create API objects (Textures, Descriptor sets ...) */
+			LoadGltfImages(workingDirAbsPath, data->textures, (uint32_t)data->textures_count);
+			CreateMaterials(renderBackend, model, data->materials, (uint32_t)data->materials_count);
+			CreateTextures(renderBackend, model, data->textures, (uint32_t)data->textures_count);
+
 			/*
 				Links cgltf_node* -> SceneNode*
 			*/
 			for (size_t nodeIndex = 0; nodeIndex < data->nodes_count; nodeIndex++)
 			{
 				std::shared_ptr<SceneNode> node = std::make_shared<SceneNode>("");
-
-				/* Only add gltf root nodes to the global model root node. */
+				
 				if (data->nodes[nodeIndex].parent == nullptr)
 				{
-					modelRootNode->AddChild(node);
+					model.SetRootNode(node);
 				}
-
+				
 				s_cgltfNodeToSceneNode[&data->nodes[nodeIndex]] = node;
 			}
-
-			/* Create API objects (Textures, Descriptor sets ...) */
-			LoadGltfImages(workingDirAbsPath, data->textures, (uint32_t)data->textures_count);
-			CreateMaterials(renderBackend, model, data->materials, (uint32_t)data->materials_count);
-			CreateTextures(renderBackend, model, data->textures, (uint32_t)data->textures_count);
 
 			/* Traverse cgltf_nodes to populate SceneNode array with data */
 			if (result == cgltf_result_success)
@@ -285,7 +288,7 @@ void GLTFImporter::CreateTextures(RenderBackend& renderBackend, Model& model, cg
 	textures.resize(textureCount);
 
 	/* Create the API texture objects */
-	for (size_t i = 0; i < textureCount; i++)
+	for (size_t i = 0; i < s_Images.size(); i++)
 	{
 		Format format = Format::R8G8B8A8_UNORM;
 
@@ -320,7 +323,7 @@ void GLTFImporter::CreateTextures(RenderBackend& renderBackend, Model& model, cg
 
 		if (!textureInfo.sampler.IsValid())
 		{
-			textures[i].sampler = getSampler(renderBackend, nullptr);
+			textures[i].sampler = GetSampler(renderBackend, nullptr);
 		}
 		else
 		{
@@ -377,7 +380,7 @@ void GLTFImporter::CreateMeshes(RenderBackend& renderBackend, Model& model)
 		Mesh& mesh = meshes[meshIdx];
 		MeshGeometryData& geometryData = s_MeshGeometryData[meshIdx];
 
-		std::string name = "GLTF Mesh %" + std::to_string(meshCount++);
+		std::string name = "GLTF Mesh #" + std::to_string(meshCount++) + " ";
 
 		if (geometryData.skinJointIndices.size() > 0)
 		{
@@ -409,11 +412,14 @@ void GLTFImporter::CreateMeshes(RenderBackend& renderBackend, Model& model)
 			mesh.CreateFromData<StaticMeshVertex::Element>(renderBackend, name, staticMeshVertices, geometryData.indices, geometryData.triangles, geometryData.primitives);
 		}
 
-		geometryData.sceneNode->m_Mesh = &mesh;
+		mesh.SetMaterialAndTextureDescriptors(renderBackend, materialsBufferDescriptor, textureDescriptorsArray);
 
-		mesh.setMaterialAndTextureDescriptors(renderBackend, materialsBufferDescriptor, textureDescriptorsArray);
+		if (geometryData.node)
+		{
+			geometryData.node->m_Mesh = &mesh;
+		}
 	}
-
+	
 	s_MeshGeometryData.clear();
 }
 
@@ -435,13 +441,12 @@ void GLTFImporter::CreateMaterials(RenderBackend& renderBackend, Model& model, c
 		if (gltfMaterial->has_pbr_metallic_roughness)
 		{
 			/* Material may not have textures; only colors for example */
-			if (gltfMaterial->pbr_metallic_roughness.base_color_texture.texture)
+			if (s_cgltfTextureToTextureInfo.find(gltfMaterial->pbr_metallic_roughness.base_color_texture.texture) != s_cgltfTextureToTextureInfo.end())
 			{
 				cgltf_texture* pCgltfTexture = gltfMaterial->pbr_metallic_roughness.base_color_texture.texture;
-
 				TextureInfo& textureInfo = s_cgltfTextureToTextureInfo.at(gltfMaterial->pbr_metallic_roughness.base_color_texture.texture);
 				textureInfo.textureType = TextureInfo::Type::BASE_COLOR;
-				textureInfo.sampler = getSampler(renderBackend, pCgltfTexture->sampler);
+				textureInfo.sampler = GetSampler(renderBackend, pCgltfTexture->sampler);
 
 				material.baseColorTexId = textureInfo.id;
 				material.baseColorFactor[0] = gltfMaterial->pbr_metallic_roughness.base_color_factor[0];
@@ -450,13 +455,13 @@ void GLTFImporter::CreateMaterials(RenderBackend& renderBackend, Model& model, c
 				material.baseColorFactor[3] = gltfMaterial->pbr_metallic_roughness.base_color_factor[3];
 			}
 
-			if (gltfMaterial->pbr_metallic_roughness.metallic_roughness_texture.texture)
+			if (s_cgltfTextureToTextureInfo.find(gltfMaterial->pbr_metallic_roughness.metallic_roughness_texture.texture) != s_cgltfTextureToTextureInfo.end())
 			{
 				cgltf_texture* pCgltfTexture = gltfMaterial->pbr_metallic_roughness.metallic_roughness_texture.texture;
 				TextureInfo& textureInfo = s_cgltfTextureToTextureInfo.at(gltfMaterial->pbr_metallic_roughness.metallic_roughness_texture.texture);
 
 				textureInfo.textureType = TextureInfo::Type::METALLIC_ROUGHNESS;
-				textureInfo.sampler = getSampler(renderBackend, pCgltfTexture->sampler);
+				textureInfo.sampler = GetSampler(renderBackend, pCgltfTexture->sampler);
 
 				material.metallicRoughnessTexId = textureInfo.id;
 			}
@@ -478,29 +483,30 @@ void GLTFImporter::CreateMaterials(RenderBackend& renderBackend, Model& model, c
 		// https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#complete-model
 		// https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#metal-brdf-and-dielectric-brdf
 
-		if (gltfMaterial->has_specular && gltfMaterial->specular.specular_texture.texture)
+		if (s_cgltfTextureToTextureInfo.find(gltfMaterial->specular.specular_texture.texture) != s_cgltfTextureToTextureInfo.end())
 		{
 			cgltf_texture* pCgltfTexture = gltfMaterial->specular.specular_texture.texture;
 			TextureInfo& textureInfo = s_cgltfTextureToTextureInfo.at(gltfMaterial->specular.specular_texture.texture);
 			textureInfo.textureType = TextureInfo::Type::SPECULAR;
-			textureInfo.sampler = getSampler(renderBackend, pCgltfTexture->sampler);
+			textureInfo.sampler = GetSampler(renderBackend, pCgltfTexture->sampler);
 		}
-		
-		if (gltfMaterial->emissive_texture.texture)
+
+		if (s_cgltfTextureToTextureInfo.find(gltfMaterial->emissive_texture.texture) != s_cgltfTextureToTextureInfo.end())
 		{
 			cgltf_texture* pCgltfTexture = gltfMaterial->emissive_texture.texture;
 			TextureInfo& textureInfo = s_cgltfTextureToTextureInfo.at(gltfMaterial->emissive_texture.texture);
 			textureInfo.textureType = TextureInfo::Type::EMISSIVE;
-			textureInfo.sampler = getSampler(renderBackend, pCgltfTexture->sampler);
+			textureInfo.sampler = GetSampler(renderBackend, pCgltfTexture->sampler);
 			material.emissiveTexId = textureInfo.id;
 		}
 
-		if (gltfMaterial->normal_texture.texture)
+
+		if (s_cgltfTextureToTextureInfo.find(gltfMaterial->normal_texture.texture) != s_cgltfTextureToTextureInfo.end())
 		{
 			cgltf_texture* pCgltfTexture = gltfMaterial->normal_texture.texture;
 			TextureInfo& textureInfo = s_cgltfTextureToTextureInfo.at(gltfMaterial->normal_texture.texture);
 			textureInfo.textureType = TextureInfo::Type::NORMAL;
-			textureInfo.sampler = getSampler(renderBackend, pCgltfTexture->sampler);
+			textureInfo.sampler = GetSampler(renderBackend, pCgltfTexture->sampler);
 			material.normalTexId = textureInfo.id;
 		}
 
@@ -516,40 +522,35 @@ void GLTFImporter::CreateMaterials(RenderBackend& renderBackend, Model& model, c
 		if (gltfMaterial->has_clearcoat)
 		{
 			/* Clearcoat intensity */
+			if (s_cgltfTextureToTextureInfo.find(gltfMaterial->clearcoat.clearcoat_texture.texture) != s_cgltfTextureToTextureInfo.end())
 			{
-				if (gltfMaterial->clearcoat.clearcoat_texture.texture)
-				{
-					cgltf_texture* pClearcoatTexture = gltfMaterial->clearcoat.clearcoat_texture.texture;
-					TextureInfo& clearcoatTextureInfo = s_cgltfTextureToTextureInfo.at(pClearcoatTexture);
-					clearcoatTextureInfo.textureType = TextureInfo::Type::CLEARCOAT;
-					clearcoatTextureInfo.sampler = getSampler(renderBackend, pClearcoatTexture->sampler);
-					material.clearcoatIntensityTexId = clearcoatTextureInfo.id;
-				}
-
+				cgltf_texture* pClearcoatTexture = gltfMaterial->clearcoat.clearcoat_texture.texture;
+				TextureInfo& clearcoatTextureInfo = s_cgltfTextureToTextureInfo.at(pClearcoatTexture);
+				clearcoatTextureInfo.textureType = TextureInfo::Type::CLEARCOAT;
+				clearcoatTextureInfo.sampler = GetSampler(renderBackend, pClearcoatTexture->sampler);
+				material.clearcoatIntensityTexId = clearcoatTextureInfo.id;
 				material.clearcoatIntensityFactor = gltfMaterial->clearcoat.clearcoat_factor;
 			}
 
-			/* Clearcoat roughness */
-			{
-				if (gltfMaterial->clearcoat.clearcoat_roughness_texture.texture)
-				{
-					cgltf_texture* pClearcoatRoughnessTexture = gltfMaterial->clearcoat.clearcoat_roughness_texture.texture;
-					TextureInfo& clearcoatRoughnessTextureInfo = s_cgltfTextureToTextureInfo.at(pClearcoatRoughnessTexture);
-					clearcoatRoughnessTextureInfo.textureType = TextureInfo::Type::METALLIC_ROUGHNESS;
-					clearcoatRoughnessTextureInfo.sampler = getSampler(renderBackend, pClearcoatRoughnessTexture->sampler);
-					material.clearcoatRoughnessTexId = clearcoatRoughnessTextureInfo.id;
-				}
 
+			/* Clearcoat roughness */
+			if (s_cgltfTextureToTextureInfo.find(gltfMaterial->clearcoat.clearcoat_roughness_texture.texture) != s_cgltfTextureToTextureInfo.end())
+			{
+				cgltf_texture* pClearcoatRoughnessTexture = gltfMaterial->clearcoat.clearcoat_roughness_texture.texture;
+				TextureInfo& clearcoatRoughnessTextureInfo = s_cgltfTextureToTextureInfo.at(pClearcoatRoughnessTexture);
+				clearcoatRoughnessTextureInfo.textureType = TextureInfo::Type::METALLIC_ROUGHNESS;
+				clearcoatRoughnessTextureInfo.sampler = GetSampler(renderBackend, pClearcoatRoughnessTexture->sampler);
+				material.clearcoatRoughnessTexId = clearcoatRoughnessTextureInfo.id;
 				material.clearcoatRoughnessFactor = gltfMaterial->clearcoat.clearcoat_roughness_factor;
 			}
 
 			/* Clearcoat normal */
-			if (gltfMaterial->clearcoat.clearcoat_normal_texture.texture)
+			if (s_cgltfTextureToTextureInfo.find(gltfMaterial->clearcoat.clearcoat_normal_texture.texture) != s_cgltfTextureToTextureInfo.end())
 			{
 				cgltf_texture* pClearcoatNormalTexture = gltfMaterial->clearcoat.clearcoat_normal_texture.texture;
 				TextureInfo& clearcoatNormalTextureInfo = s_cgltfTextureToTextureInfo.at(pClearcoatNormalTexture);
 				clearcoatNormalTextureInfo.textureType = TextureInfo::Type::NORMAL;
-				clearcoatNormalTextureInfo.sampler = getSampler(renderBackend, pClearcoatNormalTexture->sampler);
+				clearcoatNormalTextureInfo.sampler = GetSampler(renderBackend, pClearcoatNormalTexture->sampler);
 				material.clearcoatNormalTexId = clearcoatNormalTextureInfo.id;
 			}
 		}
@@ -611,7 +612,7 @@ static void LoadGltfImages(std::string textureDirectory, cgltf_texture* gltfText
 	for (size_t i = 0; i < futuresLoadImages.size(); i++)
 	{
 		futuresLoadImages[i].get();
-		LOG_INFO("Texture {} Dims = ({}x{}x{})", i, s_Images[i].imageInfo.width, s_Images[i].imageInfo.height, s_Images[i].imageInfo.channels);
+		//LOG_INFO("Texture {} Dims = ({}x{}x{})", i, s_Images[i].imageInfo.width, s_Images[i].imageInfo.height, s_Images[i].imageInfo.channels);
 	}
 }
 
@@ -676,22 +677,22 @@ void GLTFImporter::CreateAnimations(Model& model, cgltf_animation* cgltfAnimatio
 	}
 }
 
-static void SetSceneNodeTransform(std::shared_ptr<SceneNode> pSceneNode, const cgltf_node& cgltfNode)
+static void SetSceneNodeLocalTransform(std::shared_ptr<SceneNode> pSceneNode, const cgltf_node& cgltfNode)
 {
 	/* Local transform */
 	if (cgltfNode.has_translation)
 	{
-		pSceneNode->SetTranslation(glm::make_vec3(cgltfNode.translation));
+		pSceneNode->SetLocalTranslation(glm::make_vec3(cgltfNode.translation));
 	}
 
 	if (cgltfNode.has_rotation)
 	{
-		pSceneNode->SetRotation(glm::make_quat(cgltfNode.rotation));
+		pSceneNode->SetLocalRotation(glm::make_quat(cgltfNode.rotation));
 	}
 
 	if (cgltfNode.has_scale)
 	{
-		pSceneNode->SetScale(glm::make_vec3(cgltfNode.scale));
+		pSceneNode->SetLocalScale(glm::make_vec3(cgltfNode.scale));
 	}
 
 	if (cgltfNode.has_matrix)
@@ -700,14 +701,21 @@ static void SetSceneNodeTransform(std::shared_ptr<SceneNode> pSceneNode, const c
 	}
 }
 
-static void SetSceneNodeParent(std::shared_ptr<SceneNode> pSceneNode, cgltf_node const *cgltfParentNode)
+void GLTFImporter::LinkSceneNodeToParent(Scene& scene, std::shared_ptr<SceneNode> pSceneNode, Model& model, cgltf_node const *cgltfParentNode)
 {
-	if (cgltfParentNode)
+	SceneNode* parentSceneNode = nullptr;
+
+	if (cgltfParentNode != nullptr)
 	{
-		std::shared_ptr<SceneNode> parentSceneNode = GetSceneNodeFromGltfNode(*cgltfParentNode);
-		pSceneNode->SetParent(parentSceneNode.get());
-		parentSceneNode->AddChild(pSceneNode);
+		parentSceneNode = GetSceneNodeFromGltfNode(*cgltfParentNode).get();
 	}
+	else
+	{
+		parentSceneNode = &scene.GetRootNode();
+	}
+
+	pSceneNode->SetParent(parentSceneNode);
+	parentSceneNode->AddChild(pSceneNode);
 }
 
 static void SetSceneNodeName(std::shared_ptr<SceneNode> sceneNode, cgltf_node const & cgltfNode)
@@ -719,34 +727,41 @@ static void SetSceneNodeName(std::shared_ptr<SceneNode> sceneNode, cgltf_node co
 	}
 	else
 	{
-		std::string name = "Node_";
+		std::string name = "Node_" + std::to_string(nodeIndex++);
 
 		if (cgltfNode.mesh)
 		{
-			name = "MeshNode_";
+			if (cgltfNode.mesh->name)
+			{
+				name = cgltfNode.mesh->name;
+			}
 		}
 
 		else if (cgltfNode.camera)
 		{
-			name = "CameraNode_";
+			if (cgltfNode.camera->name)
+			{
+				name = cgltfNode.camera->name;
+			}
 		}
 
 		else if (cgltfNode.skin)
 		{
-			name = "SkinNode";
+			if (cgltfNode.skin->name)
+			{
+				name = cgltfNode.skin->name;
+			}
 		}
 
 		else if (cgltfNode.light)
 		{
-			name = "LightNode_";
+			if (cgltfNode.light->name)
+			{
+				name = cgltfNode.light->name;
+			}
 		}
 
-		else if (cgltfNode.weights)
-		{
-			name = "WeightsNode_";
-		}
-
-		sceneNode->SetName(name + std::to_string(nodeIndex++));
+		sceneNode->SetName(name);
 	}
 
 }
@@ -754,13 +769,13 @@ static void SetSceneNodeName(std::shared_ptr<SceneNode> sceneNode, cgltf_node co
 void GLTFImporter::CreateSceneNodeFromGltfNode(Scene& scene, Model& model, const cgltf_node& cgltfNode, std::shared_ptr<SceneNode> pSceneNode)
 {
 	SetSceneNodeName(pSceneNode, cgltfNode);
-	SetSceneNodeTransform(pSceneNode, cgltfNode);
-	SetSceneNodeParent(pSceneNode, cgltfNode.parent);
-	
+	SetSceneNodeLocalTransform(pSceneNode, cgltfNode);
+	LinkSceneNodeToParent(scene, pSceneNode, model, cgltfNode.parent);
+
 	if (cgltfNode.mesh)
 	{
 		MeshGeometryData& meshGeometry = s_MeshGeometryData.emplace_back();
-		meshGeometry.sceneNode = pSceneNode.get();
+		meshGeometry.node = pSceneNode.get();
 		CreateMeshSceneNode(pSceneNode, meshGeometry, cgltfNode);
 	}
 
@@ -777,7 +792,7 @@ void GLTFImporter::CreateSceneNodeFromGltfNode(Scene& scene, Model& model, const
 			const cgltf_node* cgltfJointNode = cgltfNode.skin->joints[jointIdx];
 
 			std::shared_ptr<SceneNode> pJointSceneNode = GetSceneNodeFromGltfNode(*cgltfJointNode);
-			SetSceneNodeTransform(pJointSceneNode, *cgltfJointNode);
+			SetSceneNodeLocalTransform(pJointSceneNode, *cgltfJointNode);
 			skin.jointNodes.push_back(pJointSceneNode);
 
 			/*	To get the global transform of the current joint,
@@ -969,9 +984,9 @@ static void CreateMeshSceneNode(std::shared_ptr<SceneNode> pNode, MeshGeometryDa
 
 void GLTFImporter::TraverseGltfNodes(Scene& scene, Model& model, const cgltf_node& cgltfNode, int depth)
 {
-	std::shared_ptr<SceneNode> pParentNode = GetSceneNodeFromGltfNode(cgltfNode);
+	std::shared_ptr<SceneNode> pNode = GetSceneNodeFromGltfNode(cgltfNode);
 
-	CreateSceneNodeFromGltfNode(scene, model, cgltfNode, pParentNode);
+	CreateSceneNodeFromGltfNode(scene, model, cgltfNode, pNode);
 
 	for (size_t i = 0; i < cgltfNode.children_count; i++)
 	{

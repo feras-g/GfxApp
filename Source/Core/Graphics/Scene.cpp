@@ -1,5 +1,8 @@
 #include "Scene.hpp"
 
+#include <Core/Graphics/Renderers/ForwardRenderer.hpp>
+#include <Core/Util/Timer.h>
+
 void Scene::Init(RenderBackend& renderBackend)
 {
 	m_RootNode = std::make_unique<SceneNode>("ROOT");
@@ -11,19 +14,101 @@ void Scene::Init(RenderBackend& renderBackend)
 bool Scene::AddModel(RenderBackend& renderBackend, const char* modelPath)
 {
 	ENGINE_ASSERT(m_isInitialized);
-	std::shared_ptr<Model> model = std::make_unique<Model>();
+
+	std::shared_ptr<Model> model = std::make_unique<Model>(modelPath);
 	if (model->LoadFromFile(renderBackend, *this, modelPath))
 	{
 		m_Models.push_back(model);
-		
-		m_RootNode->AddChild(model->GetRootNode());
-
 		return true;
 	}
 
 	return false;
 }
 
+void Scene::Update(float deltaTimeMs)
+{
+	CPUTimer::Start("Scene::Update::Animate");
+	for (std::shared_ptr<Model>& model : m_Models)
+	{
+		model->Animate(0);
+	}
+	CPUTimer::Stop("Scene::Update::Animate");
+
+	CPUTimer::Start("Scene::Update m_RootNode->Update");
+	m_RootNode->Update(deltaTimeMs);
+	CPUTimer::Stop("Scene::Update m_RootNode->Update");
+
+	CPUTimer::Start("Scene::Update::m_LightingManager->Update()");
+	m_LightingManager->Update();
+	CPUTimer::Stop("Scene::Update::m_LightingManager->Update()");
+}
+
+void Scene::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, DescriptorSet& frameDescriptorSet, const ForwardRenderer& forwardRenderer)
+{
+	const GraphicsPipeline& staticMeshGraphicsPipeline = forwardRenderer.GetStaticMeshGraphicsPipeline();
+
+	renderBackend.BindPipeline(cmdBuffer, staticMeshGraphicsPipeline);
+	renderBackend.BindDescriptorSet(cmdBuffer, 0, staticMeshGraphicsPipeline, frameDescriptorSet);
+	renderBackend.BindDescriptorSet(cmdBuffer, 2, staticMeshGraphicsPipeline, m_LightingManager->GetDescriptorSet());
+
+	renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
+
+	m_RootNode->Draw(renderBackend, cmdBuffer, staticMeshGraphicsPipeline);
+}
+
+void Scene::AddPointLight(glm::vec3 position, glm::vec3 color, float radius)
+{
+	int index = m_LightingManager->AddPointLight();
+
+	Light* pointLight = m_LightingManager->GetLight(index);
+
+	if (pointLight != nullptr)
+	{
+		pointLight->color = color;
+		pointLight->position = position;
+		pointLight->radius = radius;
+		m_RootNode->AddChild(std::make_shared<SceneNode>(pointLight, "PointLight #" + std::to_string(m_LightingManager->GetLightsCount())));
+	}
+}
+
+void Scene::AddSpotLight(glm::vec3 position, glm::vec3 color, glm::vec3 direction, float innerConeCosAngle, float outerConeCosAngle)
+{
+	int index = m_LightingManager->AddSpotLight();
+
+	Light* spotLight = m_LightingManager->GetLight(index);
+
+	if (spotLight != nullptr)
+	{
+		spotLight->color = color;
+		spotLight->position = position;
+		spotLight->direction = direction;
+		spotLight->innerConeAngle = innerConeCosAngle;
+		spotLight->outerConeAngle = outerConeCosAngle;
+		m_RootNode->AddChild(std::make_shared<SceneNode>(spotLight, "SpotLight #" + std::to_string(m_LightingManager->GetLightsCount())));
+	}
+}
+
+void Scene::AddDirectionalLight(glm::vec3 color, glm::vec3 direction)
+{
+	static int maxDirLightCount = 1;
+	static int dirLightCount = 0;
+
+	if (dirLightCount == 0)
+	{
+		int index = m_LightingManager->AddDirectionalLight();
+
+		Light* directionalLight = m_LightingManager->GetLight(index);
+
+		if (directionalLight != nullptr)
+		{
+			directionalLight->color = color;
+			directionalLight->direction = direction;
+			m_RootNode->AddChild(std::make_shared<SceneNode>(directionalLight, "DirectionalLight" + std::to_string(m_LightingManager->GetLightsCount())));
+		}
+
+		dirLightCount++;
+	}
+}
 
 std::vector<std::shared_ptr<Model>>& Scene::GetModels()
 {

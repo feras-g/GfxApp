@@ -39,5 +39,5 @@ struct CommonRendererResources
 	void initWithDefaultConfig(RenderBackend& renderBackend);
 
 	/* Update the CPU and GPU buffers for the current frame's info */
-	void updateFrameData(float deltaTimeMs);
+	void UpdateFrameData(float deltaTimeMs);
 };

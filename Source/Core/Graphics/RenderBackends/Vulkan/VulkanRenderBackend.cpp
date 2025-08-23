@@ -230,7 +230,7 @@ void VulkanRenderBackend::CreateTexture(Texture& texture, void* initialData, siz
 	texture.desc.imageUsage = static_cast<ImageUsage>(texture.desc.imageUsage | ImageUsage::USAGE_TRANSFER_DST | ImageUsage::USAGE_STORAGE);
 
 	texture.SetGfxApiResourceHandle(CreateVulkanImage(texture.debugName, texture.desc));
-	LOG_INFO("Texture Handle : {}", texture.GetGfxApiResourceHandle().getHandle());
+	//LOG_INFO("Texture Handle : {}", texture.GetGfxApiResourceHandle().getHandle());
 
 	VulkanTexture* pVulkanTexture = m_TextureManager.GetResourcePtr(texture.GetGfxApiResourceHandle());
 	ENGINE_ASSERT(pVulkanTexture);
@@ -282,7 +282,7 @@ void VulkanRenderBackend::CreateTexture(Texture& texture, void* initialData, siz
 		BeginSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_TRANSFER);
 
 		/* TODO: Simplify copying (avoid staging buffer) using VK_EXT_host_image_copy https://www.khronos.org/blog/copying-images-on-the-host-in-vulkan */
-		addImageMemoryBarrier(cmdBuffer, texture, ImageLayout::TRANSFER_DST);
+		AddImageMemoryBarrier(cmdBuffer, texture, ImageLayout::TRANSFER_DST);
 
 		/* Copy initial data to staging buffer */
 		Buffer imageStagingBuffer;
@@ -317,13 +317,13 @@ void VulkanRenderBackend::CreateTexture(Texture& texture, void* initialData, siz
 	if ((texture.desc.imageUsage & ImageUsage::USAGE_STORAGE) == ImageUsage::USAGE_STORAGE)
 	{
 		BeginSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
-		addImageMemoryBarrier(cmdBuffer, texture, ImageLayout::GENERAL);
+		AddImageMemoryBarrier(cmdBuffer, texture, ImageLayout::GENERAL);
 		submitSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_COMPUTE);
 	}
 	else if ((texture.desc.imageUsage & ImageUsage::USAGE_SAMPLED) == ImageUsage::USAGE_SAMPLED)
 	{
 		BeginSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
-		addImageMemoryBarrier(cmdBuffer, texture, ImageLayout::SHADER_READ_ONLY);
+		AddImageMemoryBarrier(cmdBuffer, texture, ImageLayout::SHADER_READ_ONLY);
 		submitSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_GRAPHICS);
 	}
 
@@ -1277,7 +1277,7 @@ void VulkanRenderBackend::beginRenderPass(const std::span<RenderPassAttachment>&
 	vkCmdBeginRendering(getCurrentFrame().cmdBuffer[familyIndex], &renderingInfo);
 }
 
-void VulkanRenderBackend::beginRenderPassSwapchain()
+void VulkanRenderBackend::BeginRenderPassSwapchain()
 {
 	m_isRenderingToSwapchain = true;
 
@@ -1318,7 +1318,7 @@ void VulkanRenderBackend::endRenderPass()
 	vkCmdEndRendering(getCurrentFrame().cmdBuffer[familyIndex]);
 }
 
-void VulkanRenderBackend::addImageMemoryBarrier(CommandBuffer& cmdBuffer, Texture& texture, ImageLayout newImageLayout)
+void VulkanRenderBackend::AddImageMemoryBarrier(CommandBuffer& cmdBuffer, Texture& texture, ImageLayout newImageLayout)
 {
 	VkImageLayout oldLayout = ConvertImageLayout(texture.desc.imageLayout);
 	VkImageLayout newLayout = ConvertImageLayout(newImageLayout);

@@ -16,7 +16,7 @@
 void Engine::init(const char* title, App* pUserData)
 {
 	Logger::init("Engine");
-	Timer::init();
+	Timer::Init();
 
 	initGraphicsBackend();
 	initWindow(title, pUserData);
@@ -78,7 +78,7 @@ RenderBackend& Engine::GetRenderBackendRef()
 	return *m_pRenderBackend;
 }
 
-Window& Engine::getWindowRef()
+Window& Engine::GetWindowRef()
 {
 	return *m_pWindow;
 }

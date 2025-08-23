@@ -15,6 +15,8 @@ void CameraControllerBase::Update(float cpuDeltaTimeMS)
 	static const float rotationAmount = 10.0f * cpuDeltaTimeMS;
 	static const float translationAmount = 0.05f * cpuDeltaTimeMS;
 
+	printf("%f\n", cpuDeltaTimeMS);
+
 	if (inputManager.IsKeyDown(EngineKey::UpArrow))
 	{
 		Rotate(0.0f, glm::radians(-rotationAmount));

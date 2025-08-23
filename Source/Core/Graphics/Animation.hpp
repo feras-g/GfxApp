@@ -47,46 +47,7 @@ struct AnimationSampler
 	InterpolationType interpolationType;
 	AnimationKeyframe keyframes;
 
-	int lastKeyframeIndex = 0;
-
-	glm::vec4 sample(float time, AnimationPathType pathType) const
-	{
-		time = std::fmodf(time, keyframes.time.back());
-
-		/* Find the keyframe interval surrounding the current time */
-		for (int i = 0; i < keyframes.time.size() - 1; i++)
-		{
-			if (time < keyframes.time[i + 1])
-			{
-				float alpha = (time - keyframes.time[i]) / (keyframes.time[i + 1] - keyframes.time[i]);
-
-				if (pathType == AnimationPathType::PATH_ROTATION)
-				{
-					glm::quat q1;
-					q1.x = keyframes.value[i].x;
-					q1.y = keyframes.value[i].y;
-					q1.z = keyframes.value[i].z;
-					q1.w = keyframes.value[i].w;
-
-					glm::quat q2;
-					q2.x = keyframes.value[i + 1].x;
-					q2.y = keyframes.value[i + 1].y;
-					q2.z = keyframes.value[i + 1].z;
-					q2.w = keyframes.value[i + 1].w;
-
-					glm::quat qres = glm::slerp(q1, q2, alpha);
-
-					return glm::vec4(qres.x, qres.y, qres.z, qres.w);
-				}
-				else
-				{
-					return glm::mix(keyframes.value[i], keyframes.value[i + 1], alpha);
-				}
-			}
-		}
-
-		return glm::vec4(0);
-	}
+	glm::vec4 Sample(float time, AnimationPathType pathType) const;
 };
 
 struct AnimationData

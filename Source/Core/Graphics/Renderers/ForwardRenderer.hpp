@@ -24,8 +24,8 @@ public:
 	RenderPassAttachment const& getColorAttachment(uint32_t frameIndex);
 	RenderPassAttachment const& getDepthAttachment(uint32_t frameIndex);
 
-	GraphicsPipeline const& getStaticMeshGraphicsPipeline() const { return m_StaticMeshGraphicsPipeline; }
-	GraphicsPipeline const& getSkinnedMeshGraphicsPipeline() const { return m_SkinnedMeshGraphicsPipeline; }
+	GraphicsPipeline const& GetStaticMeshGraphicsPipeline() const { return m_StaticMeshGraphicsPipeline; }
+	GraphicsPipeline const& GetSkinnedMeshGraphicsPipeline() const { return m_SkinnedMeshGraphicsPipeline; }
 
 protected:
 	/* 

@@ -30,11 +30,17 @@ class Model
 public:
 	friend class GLTFImporter;
 
+	Model(const char* name);
+
 	bool LoadFromFile(RenderBackend& renderBackend, Scene& scene, std::string filename);
 
+	void Animate(size_t animationClipIndex);
+
+	bool IsSkinned() { return not m_Skins.empty(); }
+
+	void SetRootNode(std::shared_ptr<SceneNode> rootNode) { m_RootNode = rootNode; }
 public:
 	std::shared_ptr<SceneNode> GetRootNode() { return m_RootNode; }
-	std::vector<Mesh>& GetMeshes() { return m_Meshes; }
 
 	static DescriptorSetLayout& GetOrCreateSkinnedMeshDescriptorSetLayout(RenderBackend& renderBackend);
 	void CreateSkinnedMeshDescriptorSet(RenderBackend& renderBackend);

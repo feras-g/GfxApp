@@ -37,8 +37,8 @@ void ForwardRenderer::beginRenderPass(RenderBackend& renderBackend, CommandBuffe
 
 	std::array<RenderPassAttachment, 2> attachments{ *m_ColorAttachments[frameIndex], *m_DepthAttachments[frameIndex] };
 
-	renderBackend.addImageMemoryBarrier(cmdBuffer, m_ColorAttachments[frameIndex]->texture, ImageLayout::COLOR_ATTACHMENT);
-	renderBackend.addImageMemoryBarrier(cmdBuffer, m_DepthAttachments[frameIndex]->texture, ImageLayout::DEPTH_ATTACHMENT);
+	renderBackend.AddImageMemoryBarrier(cmdBuffer, m_ColorAttachments[frameIndex]->texture, ImageLayout::COLOR_ATTACHMENT);
+	renderBackend.AddImageMemoryBarrier(cmdBuffer, m_DepthAttachments[frameIndex]->texture, ImageLayout::DEPTH_ATTACHMENT);
 
 	renderBackend.beginRenderPass(attachments);
 }
@@ -46,8 +46,8 @@ void ForwardRenderer::beginRenderPass(RenderBackend& renderBackend, CommandBuffe
 void ForwardRenderer::endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
 {
 	renderBackend.endRenderPass();
-	renderBackend.addImageMemoryBarrier(cmdBuffer, m_ColorAttachments[renderBackend.GetCurrentFrameIndex()]->texture, ImageLayout::SHADER_READ_ONLY);
-	renderBackend.addImageMemoryBarrier(cmdBuffer, m_DepthAttachments[renderBackend.GetCurrentFrameIndex()]->texture, ImageLayout::SHADER_READ_ONLY);
+	renderBackend.AddImageMemoryBarrier(cmdBuffer, m_ColorAttachments[renderBackend.GetCurrentFrameIndex()]->texture, ImageLayout::SHADER_READ_ONLY);
+	renderBackend.AddImageMemoryBarrier(cmdBuffer, m_DepthAttachments[renderBackend.GetCurrentFrameIndex()]->texture, ImageLayout::SHADER_READ_ONLY);
 }
 
 void ForwardRenderer::displayUI()

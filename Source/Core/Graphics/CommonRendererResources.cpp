@@ -68,7 +68,7 @@ void CommonRendererResources::initWithDefaultConfig(RenderBackend& renderBackend
 	create(renderBackend, config);
 }
 
-void CommonRendererResources::updateFrameData(float cpuDeltaTimeMs)
+void CommonRendererResources::UpdateFrameData(float cpuDeltaTimeMs)
 {
 	pActiveCamera->Update();
 	
@@ -76,7 +76,7 @@ void CommonRendererResources::updateFrameData(float cpuDeltaTimeMs)
 	perFrameData[frameIndex].CPU.data.viewProjection = pActiveCamera->getProjection() * pActiveCamera->getView();
 	perFrameData[frameIndex].CPU.data.viewInv = glm::inverse(pActiveCamera->getView());
 	perFrameData[frameIndex].CPU.data.projectionInv = glm::inverse(pActiveCamera->getProjection());
-	perFrameData[frameIndex].CPU.data.timeSeconds = static_cast<float>(Timer::getTime());
+	perFrameData[frameIndex].CPU.data.timeSeconds = static_cast<float>(Timer::GetTime());
 	perFrameData[frameIndex].CPU.data.cameraPosWS = pActiveCamera->GetCurrentCameraController().GetPosition();
 	memcpy(perFrameData[frameIndex].uniformBuffer.mapPtr, &perFrameData[frameIndex].CPU, sizeof(perFrameData[frameIndex].CPU));
 }

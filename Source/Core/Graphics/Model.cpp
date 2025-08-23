@@ -1,6 +1,5 @@
 #include "Model.hpp"
 
-
 #include <Core/Graphics/ShaderDefinitions/Material.h>
 #include <Core/Graphics/LightingManager.hpp>
 #include <Core/Image.h>
@@ -9,6 +8,13 @@
 #include <Core/Graphics/RenderBackends/RenderBackend.h>
 #include <Core/Graphics/Gltf.hpp>
 #include <Core/Graphics/Scene.hpp>
+#include <Core/Util/Timer.h>
+
+#include <glm/gtc/type_ptr.hpp>
+
+Model::Model(const char* name)
+{
+}
 
 bool Model::LoadFromFile(RenderBackend& renderBackend, Scene& scene, std::string filename)
 {
@@ -17,7 +23,6 @@ bool Model::LoadFromFile(RenderBackend& renderBackend, Scene& scene, std::string
 
 	m_MaterialsGPUBuffer = std::make_unique<Buffer>();
 
-	m_RootNode = std::make_shared<SceneNode>(filename.c_str());
 	if (ext == "gltf" || ext == "glb")
 	{
 		return GLTFImporter::LoadModelFromFile(renderBackend, scene, *this, filename.c_str());
@@ -145,59 +150,60 @@ void Model::CreateSkinnedMeshDescriptorSet(RenderBackend& renderBackend)
 //	//updateAnimation(currentAnimationIndex, Timer::getTime());
 //}
 
-//void GLTFImporter::updateAnimation(size_t animationIndex, float time)
-//{
-//	//if (animations.empty())
-//	//{
-//	//	return;
-//	//}
-//
-//	//ENGINE_ASSERT(animationIndex < animations.size());
-//
-//	//const AnimationData& anim = animations[animationIndex];
-//
-//	///* Update joints CPU data */
-//	//for (size_t channelIdx = 0; channelIdx < anim.channels.size(); channelIdx++)
-//	//{
-//	//	const AnimationChannel& animChannel = anim.channels[channelIdx];
-//	//	for (size_t samplerIdx = 0; samplerIdx < anim.samplers.size(); samplerIdx++)
-//	//	{
-//	//		const AnimationSampler& animSampler = anim.samplers[animChannel.samplerIndex];
-//
-//	//		const glm::vec4 interpolatedValue = animSampler.sample(time, animChannel.pathType);
-//	//		
-//	//		if (animChannel.pathType == AnimationPathType::PATH_TRANSLATION)
-//	//		{
-//	//			animChannel.targetNode->SetTranslation(interpolatedValue);
-//	//		}
-//	//		else if (animChannel.pathType == AnimationPathType::PATH_ROTATION)
-//	//		{
-//	//			animChannel.targetNode->SetRotation(glm::make_quat(glm::value_ptr(interpolatedValue)));
-//	//		}
-//	//		else if (animChannel.pathType == AnimationPathType::PATH_SCALE)
-//	//		{
-//	//			animChannel.targetNode->SetScale(interpolatedValue);
-//	//		}
-//	//	}
-//	//}
-//
-//	//if (not skins.empty())
-//	//{
-//	//	for (std::shared_ptr<SceneNode> jointSceneNode : skins[0].jointNodes)
-//	//	{
-//	//		/*	To get the global transform of the current joint,
-//	//		 *  we first need to get the global transform of the parent,
-//	//		 *  then multiply it with the local transform of the current joint
-//	//		 */
-//
-//	//		Joint& joint = *jointSceneNode->m_Joint;
-//	//		joint.matrix = jointSceneNode->GetWorldTransform() * jointSceneNode->GetInverseBindMatrix();
-//	//	}
-//	//}
-//
-//	///* Update joints GPU buffer */
-//	//memcpy(m_MeshSkeletonGPUBuffer.mapPtr, joints.data(), sizeof(Joint) * joints.size());
-//}
+void Model::Animate(size_t animationClipIndex)
+{
+	if (m_Animations.empty())
+	{
+		return;
+	}
+
+	ENGINE_ASSERT(animationClipIndex < m_Animations.size());
+
+	const AnimationData& anim = m_Animations[animationClipIndex];
+
+	for (size_t channelIdx = 0; channelIdx < anim.channels.size(); channelIdx++)
+	{
+		const AnimationChannel& animChannel = anim.channels[channelIdx];
+		for (size_t samplerIdx = 0; samplerIdx < anim.samplers.size(); samplerIdx++)
+		{
+			const AnimationSampler& animSampler = anim.samplers[animChannel.samplerIndex];
+
+			const glm::vec4 interpolatedValue = animSampler.Sample(Timer::GetTime(), animChannel.pathType);
+			
+			if (animChannel.pathType == AnimationPathType::PATH_TRANSLATION)
+			{
+				animChannel.targetNode->SetLocalTranslation(interpolatedValue);
+			}
+			else if (animChannel.pathType == AnimationPathType::PATH_ROTATION)
+			{
+				animChannel.targetNode->SetLocalRotation(glm::make_quat(glm::value_ptr(interpolatedValue)));
+			}
+			else if (animChannel.pathType == AnimationPathType::PATH_SCALE)
+			{
+				animChannel.targetNode->SetLocalScale(interpolatedValue);
+			}
+		}
+	}
+
+	/* TODO : Skinning */
+
+	//if (not m_Skins.empty())
+	//{
+	//	for (std::shared_ptr<SceneNode> jointSceneNode : m_Skins[0].jointNodes)
+	//	{
+	//		/*	To get the global transform of the current joint,
+	//		 *  we first need to get the global transform of the parent,
+	//		 *  then multiply it with the local transform of the current joint
+	//		 */
+
+	//		Joint& joint = *jointSceneNode->m_Joint;
+	//		joint.matrix = jointSceneNode->GetWorldTransform() * jointSceneNode->GetInverseBindMatrix();
+	//	}
+	//}
+
+	///* Update joints GPU buffer */
+	//memcpy(m_MeshSkeletonGPUBuffer->mapPtr, m_Joints.data(), sizeof(Joint) * m_Joints.size());
+}
 
 
 //static void printChildren(std::span<std::shared_ptr<SceneNode>> nodes, std::shared_ptr<SceneNode> node, int depth)

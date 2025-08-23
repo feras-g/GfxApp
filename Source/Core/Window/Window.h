@@ -39,7 +39,7 @@ public:
 		return info.aspectRatio;
 	}
 
-	void setAspectRatio(float aspectRatio)
+	void SetAspectRatio(float aspectRatio)
 	{
 		info.aspectRatio = aspectRatio;
 	}

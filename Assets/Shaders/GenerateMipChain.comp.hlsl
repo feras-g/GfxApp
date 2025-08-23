@@ -8,6 +8,8 @@ struct PushConstants
 {
     uint SrcMipIndex;
     uint DstMipIndex;
+    uint SrcWidth;
+    uint SrcHeight;
 };
 
 [[vk::push_constant]] ConstantBuffer<PushConstants> PC;
@@ -17,12 +19,16 @@ void main(uint3 GroupID : SV_GroupID, uint3 GroupThreadID : SV_GroupThreadID, ui
 {
     const uint2 PixelCoordSrcMip = DTid.xy * 2;
 
-    float4 Color = 0;
+    if (PixelCoordSrcMip.x < PC.SrcWidth - 1 && PixelCoordSrcMip.y < PC.SrcHeight - 1)
+    {
+        float4 Color = 0;
 
-    Color += MipLevels[PC.SrcMipIndex][PixelCoordSrcMip + uint2(0, 0)];
-    Color += MipLevels[PC.SrcMipIndex][PixelCoordSrcMip + uint2(1, 0)];
-    Color += MipLevels[PC.SrcMipIndex][PixelCoordSrcMip + uint2(0, 1)];
-    Color += MipLevels[PC.SrcMipIndex][PixelCoordSrcMip + uint2(1, 1)];
+        Color += MipLevels[PC.SrcMipIndex][PixelCoordSrcMip + uint2(0, 0)];
+        Color += MipLevels[PC.SrcMipIndex][PixelCoordSrcMip + uint2(1, 0)];
+        Color += MipLevels[PC.SrcMipIndex][PixelCoordSrcMip + uint2(0, 1)];
+        Color += MipLevels[PC.SrcMipIndex][PixelCoordSrcMip + uint2(1, 1)];
 
-    MipLevels[PC.DstMipIndex][DTid.xy] = Color * 0.25f;
+        MipLevels[PC.DstMipIndex][DTid.xy] = Color * 0.25f;
+    }
+
 }

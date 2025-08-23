@@ -134,13 +134,13 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hWnd, UINT uMsg, WPARAM wParam, L
 				if (!s_IsMinimized)
 				{
 					s_IsMinimized = true;
-					app->onSuspend();
+					app->OnSuspend();
 				}
 			}
 			else if (s_IsMinimized)
 			{
 				s_IsMinimized = false;
-				app->onResume();
+				app->OnResume();
 			}
 			else if (wParam == SIZE_MAXIMIZED)
 			{

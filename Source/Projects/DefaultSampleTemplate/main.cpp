@@ -15,14 +15,14 @@ public:
 
 void DefaultSample::SampleInit()
 {
-	printf("Initializing DefaultSample\n");
+	LOG_INFO("Initializing DefaultSample\n");
 }
 
 void DefaultSample::Update(float deltaTimeMs, float timeMs)
 {
 	BaseSampleApp::Update(deltaTimeMs, timeMs);
 	static Sampler clampLinearSampler = m_pEngine->GetRenderBackendRef().GetOrCreateSampler(SamplerType::CLAMP_LINEAR);
-	m_CommonRenderResources.updateFrameData(deltaTimeMs);
+	m_CommonRenderResources.UpdateFrameData(deltaTimeMs);
 }
 
 void DefaultSample::Render()
@@ -33,11 +33,11 @@ void DefaultSample::Render()
 	CommandBuffer cmdBuffer = renderBackend.BeginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 
 	Texture& currentColorAttachment = m_CommonRenderResources.offscreenColorAttachment[m_pEngine->GetRenderBackendRef().GetCurrentFrameIndex()].texture;
-	renderBackend.addImageMemoryBarrier(cmdBuffer, currentColorAttachment, ImageLayout::COLOR_ATTACHMENT);
-	/* render stuff */
-	renderBackend.addImageMemoryBarrier(cmdBuffer, currentColorAttachment, ImageLayout::SHADER_READ_ONLY);
+	renderBackend.AddImageMemoryBarrier(cmdBuffer, currentColorAttachment, ImageLayout::COLOR_ATTACHMENT);
+	/* render something */
+	renderBackend.AddImageMemoryBarrier(cmdBuffer, currentColorAttachment, ImageLayout::SHADER_READ_ONLY);
 
-	renderBackend.beginRenderPassSwapchain();
+	renderBackend.BeginRenderPassSwapchain();
 	renderBackend.SetViewports(1, &viewportDesc);
 	renderBackend.SetScissors(1, &scissorDesc);
 	UIManager::Render(cmdBuffer);
@@ -69,5 +69,5 @@ int main()
 {
 	DefaultSample app;
 	app.Init("DefaultSample");
-	app.runMainLoop();
+	app.Run();
 }

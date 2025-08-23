@@ -22,6 +22,7 @@ public:
 	SceneNode(std::string name);
 	SceneNode(Mesh* mesh, std::string name);
 	SceneNode(Light* light, std::string name);
+	SceneNode(Model* model, std::string name);
 
 	virtual ~SceneNode() = default;
 
@@ -29,11 +30,9 @@ public:
 	virtual void Update(float deltaTimeMs);
 	virtual void Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, const GraphicsPipeline& graphicsPipeline) const;
 
-	glm::mat4 & GetLocalTransform();
-	glm::mat4 & GetWorldTransform();
 	glm::mat4 const & GetLocalTransform() const;
 	glm::mat4 const & GetWorldTransform() const;
-	std::string GetName() const;
+	std::string const & GetName() const;
 	glm::mat4 const& GetInverseBindMatrix() const;
 
 	/* Overwrites the translation part of the local matrix with a new value. */
@@ -60,16 +59,17 @@ public:
 	Mesh* m_Mesh = nullptr;
 	Joint* m_Joint = nullptr;
 	Light* m_Light = nullptr;
+	Model* m_Model = nullptr;
 
-	glm::vec3 m_Translation;
-	glm::quat m_Rotation;
-	glm::vec3 m_Scale;
+	glm::vec3 m_Translation{ 1.0f,1.0f,1.0f };
+	glm::quat m_Rotation{ 0.0f, 0.0f, 0.0f, 1.0f };
+	glm::vec3 m_Scale{ 1.0f,1.0f,1.0f };
 
 	SceneNode* m_Parent = nullptr;
 
 protected:
 
-	bool m_LocalTransformNeedsUpdate = true;
+	bool m_IsLocalTransformDirty = false;
 
 	std::string m_Name;
 	std::vector<std::shared_ptr<SceneNode>> m_Children;

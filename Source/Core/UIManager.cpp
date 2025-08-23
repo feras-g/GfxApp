@@ -450,6 +450,8 @@ void UI::ShowSceneHierarchy(Scene& scene)
         RenderNodeHierarchy(&scene.GetRootNode());
     }
     ImGui::End();
+
+    UI::ShowSelectedNodeProperties();
 }
 
 void UI::RenderNodeHierarchy(SceneNode* sceneNode)
@@ -472,7 +474,6 @@ void UI::RenderNodeHierarchy(SceneNode* sceneNode)
         if (ImGui::IsItemClicked()) 
         {
             pSelectedNode = sceneNode;
-            ShowSelectedNodeProperties();
         }
 
         if (isOpen)
@@ -517,7 +518,7 @@ void UI::ShowSelectedNodeProperties()
 
 void UI::ShowLightNodeProperties(SceneNode* lightNode)
 {
-    UIManager::InputColorEdit3("Color", glm::value_ptr(lightNode->m_Light->color));
+    UIManager::InputDragFloat3("Color", glm::value_ptr(lightNode->m_Light->color));
 
     if (lightNode->m_Light->type == LIGHT_TYPE_POINTLIGHT)
     {
@@ -640,52 +641,66 @@ void UI::ShowShaderEditor()
 
 }
 
-void UI::ShowLightingManagerPanel(LightingManager& lightingManager, SceneNode& sceneRootNode)
+void UI::ShowSceneLightingManager(Scene& scene)
 {
-    if (UIManager::BeginWindow("Light Manager"))
+    if (UIManager::BeginWindow("Scene Light Manager"))
     {
-        ImGui::Text("Total lights count : %u", lightingManager.GetLightsCount());
+        ImGui::Text("Total lights count : %u", scene.GetLightingManager()->GetLightsCount());
 
         RandomNumberGenerator& rng = RandomNumberGenerator::Get();
 
-        glm::vec3 randomColor{ rng.UniformReal(0.0f, 1.0f), rng.UniformReal(0.0f, 1.0f), rng.UniformReal(0.0f, 1.0f) };
-        glm::vec3 randomPosition{ rng.UniformReal(-5.0f, 5.0f), rng.UniformReal(0.0f, 2.5f), rng.UniformReal(-5.0f, 5.0f) };
-        glm::vec3 randomDirection{ rng.UniformReal(-1.0f, 1.0f), rng.UniformReal(-1.0f, 1.0f), rng.UniformReal(-1.0f, 1.0f) };
+        glm::vec3 randomColor{ rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f) };
+        glm::vec3 randomPosition{ rng.GetUniformReal(-5.0f, 5.0f), rng.GetUniformReal(0.0f, 2.5f), rng.GetUniformReal(-5.0f, 5.0f) };
+        glm::vec3 randomDirection{ rng.GetUniformReal(-1.0f, 1.0f), rng.GetUniformReal(-1.0f, 1.0f), rng.GetUniformReal(-1.0f, 1.0f) };
 
         if (UIManager::Button("Add Point Light"))
         {
-            int index = lightingManager.AddPointLight();
-
-            Light* pointLight = lightingManager.GetLight(index);
-            if (pointLight != nullptr)
-            {
-                pointLight->position = randomPosition;
-                pointLight->color = randomColor;
-                pointLight->radius = rng.UniformReal(1.0f, 5.0f);
-                sceneRootNode.AddChild(std::make_shared<SceneNode>(pointLight, "PointLight #" + std::to_string(lightingManager.GetLightsCount())));
-            }
-
+            scene.AddPointLight(randomPosition, randomColor, rng.GetUniformReal(1.0f, 5.0f));
         }
 
         if (UIManager::Button("Add Spot Light"))
         {
-            int index = lightingManager.AddSpotLight();
-
-            Light* spotLight = lightingManager.GetLight(index);
-
-            if (spotLight != nullptr)
-            {
-                spotLight->color = randomColor;
-                spotLight->position = randomPosition;
-                spotLight->direction = randomDirection;
-                spotLight->innerConeAngle = rng.UniformReal(0.0f, M_PI / 2);
-                spotLight->outerConeAngle = rng.UniformReal(0.0f, M_PI / 2);
-                sceneRootNode.AddChild(std::make_shared<SceneNode>(spotLight, "SpotLight #" + std::to_string(lightingManager.GetLightsCount())));
-            }
-
+            scene.AddSpotLight(randomPosition, randomColor, randomDirection, rng.GetUniformReal(0.0f, M_PI / 2), rng.GetUniformReal(0.0f, M_PI / 2));
         }
     }
     UIManager::EndWindow();
+}
+
+void UI::ShowTimeSamplesPlot(TimeSamples* samples)
+{
+    if (samples)
+    {
+        ImGui::Text("average: %f ms, max: %f ms", samples->GetAvg(), samples->GetMax());
+        ImGui::PlotLines(samples->label, samples->GetArray().data(), samples->GetArray().size());
+    }
+}
+
+void UI::ShowMainMenuBar()
+{
+    if (ImGui::BeginMainMenuBar())
+    {
+        if (ImGui::BeginMenu("File"))
+        {
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("Edit"))
+        {
+            if (ImGui::MenuItem("Undo", "CTRL+Z")) {}
+            if (ImGui::MenuItem("Redo", "CTRL+Y", false, false)) {}  // Disabled item
+            ImGui::Separator();
+            if (ImGui::MenuItem("Cut", "CTRL+X")) {}
+            if (ImGui::MenuItem("Copy", "CTRL+C")) {}
+            if (ImGui::MenuItem("Paste", "CTRL+V")) {}
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("View"))
+        {
+            ImGui::EndMenu();
+        }
+        ImGui::EndMainMenuBar();
+    }
 }
 
 void UI::ShowGizmo(Camera& camera)
@@ -718,9 +733,9 @@ void UI::ShowGizmo(Camera& camera)
             glm::mat4 parentWorld = glm::identity<glm::mat4>();
             if (pSelectedNode->m_Parent) 
             { 
-                parentWorld = pSelectedNode->m_Parent->GetWorldTransform(); 
+                parentWorld = pSelectedNode->m_Parent->GetWorldTransform();
             }
-            pSelectedNode->GetLocalTransform() = glm::inverse(parentWorld) * delta;
+            pSelectedNode->SetLocalTransform(glm::inverse(parentWorld) * delta);
 
             glm::vec3 translation, rotation, scale;
             ImGuizmo::DecomposeMatrixToComponents(&delta[0][0], &translation[0], &rotation[0], &scale[0]);

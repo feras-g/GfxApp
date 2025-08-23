@@ -10,7 +10,7 @@
 
 void BVH::build(std::span<const Triangle> triangles)
 {
-	double startBvhBuild = Timer::getTime();
+	double startBvhBuild = Timer::GetTime();
 	/* We have at most 2*N-1 nodes in the BVH */
 	m_bvhNodes.resize(2 * triangles.size() - 1);
 
@@ -29,7 +29,7 @@ void BVH::build(std::span<const Triangle> triangles)
 
 	updateNodeBounds(0, triangleIndices, triangles);
 	subdivide(0, triangleIndices, triangles);
-	double endBvhBuild = Timer::getTime();
+	double endBvhBuild = Timer::GetTime();
 
 	LOG_INFO("BVH : build took {} s ({} nodes initialized)", endBvhBuild - startBvhBuild, m_nodesInitialized);
 }

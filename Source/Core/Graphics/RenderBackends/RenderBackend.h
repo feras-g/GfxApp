@@ -71,11 +71,11 @@ public:
 	virtual void acquireNextSwapchainImage() = 0;
 	virtual void presentSwapchainImage() = 0;
 	virtual void beginRenderPass(const std::span<RenderPassAttachment>& attachments) = 0;
-	virtual void beginRenderPassSwapchain() = 0;
+	virtual void BeginRenderPassSwapchain() = 0;
 	virtual void endRenderPass() = 0;
 	
 	/* Synchronization */
-	virtual void addImageMemoryBarrier(CommandBuffer& cmdBuffer, Texture& texture, ImageLayout newImageLayout) = 0;
+	virtual void AddImageMemoryBarrier(CommandBuffer& cmdBuffer, Texture& texture, ImageLayout newImageLayout) = 0;
 
 	/* An execution dependency is a pipeline barrier without any memory access dependency flags */
 	virtual void AddExecutionDependency(CommandBuffer& cmdBuffer, PipelineStage srcStage, PipelineStage dstStage) = 0;

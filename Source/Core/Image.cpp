@@ -13,14 +13,16 @@ void Image::SetData(unsigned char* imdata)
     {
         data.resize(imageInfo.width * imageInfo.height * imageInfo.channels * sizeof(unsigned char));
         memcpy(data.data(), imdata, data.size());
+        free(imdata);
     }
+
 }
 
 void Image::LoadFromFile(std::string filename)
 {
     stbi_info(filename.c_str(), &imageInfo.width, &imageInfo.height, &imageInfo.channels);
     
-    int req_comp = 0;
+    int req_comp = 4;
 
     if (imageInfo.channels == 3)
     {
@@ -30,7 +32,6 @@ void Image::LoadFromFile(std::string filename)
 
     unsigned char* imdata = stbi_load(filename.c_str(), &imageInfo.width, &imageInfo.height, nullptr, req_comp);
     SetData(imdata);
-    free(imdata);
 }
 
 void Image::LoadFromMemory(unsigned char* buffer, size_t bufferSizeBytes)
@@ -46,5 +47,4 @@ void Image::LoadFromMemory(unsigned char* buffer, size_t bufferSizeBytes)
 
     unsigned char* imdata = stbi_load_from_memory(buffer, bufferSizeBytes, &imageInfo.width, &imageInfo.height, nullptr, req_comp);
     SetData(imdata);
-    free(imdata);
 }
