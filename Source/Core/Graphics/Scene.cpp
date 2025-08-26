@@ -15,6 +15,12 @@ bool Scene::AddModel(RenderBackend& renderBackend, const char* modelPath)
 {
 	ENGINE_ASSERT(m_isInitialized);
 
+	if (modelPath == nullptr)
+	{
+		LOG_ERROR("Could not load model, invalid path.");
+		return false;
+	}
+
 	std::shared_ptr<Model> model = std::make_unique<Model>(modelPath);
 	if (model->LoadFromFile(renderBackend, *this, modelPath))
 	{
@@ -27,24 +33,26 @@ bool Scene::AddModel(RenderBackend& renderBackend, const char* modelPath)
 
 void Scene::Update(float deltaTimeMs)
 {
-	CPUTimer::Start("Scene::Update::Animate");
+	CPUTimer::Start("Scene::Update()");
+
+	CPUTimer::Start("Scene::Update::Animate()");
 	for (std::shared_ptr<Model>& model : m_Models)
 	{
 		model->Animate(0);
 	}
-	CPUTimer::Stop("Scene::Update::Animate");
+	CPUTimer::Stop("Scene::Update::Animate()");
 
 	CPUTimer::Start("Scene::Update m_RootNode->Update");
 	m_RootNode->Update(deltaTimeMs);
 	CPUTimer::Stop("Scene::Update m_RootNode->Update");
 
-	CPUTimer::Start("Scene::Update::m_LightingManager->Update()");
 	m_LightingManager->Update();
-	CPUTimer::Stop("Scene::Update::m_LightingManager->Update()");
+	CPUTimer::Stop("Scene::Update()");
 }
 
 void Scene::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, DescriptorSet& frameDescriptorSet, const ForwardRenderer& forwardRenderer)
 {
+	CPUTimer::Start("Scene::Draw()");
 	const GraphicsPipeline& staticMeshGraphicsPipeline = forwardRenderer.GetStaticMeshGraphicsPipeline();
 
 	renderBackend.BindPipeline(cmdBuffer, staticMeshGraphicsPipeline);
@@ -54,6 +62,7 @@ void Scene::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, Descrip
 	renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
 
 	m_RootNode->Draw(renderBackend, cmdBuffer, staticMeshGraphicsPipeline);
+	CPUTimer::Stop("Scene::Draw()");
 }
 
 void Scene::AddPointLight(glm::vec3 position, glm::vec3 color, float radius)

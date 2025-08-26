@@ -4,7 +4,7 @@
 #include <Core/Window/Input.h>
 
 
-CameraControllerBase::CameraControllerBase() : m_TranslationSensitivity(0.05f), m_RotationSensitivity(0.1f)
+CameraControllerBase::CameraControllerBase() : m_TranslationSensitivity(0.05f), m_RotationSensitivity(0.15f)
 {
 }
 
@@ -12,10 +12,8 @@ void CameraControllerBase::Update(float cpuDeltaTimeMS)
 {
 	InputManager& inputManager = InputManager::Get();
 
-	static const float rotationAmount = 10.0f * cpuDeltaTimeMS;
-	static const float translationAmount = 0.05f * cpuDeltaTimeMS;
-
-	printf("%f\n", cpuDeltaTimeMS);
+	static const float rotationAmount = m_RotationSensitivity * cpuDeltaTimeMS;
+	static const float translationAmount = m_TranslationSensitivity * cpuDeltaTimeMS;
 
 	if (inputManager.IsKeyDown(EngineKey::UpArrow))
 	{

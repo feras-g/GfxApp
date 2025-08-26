@@ -31,59 +31,25 @@ void SceneGraphSample::SampleInit()
 {
 	RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
 
-	const char* modelPath[]
+
+	std::map<const char*, const char*> scenes
 	{
-		{ "test/mousePicking/mousePickingTest.glb"},
-		{ "test/mousePicking/shapes.glb"},
-		{ "sponza-gltf-pbr/sponza.glb"},
-		{ "sphere/sphere.gltf"},
-		{ "bistro/glb/bistro.glb"},
-		{ "test/animation/simple_vertex_skinning.gltf"},
-		{ "test/animation/simple_animation.gltf"},
-		{ "CesiumMan/CesiumMan.gltf"},
-		{ "test/animation/mixamo/racer/racer.gltf"},
-		{ "grid/grid.gltf"},
-		{ "buster_drone/scene.gltf"},
-		{ "countach/scene.gltf"},
-		{ "porsche/scene.glb"},
-		{ "test/hierarchy/testParentChild.glb"},
-		{ "VirtualCity/glTF/VirtualCity.gltf"},
-		{ "debug_meshes/spotlight_cone.glb"},
-		{ "debug_meshes/unit_sphere.glb"},
-		{ "test/lighting/PointLightIntensityTest.glb"},
-		{ "test/nodes/OrientationTest.glb"},
-		{ "powerplant/powerplant.gltf"},
+		{ "Sponza",  { "sponza-gltf-pbr/sponza.glb"} },
+		{ "Bistro",  { "bistro/glb/bistro.glb"} },
+		{ "Powerplant", { "powerplant/powerplant.gltf"} }
 	};
 
-	enum modelNames
+	std::map<const char*, const char*> testScenes
 	{
-		TEST_MOUSE_PICKING,
-		TEST_MOUSE_PICKING_V2,
-		SPONZA,
-		UNIT_SPHERE,
-		BISTRO,
-		SIMPLE_VERTEX_SKINNING,
-		SIMPLE_ANIMATION,
-		CESIUM_MAN,
-		MIXAMO_RACER,
-		GRID,
-		BUSTER_DRONE,
-		COUNTACH,
-		PORSCHE,
-		TEST_HIERARCHY_PARENT_CHILD,
-		VIRTUAL_CITY,
-		DEBUG_MESH_CONE,
-		DEBUG_MESH_SPHERE,
-		TEST_POINT_LIGHT_INTENSITY,
-		TEST_NODE_ORIENTATION,
-		POWERPLANT,
+		{ "Animation Simple Vertex Skinning", { "test/animation/simple_vertex_skinning.gltf"} },
+		{ "Animation Simple Animation Keyframes", { "test/animation/simple_animation.gltf"} },
 	};
 
 	m_Scene.Init(renderBackend);
 	//m_Scene.AddModel(renderBackend, modelPath[UNIT_SPHERE]);
 	//m_Scene.AddModel(renderBackend, modelPath[GRID]);
 	//m_Scene.AddModel(renderBackend, modelPath[TEST_POINT_LIGHT_INTENSITY]);
-	m_Scene.AddModel(renderBackend, modelPath[BISTRO]);
+	m_Scene.AddModel(renderBackend, scenes["Sponza"]);
 
 	m_Scene.AddDirectionalLight({ 0.8f, 0.8f, 0.8f}, { 0.0f, 1.0f, 0.0f });
 
@@ -109,18 +75,11 @@ void SceneGraphSample::Update(float deltaTimeMs, float timeMs)
 	UI::ShowSceneLightingManager(m_Scene);
 	UI::ShowShaderEditor();
 	UI::ShowGizmo(*m_CommonRenderResources.pActiveCamera);
+	UI::ShowTimeSamplesPlot(CPUTimer::GetTimerStatsArray());
 
 	m_CommonRenderResources.pActiveCamera->ShowSettingsUI();
 
-	CPUTimer::Start("m_Scene.Update");
 	m_Scene.Update(deltaTimeMs);
-	CPUTimer::Stop("m_Scene.Update");
-
-	UI::ShowTimeSamplesPlot(CPUTimer::GetTimeSamples("m_Scene.Update"));
-	UI::ShowTimeSamplesPlot(CPUTimer::GetTimeSamples("m_Scene.Draw"));
-	UI::ShowTimeSamplesPlot(CPUTimer::GetTimeSamples("Scene::Update::Animate"));
-	UI::ShowTimeSamplesPlot(CPUTimer::GetTimeSamples("Scene::Update m_RootNode->Update"));
-	UI::ShowTimeSamplesPlot(CPUTimer::GetTimeSamples("Scene::Update::m_LightingManager->Update()"));
 }
 
 void SceneGraphSample::Render()
@@ -134,9 +93,7 @@ void SceneGraphSample::Render()
 
 	{
 		m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
-		CPUTimer::Start("m_Scene.Draw");
 		m_Scene.Draw(renderBackend, cmdBuffer, frameDescriptorSet, m_ForwardRenderer);
-		CPUTimer::Stop("m_Scene.Draw");
 		m_ForwardRenderer.endRenderPass(renderBackend, cmdBuffer);
 	}
 

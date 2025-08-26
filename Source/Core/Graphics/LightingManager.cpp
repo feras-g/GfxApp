@@ -3,6 +3,7 @@
 #include "Core/Util/Logger.h"
 #include "Core/Graphics/Gltf.hpp"
 #include "Core/Graphics/Mesh.h"
+#include "Core/Util/Timer.h"
 
 static Mesh m_DebugMeshPointLight;
 static Mesh m_DebugMeshSpotLight;
@@ -78,8 +79,10 @@ unsigned int LightingManager::GetLightsCount()
 
 void LightingManager::Update()
 {
+	CPUTimer::Start("LightingManager::Update()");
 	memcpy(m_LightsBufferGPU.mapPtr, m_Lights.data(), kMaxLightsCount * sizeof(Light));
 	memcpy(m_LightsCountBufferGPU.mapPtr, &m_ActiveLightsCount, sizeof(m_ActiveLightsCount));
+	CPUTimer::Stop("LightingManager::Update()");
 }
 
 int LightingManager::AddPointLight()

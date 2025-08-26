@@ -26,56 +26,63 @@ double Timer::GetTimeMs()
 
 void CPUTimer::Start(const char* label)
 {
-	if (m_IsTimerInit == false)
+	if (m_IsTimerInitialized == false)
 	{
 		m_Timer.Init();
-		m_IsTimerInit = true;
+		m_IsTimerInitialized = true;
 	}
 
-	m_MapLabelToSamplesArray[label].label = label;
-	m_MapLabelToSamplesArray[label].SetCurrentSampleTime(m_Timer.GetTimeMs());
+	if (m_LabelToTimersArrayIndex.find(label) == m_LabelToTimersArrayIndex.end())
+	{
+		m_LabelToTimersArrayIndex[label] = m_TimerStatsArray.size();
+		m_TimerStatsArray.push_back(TimerStats(label));
+	}
+
+	m_TimerStatsArray[m_LabelToTimersArrayIndex[label]].SetCurrentSampleTime(m_Timer.GetTimeMs());
 }
 
 void CPUTimer::Stop(const char* label)
 {
-	if (label == nullptr)
+	if (label == nullptr || (m_LabelToTimersArrayIndex.find(label) == m_LabelToTimersArrayIndex.end()))
 	{
 		return;
 	}
 
-	const float startTime = m_MapLabelToSamplesArray[label].GetCurrentSampleTime();
+	TimerStats& timerStats = m_TimerStatsArray[m_LabelToTimersArrayIndex[label]];
 
-	m_MapLabelToSamplesArray[label].SetCurrentSampleTime(m_Timer.GetTimeMs() - startTime);
-	m_MapLabelToSamplesArray[label].IncrementSampleIndex();
+	const float startTime = timerStats.GetCurrentSampleTime();
+
+	timerStats.SetCurrentSampleTime(m_Timer.GetTimeMs() - startTime);
+	timerStats.IncrementSampleIndex();
 }
 
-void TimeSamples::SetCurrentSampleTime(float currTime)
+void TimerStats::SetCurrentSampleTime(float currTime)
 {
-	m_Times[currSampleIndex] = currTime;
+	m_Times[m_CurrentSampleIndex] = currTime;
 }
 
-float TimeSamples::GetCurrentSampleTime()
+float TimerStats::GetCurrentSampleTime()
 {
-	return m_Times[currSampleIndex];
+	return m_Times[m_CurrentSampleIndex];
 }
 
-void TimeSamples::IncrementSampleIndex()
+void TimerStats::IncrementSampleIndex()
 {
-	if (currSampleIndex == 0)
+	if (m_CurrentSampleIndex == 0)
 	{
-		minTime = 0.0f;
-		maxTime = 0.0f;
-		accumulatedTime = 0.0f;
+		m_Min = 0.0f;
+		m_Max = 0.0f;
+		m_Sum = 0.0f;
 	}
 
-	if (currSampleIndex == maxSampleCount - 1)
+	if (m_CurrentSampleIndex == s_MaxSampleCount - 1)
 	{
-		avgTime = accumulatedTime / maxSampleCount;
+		m_Avg = m_Sum / s_MaxSampleCount;
 	}
 
 
-	minTime = std::min(minTime, m_Times[currSampleIndex]);
-	maxTime = std::max(maxTime, m_Times[currSampleIndex]);
-	accumulatedTime += m_Times[currSampleIndex];
-	currSampleIndex = (currSampleIndex + 1) % maxSampleCount;
+	m_Min = std::min(m_Min, m_Times[m_CurrentSampleIndex]);
+	m_Max = std::max(m_Max, m_Times[m_CurrentSampleIndex]);
+	m_Sum += m_Times[m_CurrentSampleIndex];
+	m_CurrentSampleIndex = (m_CurrentSampleIndex + 1) % s_MaxSampleCount;
 }

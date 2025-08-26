@@ -120,7 +120,7 @@ public:
 	static void ShowShaderEditor();
 	static void ShowSceneLightingManager(Scene& scene);
 
-	static void ShowTimeSamplesPlot(TimeSamples* sample);
+	static void ShowTimeSamplesPlot(std::span<TimerStats> timerStats);
 
 	/* Mouse position inside the viewport window */
 	static inline glm::vec2 viewportMousePos;

@@ -666,13 +666,17 @@ void UI::ShowSceneLightingManager(Scene& scene)
     UIManager::EndWindow();
 }
 
-void UI::ShowTimeSamplesPlot(TimeSamples* samples)
+void UI::ShowTimeSamplesPlot(std::span<TimerStats> timerStats)
 {
-    if (samples)
+    if (UIManager::BeginWindow("Timing Stats"))
     {
-        ImGui::Text("average: %f ms, max: %f ms", samples->GetAvg(), samples->GetMax());
-        ImGui::PlotLines(samples->label, samples->GetArray().data(), samples->GetArray().size());
+        for (TimerStats& timer : timerStats)
+        {
+            ImGui::Text("CPU average: %f ms, max: %f ms", timer.GetAvg(), timer.GetMax());
+            ImGui::PlotLines(timer.GetName(), timer.GetArray().data(), timer.GetArray().size());
+        }
     }
+    UIManager::EndWindow();
 }
 
 void UI::ShowMainMenuBar()
