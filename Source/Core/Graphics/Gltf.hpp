@@ -23,7 +23,7 @@ protected:
 	/* Translates and creates cgltf_material/textures to the engine Material/Texture objects */
 	static void CreateMaterials(RenderBackend& renderBackend, Model& model, cgltf_material* cgltfMaterials, size_t cgltfMaterialsCount);
 	static void CreateTextures(RenderBackend& renderBackend, Model& model, cgltf_texture* gltfTextures, uint32_t textureCount);
-	static void CreateAnimations(Model& model, cgltf_animation* animation, uint32_t animationsCount);
+	static void CreateAnimations(Scene& scene, Model& model, cgltf_animation* animation, uint32_t animationsCount);
 	static void CreateMeshes(RenderBackend& renderBackend, Model& model);
 	static void TraverseGltfNodes(Scene& scene, Model& model, const cgltf_node& cgltfNode, int parentNodeIndex);
 	static void CreateSceneNodeFromGltfNode(Scene& scene, Model& model, const cgltf_node& cgltfNode, std::shared_ptr<SceneNode> pNode);

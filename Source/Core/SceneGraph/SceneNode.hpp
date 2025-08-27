@@ -59,7 +59,6 @@ public:
 	Mesh* m_Mesh = nullptr;
 	Joint* m_Joint = nullptr;
 	Light* m_Light = nullptr;
-	Model* m_Model = nullptr;
 
 	glm::vec3 m_Translation{ 1.0f,1.0f,1.0f };
 	glm::quat m_Rotation{ 0.0f, 0.0f, 0.0f, 1.0f };

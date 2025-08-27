@@ -25,6 +25,19 @@ bool Scene::AddModel(RenderBackend& renderBackend, const char* modelPath)
 	if (model->LoadFromFile(renderBackend, *this, modelPath))
 	{
 		m_Models.push_back(model);
+
+		for (size_t i = 0; i < m_Nodes.size(); i++)
+		{
+			if (m_Nodes[i]->m_Mesh != nullptr)
+			{
+				m_MeshNodesIndices.push_back(i);
+			}
+		}
+
+		LOG_INFO("Scene \"{}\" : ", modelPath);
+		LOG_INFO("{} nodes", m_Nodes.size());
+		LOG_INFO("{} mesh nodes", m_MeshNodesIndices.size());
+
 		return true;
 	}
 
@@ -61,7 +74,11 @@ void Scene::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, Descrip
 
 	renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
 
-	m_RootNode->Draw(renderBackend, cmdBuffer, staticMeshGraphicsPipeline);
+	for (size_t meshNodeIndex : m_MeshNodesIndices)
+	{
+		m_Nodes[meshNodeIndex]->Draw(renderBackend, cmdBuffer, staticMeshGraphicsPipeline);
+	}
+	
 	CPUTimer::Stop("Scene::Draw()");
 }
 
@@ -132,4 +149,14 @@ LightingManager* Scene::GetLightingManager()
 SceneNode& Scene::GetRootNode()
 {
 	return *m_RootNode.get();
+}
+
+void Scene::AddNode(std::shared_ptr<SceneNode> node)
+{
+	m_Nodes.push_back(node);
+}
+
+std::shared_ptr<SceneNode> Scene::GetNode(size_t nodeIndex) const
+{
+	return m_Nodes[nodeIndex];
 }

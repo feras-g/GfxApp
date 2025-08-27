@@ -49,7 +49,7 @@ void SceneGraphSample::SampleInit()
 	//m_Scene.AddModel(renderBackend, modelPath[UNIT_SPHERE]);
 	//m_Scene.AddModel(renderBackend, modelPath[GRID]);
 	//m_Scene.AddModel(renderBackend, modelPath[TEST_POINT_LIGHT_INTENSITY]);
-	m_Scene.AddModel(renderBackend, scenes["Sponza"]);
+	m_Scene.AddModel(renderBackend, scenes["Bistro"]);
 
 	m_Scene.AddDirectionalLight({ 0.8f, 0.8f, 0.8f}, { 0.0f, 1.0f, 0.0f });
 

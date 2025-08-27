@@ -39,6 +39,9 @@ public:
 	bool IsSkinned() { return not m_Skins.empty(); }
 
 	void SetRootNode(std::shared_ptr<SceneNode> rootNode) { m_RootNode = rootNode; }
+
+	std::vector<Mesh> GetMeshes() { return m_Meshes; }
+
 public:
 	std::shared_ptr<SceneNode> GetRootNode() { return m_RootNode; }
 

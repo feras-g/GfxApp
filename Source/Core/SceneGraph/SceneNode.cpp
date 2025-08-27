@@ -52,12 +52,6 @@ m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm
 	m_Name += std::string(name);
 }
 
-SceneNode::SceneNode(Model* model, std::string name) : m_Parent(nullptr), m_Mesh(nullptr), m_Model(model), m_Name(name),
-m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm::mat4>()), m_InverseBindMatrix({ 0 }), m_Translation({ 0 }), m_Rotation(glm::identity<glm::quat>()), m_Scale({ 1 }), m_IsLocalTransformDirty(false)
-{
-	m_Name = "[MODEL] " + std::string(name);
-}
-
 void SceneNode::AddChild(std::shared_ptr<SceneNode> child)
 {
 	m_Children.push_back(child);
@@ -116,36 +110,26 @@ void SceneNode::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, con
 	static constexpr uint32_t MESH_DESCRIPTOR_SET_INDEX = 1;
 	static constexpr uint32_t MESH_JOINTS_DESCRIPTOR_SET_INDEX = 3;
 
-	Mesh* pMesh = m_Mesh;
-
 	Mesh* pLastMesh = nullptr;
 
-	if (pMesh != nullptr)
+	if (m_Mesh != pLastMesh)
 	{
-		if (pMesh != pLastMesh)
-		{
-			renderBackend.BindVertexBuffer(cmdBuffer, pMesh->GetVertexBuffer());
-			renderBackend.BindIndexBuffer(cmdBuffer, pMesh->GetIndexBuffer());
-			renderBackend.BindDescriptorSet(cmdBuffer, MESH_DESCRIPTOR_SET_INDEX, graphicsPipeline, pMesh->GetDescriptorSet());
-			//renderBackend.BindDescriptorSet(cmdBuffer, MESH_JOINTS_DESCRIPTOR_SET_INDEX, graphicsPipeline, pMesh->GetDescriptorSet());
+		renderBackend.BindVertexBuffer(cmdBuffer, m_Mesh->GetVertexBuffer());
+		renderBackend.BindIndexBuffer(cmdBuffer, m_Mesh->GetIndexBuffer());
+		renderBackend.BindDescriptorSet(cmdBuffer, MESH_DESCRIPTOR_SET_INDEX, graphicsPipeline, m_Mesh->GetDescriptorSet());
+		//renderBackend.BindDescriptorSet(cmdBuffer, MESH_JOINTS_DESCRIPTOR_SET_INDEX, graphicsPipeline, pMesh->GetDescriptorSet());
 
-			pLastMesh = pMesh;
-		}
-
-		MeshPrimitive::PushConstant meshPushConstant;
-		meshPushConstant.worldMatrix = m_WorldTransform;
-		for (const MeshPrimitive& submesh : pMesh->GetSubMeshList())
-		{
-			meshPushConstant.materialId = submesh.materialId;
-			meshPushConstant.debugColor = submesh.debugColor;
-			renderBackend.PushConstants(cmdBuffer, graphicsPipeline, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 0, sizeof(MeshPrimitive::PushConstant), &meshPushConstant);
-			renderBackend.DrawIndexed(submesh.indexCount, 1, submesh.firstIndex, 0);
-		}
+		pLastMesh = m_Mesh;
 	}
 
-	for (std::shared_ptr<SceneNode> child : m_Children)
+	MeshPrimitive::PushConstant meshPushConstant;
+	meshPushConstant.worldMatrix = m_WorldTransform;
+	for (const MeshPrimitive& submesh : m_Mesh->GetSubMeshList())
 	{
-		child->Draw(renderBackend, cmdBuffer, graphicsPipeline);
+		meshPushConstant.materialId = submesh.materialId;
+		meshPushConstant.debugColor = submesh.debugColor;
+		renderBackend.PushConstants(cmdBuffer, graphicsPipeline, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 0, sizeof(MeshPrimitive::PushConstant), &meshPushConstant);
+		renderBackend.DrawIndexed(submesh.indexCount, 1, submesh.firstIndex, 0);
 	}
 }
 

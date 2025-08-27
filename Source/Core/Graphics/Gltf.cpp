@@ -181,7 +181,7 @@ Sampler GetSampler(RenderBackend& renderBackend, cgltf_sampler* pSampler)
 static std::unordered_map<cgltf_texture*, TextureInfo> s_cgltfTextureToTextureInfo;
 static std::unordered_map<cgltf_material*, Material> s_cgltfMaterialToMaterial; // Maps a cgltf_material pointer to the create Material object (useful to avoid create multiple time the same material)
 static std::unordered_map<cgltf_material*, size_t> s_cgltfMaterialToMaterialId;
-static std::unordered_map<cgltf_node const *, std::shared_ptr<SceneNode>> s_cgltfNodeToSceneNode; /* SceneNode index into the scene's node array */
+static std::unordered_map<cgltf_node const *, std::shared_ptr<SceneNode>> s_cgltfNodeToSceneNodeIndex; /* SceneNode index into the scene's node array */
 static std::vector<Image> s_Images;
 static std::vector<MeshGeometryData> s_MeshGeometryData;
 static SceneNode* s_RootNode;
@@ -191,7 +191,7 @@ static SceneNode* s_RootNode;
 */
 static std::shared_ptr<SceneNode> GetSceneNodeFromGltfNode(cgltf_node const& cgltfNode)
 {
-	return s_cgltfNodeToSceneNode.at(&cgltfNode);
+	return s_cgltfNodeToSceneNodeIndex.at(&cgltfNode);
 }
 
 static void LoadGltfImages(std::string textureDirectory, cgltf_texture* gltfTextures, uint32_t textureCount);
@@ -238,16 +238,19 @@ bool GLTFImporter::LoadModelFromFile(RenderBackend& renderBackend, Scene& scene,
 			/*
 				Links cgltf_node* -> SceneNode*
 			*/
-			for (size_t nodeIndex = 0; nodeIndex < data->nodes_count; nodeIndex++)
+			for (size_t i = 0; i < data->nodes_count; i++)
 			{
+				cgltf_node& cgltfNode = data->nodes[i];
 				std::shared_ptr<SceneNode> node = std::make_shared<SceneNode>("");
-				
-				if (data->nodes[nodeIndex].parent == nullptr)
+
+				scene.AddNode(node);
+
+				if (cgltfNode.parent == nullptr)
 				{
 					model.SetRootNode(node);
 				}
-				
-				s_cgltfNodeToSceneNode[&data->nodes[nodeIndex]] = node;
+
+				s_cgltfNodeToSceneNodeIndex[&data->nodes[i]] = node;
 			}
 
 			/* Traverse cgltf_nodes to populate SceneNode array with data */
@@ -262,7 +265,7 @@ bool GLTFImporter::LoadModelFromFile(RenderBackend& renderBackend, Scene& scene,
 				}
 			}
 
-			CreateAnimations(model, data->animations, (uint32_t)data->animations_count);
+			CreateAnimations(scene, model, data->animations, (uint32_t)data->animations_count);
 
 			cgltf_free(data);
 		}
@@ -617,7 +620,7 @@ static void LoadGltfImages(std::string textureDirectory, cgltf_texture* gltfText
 }
 
 /* Has to be called after all nodes are loaded/processed */
-void GLTFImporter::CreateAnimations(Model& model, cgltf_animation* cgltfAnimation, uint32_t animationsCount)
+void GLTFImporter::CreateAnimations(Scene& scene, Model& model, cgltf_animation* cgltfAnimation, uint32_t animationsCount)
 {
 	std::vector<AnimationData>& animations = model.m_Animations;
 
@@ -999,7 +1002,7 @@ static void DestroyStaticResources()
 	s_cgltfTextureToTextureInfo.clear();
 	s_cgltfMaterialToMaterial.clear();
 	s_cgltfMaterialToMaterialId.clear();
-	s_cgltfNodeToSceneNode.clear();
+	s_cgltfNodeToSceneNodeIndex.clear();
 	s_MeshGeometryData.clear();
 	s_Images.clear();
 }
