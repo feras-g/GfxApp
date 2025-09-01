@@ -125,7 +125,7 @@ void ForwardRenderer::CreateGraphicsPipeline(RenderBackend& renderBackend, Commo
 	m_SkinnedMeshGraphicsPipeline.desc.vertexInputState.vertexAttributes = std::span(SkinnedMeshVertex::attributes);
 	m_SkinnedMeshGraphicsPipeline.desc.VS = m_SkinnedMeshVertexShader.GetGfxApiResourceHandle();
 	m_SkinnedMeshGraphicsPipeline.desc.FS = m_RendererDesc.fragmentShader.GetGfxApiResourceHandle();
-	m_SkinnedMeshGraphicsPipeline.desc.descriptorSetLayouts = { rendererCommon.perFrameDataDescriptorLayout, Mesh::GetOrCreateDescriptorSetLayout(renderBackend), LightingManager::GetOrCreateDescriptorSetLayout(renderBackend), Model::GetOrCreateSkinnedMeshDescriptorSetLayout(renderBackend) };
+	m_SkinnedMeshGraphicsPipeline.desc.descriptorSetLayouts = { rendererCommon.perFrameDataDescriptorLayout, Mesh::GetOrCreateDescriptorSetLayout(renderBackend), LightingManager::GetOrCreateDescriptorSetLayout(renderBackend), Mesh::GetOrCreateSkinnedMeshDescriptorSetLayout(renderBackend) };
 	m_SkinnedMeshGraphicsPipeline.desc.pushConstantRanges.assign(pushConstantRanges.begin(), pushConstantRanges.end());
 	m_SkinnedMeshGraphicsPipeline.desc.rasterizationState.frontFace = frontFace;
 	m_SkinnedMeshGraphicsPipeline.desc.rasterizationState.cullMode = cullMode;

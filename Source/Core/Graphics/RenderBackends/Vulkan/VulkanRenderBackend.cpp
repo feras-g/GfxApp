@@ -294,7 +294,7 @@ void VulkanRenderBackend::CreateTexture(Texture& texture, void* initialData, siz
 
 		VulkanBuffer* pVulkanBuffer = m_BufferManager.GetResourcePtr(imageStagingBuffer.GetGfxApiResourceHandle());
 		ENGINE_ASSERT(pVulkanBuffer);
-		void* imageStagingBufferPtr = mapBuffer(imageStagingBuffer, 0, VK_WHOLE_SIZE);
+		void* imageStagingBufferPtr = MapBuffer(imageStagingBuffer, 0, VK_WHOLE_SIZE);
 		memcpy(imageStagingBufferPtr, initialData, initialDataSize);
 		unmapBuffer(imageStagingBuffer);
 
@@ -1018,29 +1018,34 @@ void VulkanRenderBackend::UpdateVulkanDescriptorSet(const VulkanDescriptorSet& v
 	}
 }
 
-void VulkanRenderBackend::CreateBuffer(Buffer& buffer, const void* initialData, size_t initialDataSize)
+void VulkanRenderBackend::CreateBuffer(Buffer& buffer)
 {
-	if (initialData != nullptr && !!(buffer.desc.usageFlags & BufferUsage::BU_TRANSFER_DST) == false)
+	buffer.SetGfxApiResourceHandle(CreateVulkanBuffer(buffer.debugName, buffer.desc));
+	VulkanBuffer* pVulkanBuffer = m_BufferManager.GetResourcePtr(buffer.GetGfxApiResourceHandle());
+	ENGINE_ASSERT(pVulkanBuffer);
+}
+
+void VulkanRenderBackend::CreateBuffer(Buffer& buffer, const void* data, size_t dataSizeBytes)
+{
+	if (data != nullptr && !!(buffer.desc.usageFlags & BufferUsage::BU_TRANSFER_DST) == false)
 	{
 		// Created buffer will be a copy destination but user forgot to add TRANSFER_DST as usage
 		buffer.desc.usageFlags = static_cast<BufferUsage>(buffer.desc.usageFlags | BufferUsage::BU_TRANSFER_DST);
 	}
 
-	buffer.SetGfxApiResourceHandle(CreateVulkanBuffer(buffer.debugName, buffer.desc));
-	VulkanBuffer* pVulkanBuffer = m_BufferManager.GetResourcePtr(buffer.GetGfxApiResourceHandle());
-	ENGINE_ASSERT(pVulkanBuffer);
+	CreateBuffer(buffer);
 
 	if ((buffer.desc.memoryTypeFlags & MemoryType::MEMORY_TYPE_HOST_VISIBLE) == MemoryType::MEMORY_TYPE_HOST_VISIBLE)
 	{
-		mapBuffer(buffer, 0, VK_WHOLE_SIZE);
+		MapBuffer(buffer, 0, VK_WHOLE_SIZE);
 	}
 
-	if (initialData != nullptr)
+	if (data != nullptr)
 	{
 		// Create and initiliaze staging buffer
 		Buffer stagingBuffer;
 		stagingBuffer.debugName = "Buffer Staging Buffer";
-		stagingBuffer.desc.sizeBytes = initialDataSize;
+		stagingBuffer.desc.sizeBytes = dataSizeBytes;
 		stagingBuffer.desc.usageFlags = BufferUsage::BU_TRANSFER_SRC;
 		stagingBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
 
@@ -1048,12 +1053,12 @@ void VulkanRenderBackend::CreateBuffer(Buffer& buffer, const void* initialData, 
 		VulkanBuffer * pVulkanStagingBuffer = m_BufferManager.GetResourcePtr(stagingBuffer.GetGfxApiResourceHandle());
 		ENGINE_ASSERT(pVulkanStagingBuffer);
 
-		void* stagingBufferPtr = mapBuffer(stagingBuffer, 0, VK_WHOLE_SIZE);
-		memcpy(stagingBufferPtr, initialData, initialDataSize);
+		void* stagingBufferPtr = MapBuffer(stagingBuffer, 0, VK_WHOLE_SIZE);
+		memcpy(stagingBufferPtr, data, dataSizeBytes);
 		unmapBuffer(stagingBuffer);
 
 		// Copy to device local buffer
-		CopyBuffer(stagingBuffer, buffer, 0, 0, initialDataSize);
+		CopyBuffer(stagingBuffer, buffer, 0, 0, dataSizeBytes);
 	}
 }
 
@@ -1918,7 +1923,7 @@ void VulkanRenderBackend::submitSingleUseCommandBuffer(CommandBuffer cmdBuffer, 
 	VK_ASSERT_SUCCESS(vkResetCommandBuffer(vkCmdBuffer, resetCmdBufferFlags));
 }
 
-void* VulkanRenderBackend::mapBuffer(Buffer& buffer, size_t offsetBytes, size_t sizeBytes)
+void* VulkanRenderBackend::MapBuffer(Buffer& buffer, size_t offsetBytes, size_t sizeBytes)
 {
 	if (buffer.isMapped)
 	{

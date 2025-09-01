@@ -30,15 +30,15 @@ void LightingManager::Init(RenderBackend& renderBackend)
 	GetOrCreateDescriptorSetLayout(renderBackend);
 
 	m_DescriptorSet.debugName = "Lighting Objects Descriptor Set";
-	m_DescriptorSet.AssignLayout(s_DescriptorSetLayout);
+	m_DescriptorSet.SetLayout(s_DescriptorSetLayout);
 	renderBackend.CreateDescriptorSet(m_DescriptorSet);
 	m_DescriptorSet.WriteDescriptorBindingData(0, { { m_LightsBufferGPU.GetGfxApiResourceHandle() , 0, m_LightsBufferGPU.desc.sizeBytes } });
 	m_DescriptorSet.WriteDescriptorBindingData(1, { { m_LightsCountBufferGPU.GetGfxApiResourceHandle() , 0, m_LightsCountBufferGPU.desc.sizeBytes } });
 	renderBackend.UpdateDescriptorSet(m_DescriptorSet);
 
 	/* Persistently map lights buffers as they might be updated often */
-	renderBackend.mapBuffer(m_LightsBufferGPU, 0, m_LightsBufferGPU.desc.sizeBytes);
-	renderBackend.mapBuffer(m_LightsCountBufferGPU, 0, m_LightsCountBufferGPU.desc.sizeBytes);
+	renderBackend.MapBuffer(m_LightsBufferGPU, 0, m_LightsBufferGPU.desc.sizeBytes);
+	renderBackend.MapBuffer(m_LightsCountBufferGPU, 0, m_LightsCountBufferGPU.desc.sizeBytes);
 
 	m_IsInitialized = true;
 }

@@ -36,5 +36,6 @@ private:
 	std::unique_ptr<LightingManager> m_LightingManager;
 	std::unique_ptr<SceneNode> m_RootNode;
 	std::vector<std::shared_ptr<SceneNode>> m_Nodes;
-	std::vector<size_t> m_MeshNodesIndices;
+	std::vector<size_t> m_StaticMeshNodesIndices;
+	std::vector<size_t> m_SkinnedMeshNodesIndices;
 };

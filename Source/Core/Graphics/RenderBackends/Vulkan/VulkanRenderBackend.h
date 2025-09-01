@@ -39,6 +39,7 @@ public:
     virtual bool CreateSwapchain(Swapchain& desc, WindowHandle window) final override;
     virtual void CreateTexture(Texture& texture, void* initialData, size_t initialDataSize, bool generateMipMaps) final override;
     virtual void CreateBuffer(Buffer& buffer, const void* initialData, size_t initialDataSize) final override;
+    virtual void CreateBuffer(Buffer& buffer) final override;
     virtual bool CreateShader(Shader& shader) final override;
     virtual bool CreateGraphicsPipeline(GraphicsPipeline& graphicsPipeline) final override;
 
@@ -68,7 +69,7 @@ public:
     void submitSingleUseCommandBuffer(CommandBuffer cmdBuffer, QueueFamily queueFamily) final override;
 
     /* Buffer */
-    virtual void* mapBuffer(Buffer& buffer, size_t offsetBytes, size_t sizeBytes) final override;
+    virtual void* MapBuffer(Buffer& buffer, size_t offsetBytes, size_t sizeBytes) final override;
     virtual void unmapBuffer(Buffer& buffer) final override;
 
     static VulkanContext getVulkanContext();

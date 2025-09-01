@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <memory>
 
 #include <glm/mat4x4.hpp>
 #include <glm/ext/matrix_transform.hpp>
@@ -15,6 +16,7 @@
 #include <Core/Util/Assert.hpp>
 #include <Core/Graphics/RenderBackends/RenderBackend.h>
 #include <Core/Graphics/DescriptorSet.hpp>
+#include <Core/Graphics/VertexDesc.hpp>
 
 class RenderBackend;
 
@@ -36,7 +38,7 @@ public:
 	 *	@param vertices		The mesh vertices
 	 *	@param indices		The mesh indices
 	 *	@param triangles	The mesh triangles, in triplets of indices
-	 *	@param subMeshes	The subMeshes, if empty, the mesh is drawn with the default vertex/index count
+	 *	@param subMeshes	The subMeshes, if empty, the mesh is drawn using the vertex/index count
 	 */
 	template<typename T>
 	void CreateFromData(RenderBackend& renderBackend, const std::string& name, const std::vector<T>& vertices, const std::vector<uint32_t>& indices, const  std::vector<TriangleIndices>& triangles, const std::vector<MeshPrimitive> subMeshes = {});
@@ -47,22 +49,22 @@ public:
 	void SetMaterialAndTextureDescriptors(RenderBackend& renderBackend, const BufferDescriptor& materialsBufferDescriptor, const std::vector<ImageDescriptor>& textureDescriptors);
 
 	size_t AddInstance(glm::mat4 modelInstance);
-	void clearInstances();
+	void ClearInstances();
 	void UpdateGPUInstanceBuffer();
 	constexpr uint32_t getInstanceCount() const { return m_InstanceCount; }
 	constexpr uint32_t getVertexCount() const { return m_VertexCount; }
 	constexpr uint32_t GetIndexCount() const { return m_IndexCount; }
 
-	void draw(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const;
+	void Draw(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const;
 
 	/*
-	 *	Updates a single instance's dta
+	 *	Updates a single instance's data
 	 *
 	 *	@param renderBackend The render backend, needed to update the instance buffer
 	 *  @param instanceIndex The index of the instance in the instance buffer
 	 *  @param instanceData	 The new instance data
 	 */
-	void updateInstanceData(RenderBackend& renderBackend, size_t instanceIndex, MeshInstanceData instanceData);
+	void UpdateInstanceData(RenderBackend& renderBackend, size_t instanceIndex, MeshInstanceData instanceData);
 
 	MeshInstanceData & getInstanceData(size_t instanceIndex);
 
@@ -73,6 +75,16 @@ public:
 
 	std::vector<MeshPrimitive>& GetSubMeshList();
 
+	bool IsSkinned() { return m_IsSkinned; }
+	void CreateSkinnedMeshDescriptorSet(RenderBackend& renderBackend);
+	Buffer& GetJointsGPUBuffer();
+	DescriptorSet& GetJointsDescriptorSet();
+	static DescriptorSetLayout& GetOrCreateSkinnedMeshDescriptorSetLayout(RenderBackend& renderBackend);
+
+protected:
+	std::vector<glm::mat4> m_MeshJointMatrices;
+	Buffer m_MeshJointsGPUBuffer;
+	DescriptorSet m_JointsDescriptorSet;
 protected:
 
 	/* 
@@ -112,6 +124,8 @@ protected:
 	BVH m_bvh;
 
 	std::vector<MeshPrimitive> m_SubMeshes;
+
+	bool m_IsSkinned = false;
 };
 
 template<typename T>
@@ -119,6 +133,24 @@ void Mesh::CreateFromData(RenderBackend& renderBackend, const std::string& name,
 {
 	ENGINE_ASSERT(not indices.empty());
 	ENGINE_ASSERT(not vertices.empty());
+
+	if (std::is_same<T, StaticMeshVertex::Element>::value)
+	{
+		m_IsSkinned = false;
+	}
+	else if (std::is_same<T, SkinnedMeshVertex::Element>::value)
+	{
+		m_IsSkinned = true;
+		const size_t maxJointsCount = 256;
+		const size_t jointSizeBytes = sizeof(glm::mat4);
+		m_MeshJointsGPUBuffer.debugName = "Mesh Skeletal Info";
+		m_MeshJointsGPUBuffer.desc.usageFlags = BufferUsage::BU_STORAGE_BUFFER;
+		m_MeshJointsGPUBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
+		m_MeshJointsGPUBuffer.desc.sizeBytes = (uint32_t)(jointSizeBytes * maxJointsCount);
+		renderBackend.CreateBuffer(m_MeshJointsGPUBuffer);
+		renderBackend.MapBuffer(m_MeshJointsGPUBuffer, 0, m_MeshJointsGPUBuffer.desc.sizeBytes);
+		CreateSkinnedMeshDescriptorSet(renderBackend);
+	}
 
 	m_SubMeshes = subMeshes;
 
@@ -200,7 +232,7 @@ void Mesh::CreateFromData(RenderBackend& renderBackend, const std::string& name,
 	m_DescriptorSet.debugName = "Mesh Geometry";
 
 	/* Create descriptor set layout once */
-	m_DescriptorSet.AssignLayout(GetOrCreateDescriptorSetLayout(renderBackend));
+	m_DescriptorSet.SetLayout(GetOrCreateDescriptorSetLayout(renderBackend));
 
 	/* Update descriptor set */
 	m_DescriptorSet.WriteDescriptorBindingData(PER_INSTANCE_DATA_BINDING_INDEX, { { m_MeshInstanceBufferGPU.GetGfxApiResourceHandle(), 0, m_MeshInstanceBufferGPU.desc.sizeBytes } });

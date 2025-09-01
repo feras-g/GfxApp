@@ -91,7 +91,7 @@ public:
 	virtual void BindIndexBuffer(const CommandBuffer& cmdBuffer, const Buffer& indexBuffer) = 0;
 	virtual void BindDescriptorSet(const CommandBuffer& cmdBuffer, uint32_t setIndex, const GraphicsPipeline& graphicsPipeline, const DescriptorSet& descriptorSet) = 0;
 	virtual void BindDescriptorSet(const CommandBuffer& cmdBuffer, uint32_t setIndex, const ComputePipeline& graphicsPipeline, const DescriptorSet& descriptorSet) = 0;
-	virtual void* mapBuffer(Buffer& buffer, size_t offsetBytes, size_t sizeBytes) = 0;
+	virtual void* MapBuffer(Buffer& buffer, size_t offsetBytes, size_t sizeBytes) = 0;
 	virtual void unmapBuffer(Buffer& buffer) = 0;
 
 	/* Return the API specific object handles corresponding to the generic object */
@@ -123,7 +123,7 @@ public:
 	 */
 	virtual bool CreateSwapchain(Swapchain& swapchain, WindowHandle window) = 0;
 
-	/* Creates an API texture stored inside the provided Texture object wrapper
+	/* Creates a texture stored inside the provided Texture object wrapper
 	*
 	* param[in, out] texture		 The texture description and API object wrapper
 	* param[in]		 initialData	 The texture's initial data
@@ -133,32 +133,41 @@ public:
 	*/
 	virtual void CreateTexture(Texture& texture, void* initialData, size_t initialDataSize, bool generateMipMaps) = 0;
 
-	/* Creates an API buffer stored inside the provided Buffer object wrapper
-	*
-	* param[in, out] buffer			 The buffer description and API object wrapper
-	* param[in]		 initialData	 The buffer's initial data
-	* param[in]		 initialDataSize The initial data size in bytes
-	*
-	*/
+	/* Creates an empty buffer
+	 *
+	 * param[in, out] buffer			 The buffer description and API object wrapper
+	 * param[in]		 initialData	 The buffer's initial data
+	 * param[in]		 initialDataSize The initial data size in bytes
+	 *
+	 */
+	virtual void CreateBuffer(Buffer& buffer) = 0;
+
+	/* Creates a buffer and initiliazes it with specified data
+	 *
+	 * param[in, out]	 buffer			 The buffer description and API object wrapper
+	 * param[in]		 initialData	 The buffer's initial data
+	 * param[in]		 initialDataSize The initial data size in bytes
+	 *
+	 */
 	virtual void CreateBuffer(Buffer& buffer, const void* initialData, size_t initialDataSize) = 0;
 
-	/* Copy a buffer to another
-	*
-	* param[in] src The copy source
-	* param[in] dst The copy destination
-	* param[in] srcOffset The offset in bytes in source buffer for the copy 
-	* param[in] dstOffset The offset in bytes in destination buffer for the copy
-	* param[in] copySize  The copy size in bytes
-	*
-	*/
+	/* Copies a buffer onto another
+	 *
+	 * param[in] src The copy source
+	 * param[in] dst The copy destination
+	 * param[in] srcOffset The offset in bytes in source buffer for the copy 
+	 * param[in] dstOffset The offset in bytes in destination buffer for the copy
+	 * param[in] copySize  The copy size in bytes
+	 *
+	 */
 	virtual void CopyBuffer(const Buffer& src, const Buffer& dst, uint32_t srcOffset, uint32_t dstOffset, uint32_t copySize) = 0;
 
-	/* Creates an API shader inside the provided Shader object
-	*
-	* param[in, out] shader			 The shader description and API object wrapper
-	*
-	* return True if resource was created, False if not
-	*/
+	/* Creates a shader inside the provided Shader object
+	 *
+	 * param[in, out] shader			 The shader description and API object wrapper
+	 *
+	 * return True if resource was created, False if not
+	 */
 	virtual bool CreateShader(Shader& shader) = 0;
 
 	/* Creates a graphics pipeline

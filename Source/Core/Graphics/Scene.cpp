@@ -17,7 +17,7 @@ bool Scene::AddModel(RenderBackend& renderBackend, const char* modelPath)
 
 	if (modelPath == nullptr)
 	{
-		LOG_ERROR("Could not load model, invalid path.");
+		LOG_ERROR("Could not load model, path is NULL.");
 		return false;
 	}
 
@@ -30,13 +30,20 @@ bool Scene::AddModel(RenderBackend& renderBackend, const char* modelPath)
 		{
 			if (m_Nodes[i]->m_Mesh != nullptr)
 			{
-				m_MeshNodesIndices.push_back(i);
+				if (m_Nodes[i]->m_Mesh->IsSkinned())
+				{
+					m_SkinnedMeshNodesIndices.push_back(i);
+				}
+				else
+				{
+					m_StaticMeshNodesIndices.push_back(i);
+				}
 			}
 		}
 
 		LOG_INFO("Scene \"{}\" : ", modelPath);
 		LOG_INFO("{} nodes", m_Nodes.size());
-		LOG_INFO("{} mesh nodes", m_MeshNodesIndices.size());
+		LOG_INFO("{} mesh nodes", m_StaticMeshNodesIndices.size());
 
 		return true;
 	}
@@ -51,7 +58,7 @@ void Scene::Update(float deltaTimeMs)
 	CPUTimer::Start("Scene::Update::Animate()");
 	for (std::shared_ptr<Model>& model : m_Models)
 	{
-		model->Animate(0);
+		model->Animate(0, Timer::GetTime());
 	}
 	CPUTimer::Stop("Scene::Update::Animate()");
 
@@ -67,16 +74,32 @@ void Scene::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, Descrip
 {
 	CPUTimer::Start("Scene::Draw()");
 	const GraphicsPipeline& staticMeshGraphicsPipeline = forwardRenderer.GetStaticMeshGraphicsPipeline();
+	const GraphicsPipeline& skinnedMeshGraphicsPipeline = forwardRenderer.GetSkinnedMeshGraphicsPipeline();
 
-	renderBackend.BindPipeline(cmdBuffer, staticMeshGraphicsPipeline);
-	renderBackend.BindDescriptorSet(cmdBuffer, 0, staticMeshGraphicsPipeline, frameDescriptorSet);
-	renderBackend.BindDescriptorSet(cmdBuffer, 2, staticMeshGraphicsPipeline, m_LightingManager->GetDescriptorSet());
+	if (!m_StaticMeshNodesIndices.empty())
+	{
+		renderBackend.BindPipeline(cmdBuffer, staticMeshGraphicsPipeline);
+		renderBackend.BindDescriptorSet(cmdBuffer, 0, staticMeshGraphicsPipeline, frameDescriptorSet);
+		renderBackend.BindDescriptorSet(cmdBuffer, 2, staticMeshGraphicsPipeline, m_LightingManager->GetDescriptorSet());
+		renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
+	}
 
-	renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
-
-	for (size_t meshNodeIndex : m_MeshNodesIndices)
+	for (size_t meshNodeIndex : m_StaticMeshNodesIndices)
 	{
 		m_Nodes[meshNodeIndex]->Draw(renderBackend, cmdBuffer, staticMeshGraphicsPipeline);
+	}
+
+	if (!m_SkinnedMeshNodesIndices.empty())
+	{
+		renderBackend.BindPipeline(cmdBuffer, skinnedMeshGraphicsPipeline);
+		renderBackend.BindDescriptorSet(cmdBuffer, 0, skinnedMeshGraphicsPipeline, frameDescriptorSet);
+		renderBackend.BindDescriptorSet(cmdBuffer, 2, skinnedMeshGraphicsPipeline, m_LightingManager->GetDescriptorSet());
+		renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
+	}
+
+	for (size_t meshNodeIndex : m_SkinnedMeshNodesIndices)
+	{
+		m_Nodes[meshNodeIndex]->Draw(renderBackend, cmdBuffer, skinnedMeshGraphicsPipeline);
 	}
 	
 	CPUTimer::Stop("Scene::Draw()");

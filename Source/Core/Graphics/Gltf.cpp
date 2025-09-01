@@ -275,7 +275,6 @@ bool GLTFImporter::LoadModelFromFile(RenderBackend& renderBackend, Scene& scene,
 			return false;
 		}
 
-		model.CreateSkinnedMeshDescriptorSet(renderBackend);
 		CreateMeshes(renderBackend, model);
 		DestroyStaticResources();
 	}
@@ -347,7 +346,7 @@ void GLTFImporter::CreateMeshes(RenderBackend& renderBackend, Model& model)
 
 	Buffer& materialsGPUBuffer = *model.m_MaterialsGPUBuffer;
 
-	/* Create materials and texture descriptors */
+	/* MATERIALS */
 	size_t materialCount = materials.empty() ? 1 : materials.size();
 	materialsGPUBuffer.debugName = "Scene Materials";
 	materialsGPUBuffer.desc.usageFlags = BufferUsage::BU_STORAGE_BUFFER;
@@ -364,6 +363,8 @@ void GLTFImporter::CreateMeshes(RenderBackend& renderBackend, Model& model)
 	{
 		renderBackend.CreateBuffer(materialsGPUBuffer, materials.data(), sizeof(Material) * materialCount);
 	}
+
+	/* BINDLESS TEXTURES */
 
 	std::vector<ImageDescriptor> textureDescriptorsArray(textures.size());
 	for (size_t i = 0; i < textures.size(); i++)
@@ -730,7 +731,7 @@ static void SetSceneNodeName(std::shared_ptr<SceneNode> sceneNode, cgltf_node co
 	}
 	else
 	{
-		std::string name = "Node_" + std::to_string(nodeIndex++);
+		std::string name = "TransformNode_" + std::to_string(nodeIndex);
 
 		if (cgltfNode.mesh)
 		{
@@ -764,9 +765,15 @@ static void SetSceneNodeName(std::shared_ptr<SceneNode> sceneNode, cgltf_node co
 			}
 		}
 
+		else if (cgltfNode.weights)
+		{
+			name = "WeightsNode_";
+		}
+
 		sceneNode->SetName(name);
 	}
 
+	nodeIndex++;
 }
 
 void GLTFImporter::CreateSceneNodeFromGltfNode(Scene& scene, Model& model, const cgltf_node& cgltfNode, std::shared_ptr<SceneNode> pSceneNode)
@@ -790,28 +797,22 @@ void GLTFImporter::CreateSceneNodeFromGltfNode(Scene& scene, Model& model, const
 	{
 		Skin& skin = model.m_Skins.emplace_back();
 
+		std::shared_ptr<SceneNode> skinNode = GetSceneNodeFromGltfNode(cgltfNode);
+		skinNode->m_Skin = &skin;
+		skin.jointNodes.resize(cgltfNode.skin->joints_count);
+		skin.jointMatrices.resize(cgltfNode.skin->joints_count);
+		skin.inverseBindMatrices.resize(cgltfNode.skin->joints_count);
+
 		for (size_t jointIdx = 0; jointIdx < cgltfNode.skin->joints_count; jointIdx++)
 		{
-			const cgltf_node* cgltfJointNode = cgltfNode.skin->joints[jointIdx];
-
-			std::shared_ptr<SceneNode> pJointSceneNode = GetSceneNodeFromGltfNode(*cgltfJointNode);
-			SetSceneNodeLocalTransform(pJointSceneNode, *cgltfJointNode);
-			skin.jointNodes.push_back(pJointSceneNode);
-
 			/*	To get the global transform of the current joint,
 			 *  we first need to get the global transform of the parent,
 			 *  then multiply it with the local transform of the current joint
 			 */
+			cgltf_node* cgltfJointNode = cgltfNode.skin->joints[jointIdx];
+			skin.jointNodes[jointIdx] = GetSceneNodeFromGltfNode(*cgltfJointNode);
 
-			glm::mat4 globalNodeTransform;
-			glm::mat4 inverseBindMatrix;
-
-			cgltf_node_transform_world(cgltfJointNode, glm::value_ptr(globalNodeTransform));
-			cgltf_accessor_read_float(cgltfNode.skin->inverse_bind_matrices, jointIdx, glm::value_ptr(inverseBindMatrix), 16);
-
-			pJointSceneNode->SetInverseBindMatrix(inverseBindMatrix);
-			pJointSceneNode->m_Joint = &model.m_Joints.emplace_back();
-			pJointSceneNode->m_Joint->matrix = globalNodeTransform * pJointSceneNode->GetInverseBindMatrix();
+			cgltf_accessor_read_float(cgltfNode.skin->inverse_bind_matrices, jointIdx, glm::value_ptr(skin.inverseBindMatrices[jointIdx]), 16);
 		}
 	}
 

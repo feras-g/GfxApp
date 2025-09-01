@@ -19,10 +19,11 @@ struct Joint
 	glm::mat4 matrix = glm::mat4(1.0f);
 };
 
-
 struct Skin
 {
 	std::vector<std::shared_ptr<SceneNode>> jointNodes;
+	std::vector<glm::mat4> jointMatrices;
+	std::vector<glm::mat4> inverseBindMatrices;
 };
 
 enum AnimationPathType { PATH_INVALID, PATH_TRANSLATION, PATH_ROTATION, PATH_SCALE, PATH_WEIGHTS, PATH_COUNT };
@@ -67,4 +68,6 @@ struct AnimationData
 	 *	Input/Output data describe a keyframe, where "input" is the keyframe time and "output" is the value of the transformation applied at this time.
 	 */
 	std::vector<AnimationSampler> samplers;
+
+	void Animate(float time);
 };

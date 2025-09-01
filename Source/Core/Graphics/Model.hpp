@@ -34,7 +34,7 @@ public:
 
 	bool LoadFromFile(RenderBackend& renderBackend, Scene& scene, std::string filename);
 
-	void Animate(size_t animationClipIndex);
+	void Animate(size_t animationClipIndex, float time);
 
 	bool IsSkinned() { return not m_Skins.empty(); }
 
@@ -44,9 +44,6 @@ public:
 
 public:
 	std::shared_ptr<SceneNode> GetRootNode() { return m_RootNode; }
-
-	static DescriptorSetLayout& GetOrCreateSkinnedMeshDescriptorSetLayout(RenderBackend& renderBackend);
-	void CreateSkinnedMeshDescriptorSet(RenderBackend& renderBackend);
 private:
 
 	/* Geometry */
@@ -60,14 +57,10 @@ private:
 
 	/* Animation */
 	std::vector<AnimationData> m_Animations;
-	std::vector<Joint> m_Joints;
 	std::vector<Skin> m_Skins;
 
 	/* Misc */
 	std::vector<std::string> m_MaterialNames;
-
-	std::unique_ptr<Buffer> m_MeshSkeletonGPUBuffer;
-	std::unique_ptr<DescriptorSet> m_JointsDescriptorSet;
 
 	std::unique_ptr<Buffer> m_MaterialsGPUBuffer;
 

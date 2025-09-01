@@ -99,6 +99,18 @@ void SceneNode::Update(float deltaTimeMs)
 		m_WorldTransform = m_LocalTransform;
 	}
 
+	if (m_Skin != nullptr && m_Mesh != nullptr)
+	{
+		for (int i = 0; i < m_Skin->jointNodes.size(); i++)
+		{
+			m_Skin->jointNodes[i]->Update(1.0f);
+			m_Skin->jointMatrices[i] = m_Skin->jointNodes[i]->GetWorldTransform() * m_Skin->inverseBindMatrices[i];
+
+			/* Update joints GPU buffer */
+			memcpy(m_Mesh->GetJointsGPUBuffer().mapPtr, m_Skin->jointMatrices.data(), sizeof(glm::mat4) * m_Skin->jointMatrices.size());
+		}
+	}
+
 	for (std::shared_ptr<SceneNode>& child : m_Children)
 	{
 		child->Update(deltaTimeMs);
@@ -117,7 +129,11 @@ void SceneNode::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, con
 		renderBackend.BindVertexBuffer(cmdBuffer, m_Mesh->GetVertexBuffer());
 		renderBackend.BindIndexBuffer(cmdBuffer, m_Mesh->GetIndexBuffer());
 		renderBackend.BindDescriptorSet(cmdBuffer, MESH_DESCRIPTOR_SET_INDEX, graphicsPipeline, m_Mesh->GetDescriptorSet());
-		//renderBackend.BindDescriptorSet(cmdBuffer, MESH_JOINTS_DESCRIPTOR_SET_INDEX, graphicsPipeline, pMesh->GetDescriptorSet());
+
+		if (m_Mesh->IsSkinned())
+		{
+			renderBackend.BindDescriptorSet(cmdBuffer, MESH_JOINTS_DESCRIPTOR_SET_INDEX, graphicsPipeline, m_Mesh->GetJointsDescriptorSet());
+		}
 
 		pLastMesh = m_Mesh;
 	}
@@ -177,37 +193,17 @@ void SceneNode::SetLocalTransform(glm::mat4 t)
 	m_IsLocalTransformDirty = false;
 }
 
-std::vector<std::shared_ptr<SceneNode>>::const_iterator SceneNode::ChildrenBegin() const
-{
-	return m_Children.begin();
-}
-
-std::vector<std::shared_ptr<SceneNode>>::const_iterator SceneNode::ChildrenEnd() const
-{
-	return m_Children.end();
-}
-
 std::string const& SceneNode::GetName() const
 {
 	return m_Name;
 }
 
-void SceneNode::SetInverseBindMatrix(const glm::mat4& matrix)
+bool SceneNode::IsLeaf()
 {
-	m_InverseBindMatrix = matrix;
+	return m_Children.empty();
 }
 
-glm::mat4 const& SceneNode::GetInverseBindMatrix() const
+std::vector<std::shared_ptr<SceneNode>> SceneNode::GetChildren() const
 {
-	return m_InverseBindMatrix;
-}
-
-bool SceneNode::HasChildren() const
-{
-	return not m_Children.empty();
-}
-
-bool SceneNode::HasParent() const
-{
-	return m_Parent != nullptr;
+	return m_Children;
 }

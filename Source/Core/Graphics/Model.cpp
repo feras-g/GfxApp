@@ -53,7 +53,7 @@ void Model::CreateDescriptorSet(RenderBackend& renderBackend)
 	}
 
 	/* Create descriptor set layout once */
-	m_DescriptorSet->AssignLayout(*m_DescriptorSetLayout);
+	m_DescriptorSet->SetLayout(*m_DescriptorSetLayout);
 
 	static Material m_DefaultMaterial;
 	static Buffer m_DefaultMaterialGPUBuffer;
@@ -99,110 +99,23 @@ void Model::CreateDescriptorSet(RenderBackend& renderBackend)
 	m_DescriptorSet->WriteDescriptorBindingData(BINDLESS_TEXTURES_BINDING_INDEX, { defaultTextureDescriptor });
 }
 
-
-DescriptorSetLayout& Model::GetOrCreateSkinnedMeshDescriptorSetLayout(RenderBackend& renderBackend)
-{
-	static DescriptorSetLayout s_SkinnedMeshDescriptorSetLayout;
-
-	if (not s_SkinnedMeshDescriptorSetLayout.IsValid())
-	{
-		DescriptorBinding jointsBufferBinding = { "Joints", 0, 1, DescriptorType::STORAGE_BUFFER, ShaderStage::SHADER_STAGE_VERTEX };
-		s_SkinnedMeshDescriptorSetLayout.debugName = "Skinned Mesh Descriptor Set Layout";
-		s_SkinnedMeshDescriptorSetLayout.bindings = { jointsBufferBinding };
-		renderBackend.CreateDescriptorSetLayout(s_SkinnedMeshDescriptorSetLayout);
-	}
-
-	return s_SkinnedMeshDescriptorSetLayout;
-}
-
-void Model::CreateSkinnedMeshDescriptorSet(RenderBackend& renderBackend)
-{
-	std::vector<Joint> joints = m_Joints;
-
-	m_MeshSkeletonGPUBuffer = std::make_unique<Buffer>();
-	m_JointsDescriptorSet = std::make_unique<DescriptorSet>();
-
-	/* Skinned Mesh Descriptor Set */
-	if (joints.size() > 0)
-	{
-		m_MeshSkeletonGPUBuffer->debugName = "Mesh Skeletal Info";
-		m_MeshSkeletonGPUBuffer->desc.usageFlags = BufferUsage::BU_STORAGE_BUFFER;
-		m_MeshSkeletonGPUBuffer->desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
-		m_MeshSkeletonGPUBuffer->desc.sizeBytes = (uint32_t)(sizeof(Joint) * joints.size());
-		renderBackend.CreateBuffer(*m_MeshSkeletonGPUBuffer, joints.data(), sizeof(Joint) * joints.size());
-		renderBackend.mapBuffer(*m_MeshSkeletonGPUBuffer, 0, sizeof(Joint) * joints.size());
-
-		BufferDescriptor jointsBufferDescriptor = { m_MeshSkeletonGPUBuffer->GetGfxApiResourceHandle(), 0, m_MeshSkeletonGPUBuffer->desc.sizeBytes };
-
-		GetOrCreateSkinnedMeshDescriptorSetLayout(renderBackend);
-
-		m_JointsDescriptorSet->debugName = "Model with Skinning";
-		m_JointsDescriptorSet->AssignLayout(GetOrCreateSkinnedMeshDescriptorSetLayout(renderBackend));
-		renderBackend.CreateDescriptorSet(*m_JointsDescriptorSet);
-		m_JointsDescriptorSet->WriteDescriptorBindingData(0, { jointsBufferDescriptor });
-		renderBackend.UpdateDescriptorSet(*m_JointsDescriptorSet);
-	}
-}
-
 //void GLTFImporter::update()
 //{
 //	//int currentAnimationIndex = 0;
 //	//updateAnimation(currentAnimationIndex, Timer::getTime());
 //}
 
-void Model::Animate(size_t animationClipIndex)
+void Model::Animate(size_t animationClipIndex, float time)
 {
-	if (m_Animations.empty())
+	if (animationClipIndex < 0 || animationClipIndex >= m_Animations.size())
 	{
 		return;
 	}
 
 	ENGINE_ASSERT(animationClipIndex < m_Animations.size());
 
-	const AnimationData& anim = m_Animations[animationClipIndex];
-
-	for (size_t channelIdx = 0; channelIdx < anim.channels.size(); channelIdx++)
-	{
-		const AnimationChannel& animChannel = anim.channels[channelIdx];
-		for (size_t samplerIdx = 0; samplerIdx < anim.samplers.size(); samplerIdx++)
-		{
-			const AnimationSampler& animSampler = anim.samplers[animChannel.samplerIndex];
-
-			const glm::vec4 interpolatedValue = animSampler.Sample(Timer::GetTime(), animChannel.pathType);
-			
-			if (animChannel.pathType == AnimationPathType::PATH_TRANSLATION)
-			{
-				animChannel.targetNode->SetLocalTranslation(interpolatedValue);
-			}
-			else if (animChannel.pathType == AnimationPathType::PATH_ROTATION)
-			{
-				animChannel.targetNode->SetLocalRotation(glm::make_quat(glm::value_ptr(interpolatedValue)));
-			}
-			else if (animChannel.pathType == AnimationPathType::PATH_SCALE)
-			{
-				animChannel.targetNode->SetLocalScale(interpolatedValue);
-			}
-		}
-	}
-
-	/* TODO : Skinning */
-
-	//if (not m_Skins.empty())
-	//{
-	//	for (std::shared_ptr<SceneNode> jointSceneNode : m_Skins[0].jointNodes)
-	//	{
-	//		/*	To get the global transform of the current joint,
-	//		 *  we first need to get the global transform of the parent,
-	//		 *  then multiply it with the local transform of the current joint
-	//		 */
-
-	//		Joint& joint = *jointSceneNode->m_Joint;
-	//		joint.matrix = jointSceneNode->GetWorldTransform() * jointSceneNode->GetInverseBindMatrix();
-	//	}
-	//}
-
-	///* Update joints GPU buffer */
-	//memcpy(m_MeshSkeletonGPUBuffer->mapPtr, m_Joints.data(), sizeof(Joint) * m_Joints.size());
+	/* ANIMATION KEYFRAMES */
+	m_Animations[animationClipIndex].Animate(time);
 }
 
 

@@ -459,7 +459,8 @@ void UI::RenderNodeHierarchy(SceneNode* sceneNode)
     if (sceneNode != nullptr)
     {
         ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow;
-        if (sceneNode->HasChildren() == false)
+
+        if (sceneNode->IsLeaf())
         {
             flags |= ImGuiTreeNodeFlags_Leaf;
         }
@@ -469,18 +470,19 @@ void UI::RenderNodeHierarchy(SceneNode* sceneNode)
             flags |= ImGuiTreeNodeFlags_Selected;
         }
             
-        bool isOpen = ImGui::TreeNodeEx((void*)sceneNode, flags, "%s", sceneNode->GetName().c_str());
 
         if (ImGui::IsItemClicked()) 
         {
             pSelectedNode = sceneNode;
         }
 
+        const bool isOpen = ImGui::TreeNodeEx((void*)sceneNode, flags, "%s", sceneNode->GetName().c_str());
+
         if (isOpen)
         {
-            for (auto child = sceneNode->ChildrenBegin(); child != sceneNode->ChildrenEnd(); child++)
+            for (std::shared_ptr<SceneNode> child : sceneNode->GetChildren())
             {
-                RenderNodeHierarchy(child->get());
+                RenderNodeHierarchy(child.get());
             }
             ImGui::TreePop();
         }

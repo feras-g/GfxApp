@@ -28,11 +28,9 @@ public:
 		return m_Layout;
 	}
 
-	void AssignLayout(DescriptorSetLayout& newLayout)
+	void SetLayout(DescriptorSetLayout& newLayout)
 	{
-		bufferDescriptorData.clear();
-		imageDescriptorData.clear();
-		descriptorDataOffset.clear();
+
 		m_Layout = newLayout;
 		for (size_t i = 0; i < newLayout.bindings.size(); i++)
 		{
