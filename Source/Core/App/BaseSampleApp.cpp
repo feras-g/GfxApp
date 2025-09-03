@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 
-void BaseSampleApp::Init(const char* appName)
+bool BaseSampleApp::Init(const char* appName)
 {
 	if (App::Init(appName))
 	{
@@ -17,7 +17,11 @@ void BaseSampleApp::Init(const char* appName)
 		UIManager::Init(m_pEngine->GetWindowRef().getHandle(), *m_pRenderBackend);
 
 		SampleInit();
+
+		return true;
 	}
+
+	return false;
 }
 
 void BaseSampleApp::Update(float deltaTimeMs, float timeMs)
@@ -26,6 +30,12 @@ void BaseSampleApp::Update(float deltaTimeMs, float timeMs)
 	m_CommonRenderResources.pActiveCamera->GetCurrentCameraController().Update(deltaTimeMs);
 	m_CommonRenderResources.UpdateFrameData(deltaTimeMs);
 	UIManager::BeginNewFrame();
+	SampleUpdate(deltaTimeMs, timeMs);
+}
+
+void BaseSampleApp::Render()
+{
+	SampleRender();
 }
 
 void BaseSampleApp::OnWindowSizeChanged(uint32_t width, uint32_t height)
@@ -80,6 +90,8 @@ void BaseSampleApp::OnMouseWheel(int zDelta)
 
 void BaseSampleApp::Cleanup()
 {
+	m_pRenderBackend->WaitIdleGPU();
+	SampleCleanup();
 	UIManager::Cleanup();
 	App::Cleanup();
 }

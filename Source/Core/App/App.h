@@ -12,7 +12,7 @@ class App
 protected:
 	const char* m_appTitle = "Unknown App";
 
-	/* Time elapsed between start of previous frame and start of current frame */
+	/* Time elapsed in milliseconds between the start of the previous frame and the start of the current frame */
 	float m_DeltaTimeMs = 1.0f;
 	float m_LastFrameStart = 0.0f;
 
@@ -22,9 +22,11 @@ public:
 	App() = default;
 	virtual ~App() = default;
 
-	bool Init(const char* appName);
+	virtual bool Init(const char* appName);
+	virtual void Update(float deltaTimeMs, float timeMs) = 0;
+	virtual void Render() = 0;
+	virtual void Cleanup();
 
-	/* Main application loop */
 	void Run();
 
 	/* Events */
@@ -39,10 +41,7 @@ public:
 	virtual void OnRightMouseButtonDown(uint32_t x, uint32_t y) = 0;
 	virtual void OnMouseWheel(int zDelta) = 0;
 
-	/* Derived app specific */
-	virtual void Update(float deltaTimeMs, float timeMs);
-	virtual void Render() = 0;
-	virtual void Cleanup();
+
 
 public:
 	App(const App&) = delete;

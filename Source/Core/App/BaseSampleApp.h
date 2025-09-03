@@ -16,10 +16,15 @@
 class BaseSampleApp : public App
 {
 public:
-	void Init(const char* appName);
-	void Update(float cpuDeltaTimeMs, float timeMs) override;
-	void Cleanup() override;
+	bool Init(const char* appName) final override;
+	void Update(float cpuDeltaTimeMs, float timeMs) final override;
+	void Render() final override;
+	void Cleanup() final override;
+
 	virtual void SampleInit() = 0;
+	virtual void SampleUpdate(float deltaTimeMs, float timeMs) = 0;
+	virtual void SampleRender() = 0;
+	virtual void SampleCleanup() = 0;
 
 	void OnWindowSizeChanged(uint32_t width, uint32_t height) override;
 	void OnLeftMouseButtonDown(uint32_t x, uint32_t y) override;

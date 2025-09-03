@@ -62,21 +62,4 @@ void AnimationData::Animate(float time)
 			channel.targetNode->SetLocalScale(interpolatedValue);
 		}
 	}
-
-	/* SKINNING */
-	//if (not m_Skins.empty())
-	//{
-	//	for (std::shared_ptr<SceneNode> node : m_Skins[0].jointNodes)
-	//	{
-	//		/*	To get the global transform of the current joint,
-	//		 *  we first need to get the global transform of the parent,
-	//		 *  then multiply it with the local transform of the current joint
-	//		 */
-
-	//		if (node != nullptr && node->m_Joint)
-	//		{
-	//			node->m_Joint->matrix = node->GetWorldTransform() * node->GetInverseBindMatrix();
-	//		}
-	//	}
-	//}
 }

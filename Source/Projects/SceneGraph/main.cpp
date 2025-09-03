@@ -14,23 +14,29 @@ class SceneGraphSample : public BaseSampleApp
 {
 public:
 	void SampleInit() final override;
-	void Update(float deltaTimeMs, float timeMs) override;
-	void Render() override;
-	void Cleanup() override;
+	void SampleUpdate(float deltaTimeMs, float timeMs) final override;
+	void SampleRender() override;
+	void SampleCleanup() override;
 
+	void InitScene();
 	void InitRenderers();
 protected:
 
 	Scene m_Scene;
-
 	ForwardRenderer m_ForwardRenderer;
 	FinalOutputRenderer m_FinalOutputRenderer;
 };
 
 void SceneGraphSample::SampleInit()
 {
-	RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
+	InitScene();
+	InitRenderers();
+	LOG_INFO("Initialized SceneGraphSample");
+}
 
+void SceneGraphSample::InitScene()
+{
+	RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
 
 	std::map<const char*, const char*> scenes
 	{
@@ -48,11 +54,7 @@ void SceneGraphSample::SampleInit()
 	m_Scene.AddModel(renderBackend, scenes["[ANIM_TEST] CesiumMan"]);
 	m_Scene.AddModel(renderBackend, scenes["Sponza"]);
 
-	m_Scene.AddDirectionalLight({ 0.8f, 0.8f, 0.8f}, { 0.0f, 1.0f, 0.0f });
-
-	InitRenderers();
-
-	LOG_INFO("Initialized SceneGraphSample");
+	m_Scene.AddDirectionalLight({ 0.8f, 0.8f, 0.8f }, { 0.0f, 1.0f, 0.0f });
 }
 
 void SceneGraphSample::InitRenderers()
@@ -63,10 +65,8 @@ void SceneGraphSample::InitRenderers()
 	m_FinalOutputRenderer.Init(renderBackend, m_CommonRenderResources);
 }
 
-void SceneGraphSample::Update(float deltaTimeMs, float timeMs)
+void SceneGraphSample::SampleUpdate(float deltaTimeMs, float timeMs)
 {
-	BaseSampleApp::Update(deltaTimeMs, timeMs);
-
 	UI::ShowMainMenuBar();
 	UI::ShowSceneHierarchy(m_Scene);
 	UI::ShowSceneLightingManager(m_Scene);
@@ -79,7 +79,7 @@ void SceneGraphSample::Update(float deltaTimeMs, float timeMs)
 	m_Scene.Update(deltaTimeMs);
 }
 
-void SceneGraphSample::Render()
+void SceneGraphSample::SampleRender()
 {
 	RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
 	CommandBuffer cmdBuffer = renderBackend.BeginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
@@ -88,26 +88,23 @@ void SceneGraphSample::Render()
 	const Rect scissorDesc{ .width = renderBackend.swapchain->desc.width, .height = renderBackend.swapchain->desc.height };
 	DescriptorSet& frameDescriptorSet = m_CommonRenderResources.perFrameData[renderBackend.GetCurrentFrameIndex()].descriptorSet;
 
-	{
-		m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
-		m_Scene.Draw(renderBackend, cmdBuffer, frameDescriptorSet, m_ForwardRenderer);
-		m_ForwardRenderer.endRenderPass(renderBackend, cmdBuffer);
-	}
+	/* Rendering to offscreen images */
+	m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
+	m_Scene.Draw(renderBackend, cmdBuffer, frameDescriptorSet, m_ForwardRenderer);
+	m_ForwardRenderer.endRenderPass(renderBackend, cmdBuffer);
 
-	{
-		renderBackend.BeginRenderPassSwapchain();
-		m_FinalOutputRenderer.Render(renderBackend, cmdBuffer);
-		UIManager::Render(cmdBuffer);
-		renderBackend.endRenderPass();
-	}
+	/* Rendering to swapchain */
+	renderBackend.BeginRenderPassSwapchain();
+	m_FinalOutputRenderer.Render(renderBackend, cmdBuffer);
+	UIManager::Render(cmdBuffer);
+	renderBackend.endRenderPass();
 
 	renderBackend.submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
 
-void SceneGraphSample::Cleanup()
+void SceneGraphSample::SampleCleanup()
 {
 	m_pRenderBackend->WaitIdleGPU();
-	BaseSampleApp::Cleanup();
 }
 
 int main()

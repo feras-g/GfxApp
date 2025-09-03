@@ -48,23 +48,22 @@ void GltfSample::sampleInit()
 	struct ModelDesc
 	{
 		const char* path;
-		SceneLoadOption loadOption;
 	};
 
 	ModelDesc modelPath[]
 	{
-		{ "test/mousePicking/mousePickingTest.glb",  SceneLoadOption::LOAD_OPTION_NONE },
-		{ "test/mousePicking/shapes.glb",  SceneLoadOption::LOAD_OPTION_NONE },
-		{ "sponza-gltf-pbr/sponza.glb",  SceneLoadOption::LOAD_OPTION_NONE },
-		{ "sphere/sphere.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
-		{ "bistro/glb/bistro.glb",  SceneLoadOption::LOAD_OPTION_NONE },
-		{ "test/animation/simple_vertex_skinning.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
-		{ "test/animation/simple_animation.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
-		{ "CesiumMan/CesiumMan.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
-		{ "test/animation/mixamo/racer/racer.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
-		{ "grid/grid.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
-		{ "buster_drone/scene.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
-		{ "countach/scene.gltf",  SceneLoadOption::LOAD_OPTION_NONE },
+		{ "test/mousePicking/mousePickingTest.glb" },
+		{ "test/mousePicking/shapes.glb" },
+		{ "sponza-gltf-pbr/sponza.glb" },
+		{ "sphere/sphere.gltf" },
+		{ "bistro/glb/bistro.glb" },
+		{ "test/animation/simple_vertex_skinning.gltf" },
+		{ "test/animation/simple_animation.gltf" },
+		{ "CesiumMan/CesiumMan.gltf" },
+		{ "test/animation/mixamo/racer/racer.gltf" },
+		{ "grid/grid.gltf" },
+		{ "buster_drone/scene.gltf" },
+		{ "countach/scene.gltf" },
 	};
 
 	enum modelNames

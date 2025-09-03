@@ -5,12 +5,12 @@ class DefaultSample : public BaseSampleApp
 {
 public:
 	void SampleInit() final override;
-	void Update(float deltaTimeMs, float timeMs) override;
-	void Render() override;
+	void SampleUpdate(float deltaTimeMs, float timeMs) override;
+	void SampleRender() override;
 	void OnWindowSizeChanged(uint32_t width, uint32_t height) override;
 	void OnMouseMove(uint32_t x, uint32_t y) override;
 	void OnLeftMouseButtonDown(uint32_t x, uint32_t y) override;
-	void Cleanup() override;
+	void SampleCleanup() override;
 };
 
 void DefaultSample::SampleInit()
@@ -18,14 +18,13 @@ void DefaultSample::SampleInit()
 	LOG_INFO("Initializing DefaultSample\n");
 }
 
-void DefaultSample::Update(float deltaTimeMs, float timeMs)
+void DefaultSample::SampleUpdate(float deltaTimeMs, float timeMs)
 {
-	BaseSampleApp::Update(deltaTimeMs, timeMs);
 	static Sampler clampLinearSampler = m_pEngine->GetRenderBackendRef().GetOrCreateSampler(SamplerType::CLAMP_LINEAR);
 	m_CommonRenderResources.UpdateFrameData(deltaTimeMs);
 }
 
-void DefaultSample::Render()
+void DefaultSample::SampleRender()
 {
 	RenderBackend& renderBackend = *m_pRenderBackend;
 	static const ViewportDesc viewportDesc { .width = static_cast<float>(renderBackend.swapchain->desc.width), .height = static_cast<float>(renderBackend.swapchain->desc.height) };
@@ -60,9 +59,8 @@ void DefaultSample::OnLeftMouseButtonDown(uint32_t x, uint32_t y)
 	BaseSampleApp::OnLeftMouseButtonDown(x, y);
 }
 
-void DefaultSample::Cleanup()
+void DefaultSample::SampleCleanup()
 {
-	UIManager::Cleanup();
 }
 
 int main()

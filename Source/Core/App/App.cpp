@@ -37,7 +37,6 @@ void App::Run()
         }
     }
 
-    m_pEngine->GetRenderBackendRef().WaitIdleGPU();
     Cleanup();
 }
 

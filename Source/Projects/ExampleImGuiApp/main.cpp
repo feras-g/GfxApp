@@ -4,23 +4,22 @@
 class ExampleImGuiApp : public BaseSampleApp
 {
 public:
-	void sampleInit() final override;
-	void Update(float deltaTimeMs, float timeMs) override;
-	void render() override;
-	void cleanup() override;
+	void SampleInit() final override;
+	void SampleUpdate(float deltaTimeMs, float timeMs) final override;
+	void SampleRender() final override;
+	void SampleCleanup() final override;
 };
 
-void ExampleImGuiApp::sampleInit()
+void ExampleImGuiApp::SampleInit()
 {
 	LOG_INFO("Initialized ExampleImGuiApp");
 }
 
-void ExampleImGuiApp::Update(float deltaTimeMs, float timeMs)
+void ExampleImGuiApp::SampleUpdate(float deltaTimeMs, float timeMs)
 {
-	BaseSampleApp::Update(deltaTimeMs, timeMs);
 }
 
-void ExampleImGuiApp::render()
+void ExampleImGuiApp::SampleRender()
 {
 	RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
 	CommandBuffer cmdBuffer = renderBackend.BeginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
@@ -30,10 +29,8 @@ void ExampleImGuiApp::render()
 	renderBackend.submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
 
-void ExampleImGuiApp::cleanup()
+void ExampleImGuiApp::SampleCleanup()
 {
-	m_pRenderBackend->WaitIdleGPU();
-	BaseSampleApp::Cleanup();
 }
 
 int main()

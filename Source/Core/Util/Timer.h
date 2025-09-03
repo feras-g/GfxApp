@@ -49,8 +49,6 @@ public:
 private:
 	const char* m_Name = nullptr;
 
-
-
 	float m_Min = 0.0f;
 	float m_Max = 0.0f;
 	float m_Avg = 0.0f;
