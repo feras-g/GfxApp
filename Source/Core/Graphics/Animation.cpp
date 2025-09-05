@@ -55,7 +55,7 @@ void AnimationData::Animate(float time)
 		}
 		else if (channel.pathType == AnimationPathType::PATH_ROTATION)
 		{
-			channel.targetNode->SetLocalRotation(glm::make_quat(glm::value_ptr(interpolatedValue)));
+			channel.targetNode->SetLocalRotation(interpolatedValue);
 		}
 		else if (channel.pathType == AnimationPathType::PATH_SCALE)
 		{

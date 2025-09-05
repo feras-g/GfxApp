@@ -31,7 +31,7 @@ public:
 	std::shared_ptr<SceneNode> GetNode(size_t nodeIndex) const;
 
 private:
-	bool m_isInitialized = false;
+	bool m_IsInitialized = false;
 	std::vector<std::shared_ptr<Model>> m_Models;
 	std::unique_ptr<LightingManager> m_LightingManager;
 	std::unique_ptr<SceneNode> m_RootNode;

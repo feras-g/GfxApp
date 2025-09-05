@@ -67,7 +67,7 @@ public:
 
 	static bool InputDragFloat(const char* label, float& x, float vspeed = 1.0f);
 	static bool InputDragFloat3(const char* label, float xyz[3], float vspeed = 1.0f);
-	static bool InputDragFloat4(const char* label, float& x, float& y, float& z, float& w, float vspeed = 1.0f);
+	static bool InputDragFloat4(const char* label, float xyzw[3], float vspeed = 1.0f);
 
 	static bool InputColorEdit3(const char* label, float xyz[3]);
 
@@ -113,12 +113,12 @@ class UI
 public:
 	static void ShowMainMenuBar();
 	static void ShowGizmo(Camera& camera);
-	static void ShowSceneHierarchy(Scene& scene);
+	static void ShowScenePanel(Scene& scene);
 	static void ShowRenderStatistics(std::span<std::pair<const char*, double>> labeledStatistic);
-	static void ShowSelectedNodeProperties();
+	static void ShowNodeTransform(SceneNode* node);
+	static void ShowNodeProperties(SceneNode* node);
 	static void ShowLightNodeProperties(SceneNode* lightNode);
 	static void ShowShaderEditor();
-	static void ShowSceneLightingManager(Scene& scene);
 
 	static void ShowTimeSamplesPlot(std::span<TimerStats> timerStats);
 

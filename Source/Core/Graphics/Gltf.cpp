@@ -212,72 +212,70 @@ bool GLTFImporter::LoadModelFromFile(RenderBackend& renderBackend, Scene& scene,
 		return false;
 	}
 	
-	{
-		/* Absolute Path of the working directory of the model file */
-		std::string workingDirAbsPath = fullAbsolutePath.substr(0, fullAbsolutePath.find_last_of("/") + 1);
+	/* Absolute Path of the working directory of the model file */
+	std::string workingDirAbsPath = fullAbsolutePath.substr(0, fullAbsolutePath.find_last_of("/") + 1);
 
-		cgltf_options options {};
-		cgltf_data* data = nullptr;
-		cgltf_result result = cgltf_parse_file(&options, fullAbsolutePath.c_str(), &data);
+	cgltf_options options {};
+	cgltf_data* data = nullptr;
+	cgltf_result result = cgltf_parse_file(&options, fullAbsolutePath.c_str(), &data);
+	if (result == cgltf_result_success)
+	{
+		result = cgltf_load_buffers(&options, data, (modelBaseFolder + filename).c_str());
+
+		LOG_DEBUG("Loading GLTF model : {}", filename);
+		LOG_DEBUG("Meshes count : {}", data->meshes_count);
+		LOG_DEBUG("Cameras count : {}", data->cameras_count);
+		LOG_DEBUG("Materials count : {}", data->materials_count);
+		LOG_DEBUG("Animations count : {}", data->animations_count);
+		LOG_DEBUG("Nodes count : {}", data->nodes_count);
+
+		/* Create API objects (Textures, Descriptor sets ...) */
+		LoadGltfImages(workingDirAbsPath, data->textures, (uint32_t)data->textures_count);
+		CreateMaterials(renderBackend, model, data->materials, (uint32_t)data->materials_count);
+		CreateTextures(renderBackend, model, data->textures, (uint32_t)data->textures_count);
+
+		/*
+			Links cgltf_node* -> SceneNode*
+		*/
+		for (size_t i = 0; i < data->nodes_count; i++)
+		{
+			cgltf_node& cgltfNode = data->nodes[i];
+			std::shared_ptr<SceneNode> node = std::make_shared<SceneNode>("");
+
+			scene.AddNode(node);
+
+			if (cgltfNode.parent == nullptr)
+			{
+				model.SetRootNode(node);
+			}
+
+			s_cgltfNodeToSceneNodeIndex[&data->nodes[i]] = node;
+		}
+
+		/* Traverse cgltf_nodes to populate SceneNode array with data */
 		if (result == cgltf_result_success)
 		{
-			result = cgltf_load_buffers(&options, data, (modelBaseFolder + filename).c_str());
-
-			LOG_DEBUG("Loading GLTF model : {}", filename);
-			LOG_DEBUG("Meshes count : {}", data->meshes_count);
-			LOG_DEBUG("Cameras count : {}", data->cameras_count);
-			LOG_DEBUG("Materials count : {}", data->materials_count);
-			LOG_DEBUG("Animations count : {}", data->animations_count);
-			LOG_DEBUG("Nodes count : {}", data->nodes_count);
-
-			/* Create API objects (Textures, Descriptor sets ...) */
-			LoadGltfImages(workingDirAbsPath, data->textures, (uint32_t)data->textures_count);
-			CreateMaterials(renderBackend, model, data->materials, (uint32_t)data->materials_count);
-			CreateTextures(renderBackend, model, data->textures, (uint32_t)data->textures_count);
-
-			/*
-				Links cgltf_node* -> SceneNode*
-			*/
-			for (size_t i = 0; i < data->nodes_count; i++)
+			for (size_t sceneIdx = 0; sceneIdx < data->scenes_count; sceneIdx++)
 			{
-				cgltf_node& cgltfNode = data->nodes[i];
-				std::shared_ptr<SceneNode> node = std::make_shared<SceneNode>("");
-
-				scene.AddNode(node);
-
-				if (cgltfNode.parent == nullptr)
+				for (size_t nodeIdx = 0; nodeIdx < data->scene[sceneIdx].nodes_count; nodeIdx++)
 				{
-					model.SetRootNode(node);
-				}
-
-				s_cgltfNodeToSceneNodeIndex[&data->nodes[i]] = node;
-			}
-
-			/* Traverse cgltf_nodes to populate SceneNode array with data */
-			if (result == cgltf_result_success)
-			{
-				for (size_t sceneIdx = 0; sceneIdx < data->scenes_count; sceneIdx++)
-				{
-					for (size_t nodeIdx = 0; nodeIdx < data->scene[sceneIdx].nodes_count; nodeIdx++)
-					{
-						TraverseGltfNodes(scene, model, *data->scene[sceneIdx].nodes[nodeIdx], 0);
-					}
+					TraverseGltfNodes(scene, model, *data->scene[sceneIdx].nodes[nodeIdx], 0);
 				}
 			}
-
-			CreateAnimations(scene, model, data->animations, (uint32_t)data->animations_count);
-
-			cgltf_free(data);
-		}
-		else
-		{
-			LOG_ERROR("[GLTFModel::createFromFile] Could not parse file : {} (error : {})", fullAbsolutePath, (int)result);
-			return false;
 		}
 
-		CreateMeshes(renderBackend, model);
-		DestroyStaticResources();
+		CreateAnimations(scene, model, data->animations, (uint32_t)data->animations_count);
+
+		cgltf_free(data);
 	}
+	else
+	{
+		LOG_ERROR("[GLTFModel::createFromFile] Could not parse file : {} (error : {})", fullAbsolutePath, (int)result);
+		return false;
+	}
+
+	CreateMeshes(renderBackend, model);
+	DestroyStaticResources();
 
 	return true;
 }
@@ -375,7 +373,7 @@ void GLTFImporter::CreateMeshes(RenderBackend& renderBackend, Model& model)
 	}
 	BufferDescriptor materialsBufferDescriptor = { materialsGPUBuffer.GetGfxApiResourceHandle(), 0, materialsGPUBuffer.desc.sizeBytes };
 
-	/* Create mesh */
+	/* Mesh */
 	static int meshCount = 0;
 	
 	meshes.resize(s_MeshGeometryData.size());
@@ -691,7 +689,7 @@ static void SetSceneNodeLocalTransform(std::shared_ptr<SceneNode> pSceneNode, co
 
 	if (cgltfNode.has_rotation)
 	{
-		pSceneNode->SetLocalRotation(glm::make_quat(cgltfNode.rotation));
+		pSceneNode->SetLocalRotation(glm::make_vec4(cgltfNode.rotation));
 	}
 
 	if (cgltfNode.has_scale)
@@ -805,13 +803,8 @@ void GLTFImporter::CreateSceneNodeFromGltfNode(Scene& scene, Model& model, const
 
 		for (size_t jointIdx = 0; jointIdx < cgltfNode.skin->joints_count; jointIdx++)
 		{
-			/*	To get the global transform of the current joint,
-			 *  we first need to get the global transform of the parent,
-			 *  then multiply it with the local transform of the current joint
-			 */
 			cgltf_node* cgltfJointNode = cgltfNode.skin->joints[jointIdx];
 			skin.jointNodes[jointIdx] = GetSceneNodeFromGltfNode(*cgltfJointNode);
-
 			cgltf_accessor_read_float(cgltfNode.skin->inverse_bind_matrices, jointIdx, glm::value_ptr(skin.inverseBindMatrices[jointIdx]), 16);
 		}
 	}
@@ -843,7 +836,7 @@ void GLTFImporter::CreateSceneNodeFromGltfNode(Scene& scene, Model& model, const
 			int index = lightingManager.AddDirectionalLight();
 			Light* directionalLight = lightingManager.GetLight(index);
 			directionalLight->color = glm::vec3(cgltfNode.light->color[0], cgltfNode.light->color[1], cgltfNode.light->color[2]) * cgltfNode.light->intensity;
-			directionalLight->direction = -glm::normalize(glm::vec3(0, 0, 0) - nodePosition);
+			directionalLight->direction = glm::normalize(nodePosition);
 			pSceneNode->m_Light = directionalLight;
 		}
 	}

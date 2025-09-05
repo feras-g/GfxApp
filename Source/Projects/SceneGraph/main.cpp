@@ -43,15 +43,17 @@ void SceneGraphSample::InitScene()
 		{ "Sponza",  { "sponza-gltf-pbr/sponza.glb"} },
 		{ "Bistro",  { "bistro/glb/bistro.glb"} },
 		{ "Powerplant", { "powerplant/powerplant.gltf"} },
-		{ "[ANIM_TEST] CesiumMan", { "CesiumMan/CesiumMan.gltf"} },
+		{ "CesiumMan", { "CesiumMan/CesiumMan.glb"} },
 		{ "[ANIM_TEST] Animation Simple Vertex Skinning", { "test/animation/simple_vertex_skinning.gltf"} },
 		{ "[ANIM_TEST] Animation Simple Animation Keyframes", { "test/animation/simple_animation.gltf"} },
 		{ "[ANIM_TEST] BoxAnimated", { "test/animation/BoxAnimated.glb"}}, /* https://github.com/KhronosGroup/glTF-Sample-Assets/blob/main/Models/BoxAnimated/README.md */
-		{ "[ANIM_TEST] BrainStem", { "test/animation/BrainStem.glb"} }
+		{ "BrainStem", { "test/animation/BrainStem.glb"} },
+		{ "Banana", { "basic_geometry/banana.glb"} }
 	};
 
 	m_Scene.Init(renderBackend);
-	m_Scene.AddModel(renderBackend, scenes["[ANIM_TEST] CesiumMan"]);
+	m_Scene.AddModel(renderBackend, scenes["CesiumMan"]);
+	m_Scene.AddModel(renderBackend, scenes["BrainStem"]);
 	m_Scene.AddModel(renderBackend, scenes["Sponza"]);
 
 	m_Scene.AddDirectionalLight({ 0.8f, 0.8f, 0.8f }, { 0.0f, 1.0f, 0.0f });
@@ -68,8 +70,7 @@ void SceneGraphSample::InitRenderers()
 void SceneGraphSample::SampleUpdate(float deltaTimeMs, float timeMs)
 {
 	UI::ShowMainMenuBar();
-	UI::ShowSceneHierarchy(m_Scene);
-	UI::ShowSceneLightingManager(m_Scene);
+	UI::ShowScenePanel(m_Scene);
 	UI::ShowShaderEditor();
 	UI::ShowGizmo(*m_CommonRenderResources.pActiveCamera);
 	UI::ShowTimeSamplesPlot(CPUTimer::GetTimerStatsArray());

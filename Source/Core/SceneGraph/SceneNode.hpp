@@ -26,22 +26,19 @@ public:
 
 	void AddChild(std::shared_ptr<SceneNode> child);
 	void Update(float deltaTimeMs);
-	void Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, const GraphicsPipeline& graphicsPipeline) const;
+	void Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, const GraphicsPipeline& graphicsPipeline);
 
 	glm::mat4 const & GetLocalTransform() const;
 	glm::mat4 const & GetWorldTransform() const;
 	std::string const & GetName() const;
 
-	/* Overwrites the translation part of the local matrix with a new value. */
 	void SetLocalTranslation(glm::vec3 value);
-
-	/* Overwrites the rotation part of the local matrix with a new value. */
-	void SetLocalRotation(glm::quat value);
-
-	/* Overwrites the scale part of the local matrix with a new value. */
+	void SetLocalRotation(glm::vec4 quaternionValue);
 	void SetLocalScale(glm::vec3 value);
 
 	void SetLocalTransform(glm::mat4 t);
+
+	void MarkLocalTransformAsDirty();
 
 	void SetParent(SceneNode* parent);
 	void SetName(const std::string& name);
@@ -56,7 +53,7 @@ public:
 
 	/* Local matrices */
 	glm::vec3 m_Translation{ 1.0f,1.0f,1.0f };
-	glm::quat m_Rotation{ 0.0f, 0.0f, 0.0f, 1.0f }; // Quaternion
+	glm::vec4 m_Rotation{ 0.0f, 0.0f, 0.0f, 1.0f }; // Quaternion XYZW
 	glm::vec3 m_Scale{ 1.0f,1.0f,1.0f };
 
 	SceneNode* m_Parent = nullptr;

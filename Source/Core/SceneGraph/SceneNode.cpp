@@ -14,18 +14,18 @@
 #include <Core/Util/Timer.h>
 
 SceneNode::SceneNode(std::string name) : m_Parent(nullptr), m_Mesh(nullptr), m_Name(name),
-m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm::mat4>()), m_InverseBindMatrix({ 0 }), m_Translation({ 0 }), m_Rotation(glm::identity<glm::quat>()), m_Scale({1}), m_IsLocalTransformDirty(false)
+m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm::mat4>()), m_InverseBindMatrix({ 0 }), m_Translation({ 0 }), m_Rotation(glm::vec4(0, 0, 0, 1)), m_Scale({1}), m_IsLocalTransformDirty(false)
 {
 }
 
 SceneNode::SceneNode(Mesh* mesh, std::string name) : m_Parent(nullptr), m_Mesh(mesh), m_Name(name),
-m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm::mat4>()), m_InverseBindMatrix({ 0 }), m_Translation({ 0 }), m_Rotation(glm::identity<glm::quat>()), m_Scale({ 1 }), m_IsLocalTransformDirty(false)
+m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm::mat4>()), m_InverseBindMatrix({ 0 }), m_Translation({ 0 }), m_Rotation(glm::vec4(0, 0, 0, 1)), m_Scale({ 1 }), m_IsLocalTransformDirty(false)
 {
 	m_Name = "[MESH] " + std::string(name);
 }
 
 SceneNode::SceneNode(Light* light, std::string name) : m_Parent(nullptr), m_Light(light), m_Name(name),
-m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm::mat4>()), m_InverseBindMatrix({ 0 }), m_Translation({ 0 }), m_Rotation(glm::identity<glm::quat>()), m_Scale({ 1 }), m_IsLocalTransformDirty(false)
+m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm::mat4>()), m_InverseBindMatrix({ 0 }), m_Translation({ 0 }), m_Rotation(glm::vec4(0, 0, 0, 1)), m_Scale({ 1 }), m_IsLocalTransformDirty(false)
 {
 	ENGINE_ASSERT(m_Light);
 
@@ -60,6 +60,26 @@ void SceneNode::AddChild(std::shared_ptr<SceneNode> child)
 
 void SceneNode::Update(float deltaTimeMs)
 {
+	if(m_IsLocalTransformDirty)
+	{
+		/* Local Transform */
+		glm::mat4 T = glm::translate(glm::identity<glm::mat4>(), m_Translation);
+		glm::mat4 R = glm::mat4(glm::normalize(glm::quat(m_Rotation.w, m_Rotation.x, m_Rotation.y, m_Rotation.z)));
+		glm::mat4 S = glm::scale(glm::identity<glm::mat4>(), m_Scale);
+		m_LocalTransform = T * R * S;
+		m_IsLocalTransformDirty = false;
+	}
+
+	/* World Transform */
+	if (m_Parent)
+	{
+		m_WorldTransform = m_Parent->m_WorldTransform * m_LocalTransform;
+	}
+	else
+	{
+		m_WorldTransform = m_LocalTransform;
+	}
+
 	if (m_Light)
 	{
 		if (m_Light->type == LIGHT_TYPE_POINTLIGHT)
@@ -79,32 +99,12 @@ void SceneNode::Update(float deltaTimeMs)
 		}
 	}
 
-	if(m_IsLocalTransformDirty)
-	{
-		/* Local Transform */
-		glm::mat4 T = glm::translate(glm::identity<glm::mat4>(), m_Translation);
-		glm::mat4 R = glm::mat4(m_Rotation);
-		glm::mat4 S = glm::scale(glm::identity<glm::mat4>(), m_Scale);
-		m_LocalTransform = T * R * S;
-		m_IsLocalTransformDirty = false;
-	}
-
-	/* World Transform */
-	if (m_Parent)
-	{
-		m_WorldTransform = m_Parent->m_WorldTransform * m_LocalTransform;
-	}
-	else
-	{
-		m_WorldTransform = m_LocalTransform;
-	}
-
 	if (m_Skin != nullptr && m_Mesh != nullptr)
 	{
 		for (int i = 0; i < m_Skin->jointNodes.size(); i++)
 		{
-			m_Skin->jointNodes[i]->Update(1.0f);
 			m_Skin->jointMatrices[i] = m_Skin->jointNodes[i]->GetWorldTransform() * m_Skin->inverseBindMatrices[i];
+			m_Skin->jointMatrices[i] = glm::inverse(m_WorldTransform) * m_Skin->jointMatrices[i];
 
 			/* Update joints GPU buffer */
 			memcpy(m_Mesh->GetJointsGPUBuffer().mapPtr, m_Skin->jointMatrices.data(), sizeof(glm::mat4) * m_Skin->jointMatrices.size());
@@ -117,7 +117,7 @@ void SceneNode::Update(float deltaTimeMs)
 	}
 }
 
-void SceneNode::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, const GraphicsPipeline& graphicsPipeline) const
+void SceneNode::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, const GraphicsPipeline& graphicsPipeline)
 {
 	static constexpr uint32_t MESH_DESCRIPTOR_SET_INDEX = 1;
 	static constexpr uint32_t MESH_JOINTS_DESCRIPTOR_SET_INDEX = 3;
@@ -145,7 +145,7 @@ void SceneNode::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, con
 		meshPushConstant.materialId = submesh.materialId;
 		meshPushConstant.debugColor = submesh.debugColor;
 		renderBackend.PushConstants(cmdBuffer, graphicsPipeline, (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT), 0, sizeof(MeshPrimitive::PushConstant), &meshPushConstant);
-		renderBackend.DrawIndexed(submesh.indexCount, 1, submesh.firstIndex, 0);
+		renderBackend.DrawIndexed(submesh.indexCount, m_Mesh->GetInstanceCount(), submesh.firstIndex, 0);
 	}
 }
 
@@ -171,9 +171,9 @@ void SceneNode::SetLocalScale(glm::vec3 value)
 	m_IsLocalTransformDirty = true;
 }
 
-void SceneNode::SetLocalRotation(glm::quat value)
+void SceneNode::SetLocalRotation(glm::vec4 quaternionValue)
 {
-	m_Rotation = value;
+	m_Rotation = glm::normalize(quaternionValue);
 	m_IsLocalTransformDirty = true;
 }
 
@@ -191,6 +191,11 @@ void SceneNode::SetLocalTransform(glm::mat4 t)
 {
 	m_LocalTransform = t;
 	m_IsLocalTransformDirty = false;
+}
+
+void SceneNode::MarkLocalTransformAsDirty()
+{
+	m_IsLocalTransformDirty = true;
 }
 
 std::string const& SceneNode::GetName() const

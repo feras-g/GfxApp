@@ -51,8 +51,8 @@ public:
 	size_t AddInstance(glm::mat4 modelInstance);
 	void ClearInstances();
 	void UpdateGPUInstanceBuffer();
-	constexpr uint32_t getInstanceCount() const { return m_InstanceCount; }
-	constexpr uint32_t getVertexCount() const { return m_VertexCount; }
+	constexpr uint32_t GetInstanceCount() const { return m_InstanceCount; }
+	constexpr uint32_t GetVertexCount() const { return m_VertexCount; }
 	constexpr uint32_t GetIndexCount() const { return m_IndexCount; }
 
 	void Draw(RenderBackend& renderBackend, CommandBuffer cmdBuffer) const;

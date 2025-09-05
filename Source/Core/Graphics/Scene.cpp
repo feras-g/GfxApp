@@ -5,15 +5,15 @@
 
 void Scene::Init(RenderBackend& renderBackend)
 {
-	m_RootNode = std::make_unique<SceneNode>("ROOT");
+	m_RootNode = std::make_unique<SceneNode>("SceneRoot");
 	m_LightingManager = std::make_unique<LightingManager>();
 	m_LightingManager->Init(renderBackend);
-	m_isInitialized = true;
+	m_IsInitialized = true;
 }
 
 bool Scene::AddModel(RenderBackend& renderBackend, const char* modelPath)
 {
-	ENGINE_ASSERT(m_isInitialized);
+	ENGINE_ASSERT(m_IsInitialized);
 
 	if (modelPath == nullptr)
 	{
@@ -43,7 +43,8 @@ bool Scene::AddModel(RenderBackend& renderBackend, const char* modelPath)
 
 		LOG_INFO("Scene \"{}\" : ", modelPath);
 		LOG_INFO("{} nodes", m_Nodes.size());
-		LOG_INFO("{} mesh nodes", m_StaticMeshNodesIndices.size());
+		LOG_INFO("{} Static mesh nodes", m_StaticMeshNodesIndices.size());
+		LOG_INFO("{} Skinned mesh nodes", m_SkinnedMeshNodesIndices.size());
 
 		return true;
 	}
@@ -76,30 +77,34 @@ void Scene::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, Descrip
 	const GraphicsPipeline& staticMeshGraphicsPipeline = forwardRenderer.GetStaticMeshGraphicsPipeline();
 	const GraphicsPipeline& skinnedMeshGraphicsPipeline = forwardRenderer.GetSkinnedMeshGraphicsPipeline();
 
+	/* Static meshes */
 	if (!m_StaticMeshNodesIndices.empty())
 	{
+		/* Bind once */
 		renderBackend.BindPipeline(cmdBuffer, staticMeshGraphicsPipeline);
 		renderBackend.BindDescriptorSet(cmdBuffer, 0, staticMeshGraphicsPipeline, frameDescriptorSet);
 		renderBackend.BindDescriptorSet(cmdBuffer, 2, staticMeshGraphicsPipeline, m_LightingManager->GetDescriptorSet());
 		renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
+
+		for (size_t staticMeshNodeIndex : m_StaticMeshNodesIndices)
+		{
+			m_Nodes[staticMeshNodeIndex]->Draw(renderBackend, cmdBuffer, staticMeshGraphicsPipeline);
+		}
 	}
 
-	for (size_t meshNodeIndex : m_StaticMeshNodesIndices)
-	{
-		m_Nodes[meshNodeIndex]->Draw(renderBackend, cmdBuffer, staticMeshGraphicsPipeline);
-	}
-
+	/* Skinned meshes */
 	if (!m_SkinnedMeshNodesIndices.empty())
 	{
+		/* Bind once */
 		renderBackend.BindPipeline(cmdBuffer, skinnedMeshGraphicsPipeline);
 		renderBackend.BindDescriptorSet(cmdBuffer, 0, skinnedMeshGraphicsPipeline, frameDescriptorSet);
 		renderBackend.BindDescriptorSet(cmdBuffer, 2, skinnedMeshGraphicsPipeline, m_LightingManager->GetDescriptorSet());
 		renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
-	}
 
-	for (size_t meshNodeIndex : m_SkinnedMeshNodesIndices)
-	{
-		m_Nodes[meshNodeIndex]->Draw(renderBackend, cmdBuffer, skinnedMeshGraphicsPipeline);
+		for (size_t skinnedMeshNodeIndex : m_SkinnedMeshNodesIndices)
+		{
+			m_Nodes[skinnedMeshNodeIndex]->Draw(renderBackend, cmdBuffer, skinnedMeshGraphicsPipeline);
+		}
 	}
 	
 	CPUTimer::Stop("Scene::Draw()");
