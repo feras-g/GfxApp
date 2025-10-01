@@ -39,7 +39,7 @@ glm::vec4 AnimationSampler::Sample(float time, AnimationPathType pathType) const
 	}
 }
 
-void AnimationData::Animate(float time)
+void AnimationClip::Animate(float time)
 {
 	for (size_t channelIdx = 0; channelIdx < channels.size(); channelIdx++)
 	{

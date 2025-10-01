@@ -24,6 +24,7 @@ class RenderBackend;
 class SceneNode;
 class LightingManager;
 class Scene;
+struct LightNode;
 
 /*
 	Base class for projects using an ImGui interface
@@ -115,9 +116,9 @@ public:
 	static void ShowGizmo(Camera& camera);
 	static void ShowScenePanel(Scene& scene);
 	static void ShowRenderStatistics(std::span<std::pair<const char*, double>> labeledStatistic);
-	static void ShowNodeTransform(SceneNode* node);
+	static void ShowNodeTransformEdit(SceneNode* node);
 	static void ShowNodeProperties(SceneNode* node);
-	static void ShowLightNodeProperties(SceneNode* lightNode);
+	static void ShowLightNodeEdit(LightNode* lightNode);
 	static void ShowShaderEditor();
 
 	static void ShowTimeSamplesPlot(std::span<TimerStats> timerStats);
@@ -133,7 +134,7 @@ public:
 
 	friend class UIManager;
 private:
-	static void RenderNodeHierarchy(SceneNode* sceneNode);
+	static void RenderTreeNode(SceneNode* currentNode);
 	static inline TextEditorUI m_ShaderEditor;
 	static inline RenderBackend* m_pRenderBackend = nullptr;
 };

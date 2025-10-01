@@ -54,7 +54,7 @@ void SceneGraphSample::InitScene()
 	m_Scene.Init(renderBackend);
 	m_Scene.AddModel(renderBackend, scenes["CesiumMan"]);
 	m_Scene.AddModel(renderBackend, scenes["BrainStem"]);
-	m_Scene.AddModel(renderBackend, scenes["Sponza"]);
+	//m_Scene.AddModel(renderBackend, scenes["Sponza"]);
 
 	m_Scene.AddDirectionalLight({ 0.8f, 0.8f, 0.8f }, { 0.0f, 1.0f, 0.0f });
 }
@@ -90,9 +90,9 @@ void SceneGraphSample::SampleRender()
 	DescriptorSet& frameDescriptorSet = m_CommonRenderResources.perFrameData[renderBackend.GetCurrentFrameIndex()].descriptorSet;
 
 	/* Rendering to offscreen images */
-	m_ForwardRenderer.beginRenderPass(renderBackend, cmdBuffer);
+	m_ForwardRenderer.BeginRenderPass(renderBackend, cmdBuffer);
 	m_Scene.Draw(renderBackend, cmdBuffer, frameDescriptorSet, m_ForwardRenderer);
-	m_ForwardRenderer.endRenderPass(renderBackend, cmdBuffer);
+	m_ForwardRenderer.EndRenderPass(renderBackend, cmdBuffer);
 
 	/* Rendering to swapchain */
 	renderBackend.BeginRenderPassSwapchain();

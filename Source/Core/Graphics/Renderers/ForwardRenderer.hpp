@@ -7,25 +7,23 @@ struct CommonRendererResources;
 class RenderBackend;
 struct PushConstantRange;
 
-class ForwardRenderer
+class ForwardRenderer : public RendererBase
 {
 public:
 	ForwardRenderer() = default;
+	virtual void Init(RenderBackend& renderBackend, const RendererAttachments& rendererAttachments) final override;
 
 	void Init(RenderBackend& renderBackend, CommonRendererResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges);
 
-	virtual void beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer);
-	virtual void endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer);
+	virtual void BeginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer);
+	virtual void EndRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer);
 	virtual void displayUI();
-	virtual void destroy();
+	virtual void Destroy();
 
 	Texture const& getColorAttachmentTexture(uint32_t frameIndex);
 	Texture const& getDepthAttachmentTexture(uint32_t frameIndex);
 	RenderPassAttachment const& getColorAttachment(uint32_t frameIndex);
 	RenderPassAttachment const& getDepthAttachment(uint32_t frameIndex);
-
-	GraphicsPipeline const& GetStaticMeshGraphicsPipeline() const { return m_StaticMeshGraphicsPipeline; }
-	GraphicsPipeline const& GetSkinnedMeshGraphicsPipeline() const { return m_SkinnedMeshGraphicsPipeline; }
 
 protected:
 	/* 
@@ -35,12 +33,7 @@ protected:
 
 	void CreateShaders(RenderBackend& renderBackend);
 	void CreateGraphicsPipeline(RenderBackend& renderBackend, CommonRendererResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges);
-
-	Shader m_StaticMeshVertexShader;
-	GraphicsPipeline m_StaticMeshGraphicsPipeline;
-
-	Shader m_SkinnedMeshVertexShader;
-	GraphicsPipeline m_SkinnedMeshGraphicsPipeline;
+	virtual void CreatePipelines(RenderBackend& renderBackend) final override;
 
 	std::array<RenderPassAttachment*, NUM_FRAMES_IN_FLIGHT> m_ColorAttachments;
 	std::array<RenderPassAttachment*, NUM_FRAMES_IN_FLIGHT> m_DepthAttachments;

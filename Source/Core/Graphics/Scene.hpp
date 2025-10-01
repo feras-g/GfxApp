@@ -7,6 +7,8 @@
 #include <Core/Graphics/Model.hpp>
 #include <Core/Graphics/LightingManager.hpp>
 #include <Core/SceneGraph/SceneNode.hpp>
+#include <Core/SceneGraph/MeshNode.hpp>
+#include <Core/SceneGraph/LightNode.hpp>
 
 class ForwardRenderer;
 
@@ -31,11 +33,10 @@ public:
 	std::shared_ptr<SceneNode> GetNode(size_t nodeIndex) const;
 
 private:
+
 	bool m_IsInitialized = false;
 	std::vector<std::shared_ptr<Model>> m_Models;
 	std::unique_ptr<LightingManager> m_LightingManager;
 	std::unique_ptr<SceneNode> m_RootNode;
 	std::vector<std::shared_ptr<SceneNode>> m_Nodes;
-	std::vector<size_t> m_StaticMeshNodesIndices;
-	std::vector<size_t> m_SkinnedMeshNodesIndices;
 };

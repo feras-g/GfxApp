@@ -26,7 +26,8 @@ protected:
 	static void CreateAnimations(Scene& scene, Model& model, cgltf_animation* animation, uint32_t animationsCount);
 	static void CreateMeshes(RenderBackend& renderBackend, Model& model);
 	static void TraverseGltfNodes(Scene& scene, Model& model, const cgltf_node& cgltfNode, int parentNodeIndex);
-	static void CreateSceneNodeFromGltfNode(Scene& scene, Model& model, const cgltf_node& cgltfNode, std::shared_ptr<SceneNode> pNode);
-	static void LinkSceneNodeToParent(Scene& scene, std::shared_ptr<SceneNode> pSceneNode, Model& model, cgltf_node const* cgltfParentNode);
+	static void InitializeSceneNodeFromGltfNode(Scene& scene, Model& model, const cgltf_node& cgltfNode);
+	static void LinkSceneNodeToParent(Scene& scene, std::shared_ptr<SceneNode> pSceneNode, cgltf_node const* pParentCgltfNode);
+	static void SetSceneNodeInfoFromCgltfNode(Scene& scene, std::shared_ptr<SceneNode> pSceneNode, cgltf_node const& cgltfNode);
 };
 

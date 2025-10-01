@@ -1,4 +1,5 @@
 #include "PostFXRenderer.hpp"
+#include "DebugLineRenderer.hpp"
 
 void PostFXRenderer::Init(RenderBackend& renderBackend, const RendererAttachments& rendererAttachments)
 {

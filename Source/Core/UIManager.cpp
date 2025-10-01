@@ -23,6 +23,8 @@
 #include <Core/EngineConfig.hpp>
 #include <Core/Graphics/Pipeline.hpp>
 #include <Core/Graphics/Scene.hpp>
+#include <Core/SceneGraph/LightNode.hpp>
+#include <Core/SceneGraph/MeshNode.hpp>
 
 constexpr uint32_t MAX_TEXTURE_COUNT = 64;
 
@@ -432,74 +434,78 @@ void TextEditorUI::Render(std::string_view fileToEditPath)
 
 void UI::ShowScenePanel(Scene& scene)
 {
-    ImGui::ShowDemoWindow();
     if (ImGui::Begin("Scene", nullptr, ImGuiWindowFlags_MenuBar))
     {
+        /* Tools Menu bar */
         if (ImGui::BeginMenuBar())
         {
-            if (ImGui::BeginMenu("Add Light"))
+            if (ImGui::BeginMenu("Create"))
             {
-                if (ImGui::MenuItem("Point Light"))
+                if (ImGui::BeginMenu("Light"))
                 {
-                    RandomNumberGenerator& rng = RandomNumberGenerator::Get();
-                    glm::vec3 randomColor{ rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f) };
-                    glm::vec3 randomPosition{ rng.GetUniformReal(-5.0f, 5.0f), rng.GetUniformReal(0.0f, 2.5f), rng.GetUniformReal(-5.0f, 5.0f) };
+                    if (ImGui::MenuItem("Point Light"))
+                    {
+                        RandomNumberGenerator& rng = RandomNumberGenerator::Get();
+                        glm::vec3 randomColor{ rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f) };
+                        glm::vec3 randomPosition{ rng.GetUniformReal(-5.0f, 5.0f), rng.GetUniformReal(0.0f, 2.5f), rng.GetUniformReal(-5.0f, 5.0f) };
 
-                    scene.AddPointLight(randomPosition, randomColor, rng.GetUniformReal(1.0f, 5.0f));
+                        scene.AddPointLight(randomPosition, randomColor, rng.GetUniformReal(1.0f, 5.0f));
+                    }
+
+                    if (ImGui::MenuItem("Spot Light"))
+                    {
+                        RandomNumberGenerator& rng = RandomNumberGenerator::Get();
+                        glm::vec3 randomDirection{ rng.GetUniformReal(-1.0f, 1.0f), rng.GetUniformReal(-1.0f, 1.0f), rng.GetUniformReal(-1.0f, 1.0f) };
+                        glm::vec3 randomColor{ rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f) };
+                        glm::vec3 randomPosition{ rng.GetUniformReal(-5.0f, 5.0f), rng.GetUniformReal(0.0f, 2.5f), rng.GetUniformReal(-5.0f, 5.0f) };
+
+                        scene.AddSpotLight(randomPosition, randomColor, randomDirection, rng.GetUniformReal(0.0f, M_PI / 2), rng.GetUniformReal(0.0f, M_PI / 2));
+                    }
+
+                    ImGui::EndMenu();
                 }
-
-                if (ImGui::MenuItem("Spot Light"))
-                {
-                    RandomNumberGenerator& rng = RandomNumberGenerator::Get();
-                    glm::vec3 randomDirection{ rng.GetUniformReal(-1.0f, 1.0f), rng.GetUniformReal(-1.0f, 1.0f), rng.GetUniformReal(-1.0f, 1.0f) };
-                    glm::vec3 randomColor{ rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f) };
-                    glm::vec3 randomPosition{ rng.GetUniformReal(-5.0f, 5.0f), rng.GetUniformReal(0.0f, 2.5f), rng.GetUniformReal(-5.0f, 5.0f) };
-
-                    scene.AddSpotLight(randomPosition, randomColor, randomDirection, rng.GetUniformReal(0.0f, M_PI / 2), rng.GetUniformReal(0.0f, M_PI / 2));
-                }
-
                 ImGui::EndMenu();
             }
         }
         ImGui::EndMenuBar();
 
-        // Left
+        /* Scene Hierarchy */
         static int selected = 0;
         {
             ImGui::BeginChild("left pane", ImVec2(450, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX);
-            RenderNodeHierarchy(&scene.GetRootNode());
+            RenderTreeNode(&scene.GetRootNode());
             ImGui::EndChild();
         }
         ImGui::SameLine();
 
-        // Right
+        /* Selected object properties / details */
         {
-            ImGui::BeginGroup();
-            ImGui::BeginChild("item view", ImVec2(0, -ImGui::GetFrameHeightWithSpacing())); // Leave room for 1 line below us
             if (UI::pSelectedNode != nullptr)
             {
+                ImGui::BeginGroup();
+                ImGui::BeginChild("item view", ImVec2(0, -ImGui::GetFrameHeightWithSpacing())); // Leave room for 1 line below us
                 ImGui::Text("Children: %d", UI::pSelectedNode->GetChildren().size());
-            }
-            ImGui::Separator();
-            if (ImGui::BeginTabBar("##Tabs", ImGuiTabBarFlags_None))
-            {
-                if (ImGui::BeginTabItem("Properties"))
+                ImGui::Separator();
+                if (ImGui::BeginTabBar("##Tabs", ImGuiTabBarFlags_None))
                 {
-                    UI::ShowNodeProperties(UI::pSelectedNode);
-                    ImGui::EndTabItem();
+                    if (ImGui::BeginTabItem("Properties"))
+                    {
+                        UI::ShowNodeProperties(UI::pSelectedNode);
+                        ImGui::EndTabItem();
+                    }
+                    if (ImGui::BeginTabItem("Details"))
+                    {
+                        ImGui::Text("Node Type : %i", (int)UI::pSelectedNode->GetNodeType());
+                        ImGui::EndTabItem();
+                    }
+                    ImGui::EndTabBar();
                 }
-                if (ImGui::BeginTabItem("Details"))
-                {
-                    ImGui::Text("ID: 0123456789");
-                    ImGui::EndTabItem();
-                }
-                ImGui::EndTabBar();
+                ImGui::EndChild();
+                if (ImGui::Button("Placeholder Btn 1")) {}
+                ImGui::SameLine();
+                if (ImGui::Button("Placeholder Btn 2")) {}
+                ImGui::EndGroup();
             }
-            ImGui::EndChild();
-            if (ImGui::Button("Placeholder Btn 1")) {}
-            ImGui::SameLine();
-            if (ImGui::Button("Placeholder Btn 2")) {}
-            ImGui::EndGroup();
         }
     }
     ImGui::End();
@@ -507,13 +513,13 @@ void UI::ShowScenePanel(Scene& scene)
     
 }
 
-void UI::RenderNodeHierarchy(SceneNode* rootNode)
+void UI::RenderTreeNode(SceneNode* currentNode)
 {
-    if (rootNode != nullptr)
+    if (currentNode != nullptr)
     {
         ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_None;
 
-        if (rootNode->GetChildren().empty())
+        if (currentNode->GetChildren().empty())
         {
             flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_Bullet;
         }
@@ -522,23 +528,23 @@ void UI::RenderNodeHierarchy(SceneNode* rootNode)
             flags |= ImGuiTreeNodeFlags_OpenOnArrow;
         }
 
-        if (pSelectedNode == rootNode)
+        if (pSelectedNode == currentNode)
         {
             flags |= ImGuiTreeNodeFlags_Selected;
         }
 
-        bool isNodeOpen = ImGui::TreeNodeEx(rootNode, flags, "%s", rootNode->GetName().c_str());
+        bool isNodeOpen = ImGui::TreeNodeEx(currentNode, flags, "%s", currentNode->GetName().c_str());
 
         if (ImGui::IsItemClicked())
         {
-            pSelectedNode = rootNode;
+            pSelectedNode = currentNode;
         }
 
         if (isNodeOpen)
         {
-            for (std::shared_ptr<SceneNode> child : rootNode->GetChildren())
+            for (std::shared_ptr<SceneNode> child : currentNode->GetChildren())
             {
-                RenderNodeHierarchy(child.get());
+                RenderTreeNode(child.get());
             }
             ImGui::TreePop();
         }
@@ -558,7 +564,7 @@ void UI::ShowRenderStatistics(std::span<std::pair<const char*, double>> labeledT
     ImGui::End();
 }
 
-void UI::ShowNodeTransform(SceneNode* node)
+void UI::ShowNodeTransformEdit(SceneNode* node)
 {
     if (node != nullptr)
     {
@@ -581,44 +587,46 @@ void UI::ShowNodeProperties(SceneNode* node)
 {
     if (node != nullptr)
     {
-        ShowNodeTransform(node);
+        ShowNodeTransformEdit(node);
 
-        if (UI::pSelectedNode->m_Light != nullptr)
+        if (UI::pSelectedNode != nullptr && UI::pSelectedNode->GetNodeType() == SceneNodeType::LIGHT)
         {
-            ShowLightNodeProperties(UI::pSelectedNode);
+            ShowLightNodeEdit(static_cast<LightNode*>(UI::pSelectedNode));
         }
     }
 }
 
-void UI::ShowLightNodeProperties(SceneNode* lightNode)
+void UI::ShowLightNodeEdit(LightNode* lightNode)
 {
     ImGui::TextWrapped("Light Properties");
 
-    if (lightNode->m_Light->type == LIGHT_TYPE_POINTLIGHT)
+    Light* light = lightNode->GetLight();
+
+    if (light->type == LIGHT_TYPE_POINTLIGHT)
     {
         UIManager::SeparatorText("Point Light Properties");
-        UIManager::InputDragFloat3("Position", glm::value_ptr(lightNode->m_Light->position), 0.1f);
-        UIManager::InputDragFloat("Radius", lightNode->m_Light->radius, 0.1f);
+        UIManager::InputDragFloat3("Position", glm::value_ptr(light->position), 0.1f);
+        UIManager::InputDragFloat("Radius", light->radius, 0.1f);
     }
 
-    if (lightNode->m_Light->type == LIGHT_TYPE_DIRECTIONAL)
+    if (light->type == LIGHT_TYPE_DIRECTIONAL)
     {
-        UIManager::InputDragFloat3("Direction", glm::value_ptr(lightNode->m_Light->direction), 0.1f);
+        UIManager::InputDragFloat3("Direction", glm::value_ptr(light->direction), 0.1f);
     }
 
-    if (lightNode->m_Light->type == LIGHT_TYPE_SPOTLIGHT)
+    if (light->type == LIGHT_TYPE_SPOTLIGHT)
     {
-        UIManager::InputDragFloat3("Position", glm::value_ptr(lightNode->m_Light->position), 0.1f);
-        UIManager::InputDragFloat3("Direction", glm::value_ptr(lightNode->m_Light->direction), 0.1f);
-        UIManager::InputDragFloat("Inner Cone Angle (Cosine)", lightNode->m_Light->innerConeAngle, 0.01f);
-        UIManager::InputDragFloat("Outer Cone Angle (Cosine)", lightNode->m_Light->outerConeAngle, 0.01f);
+        UIManager::InputDragFloat3("Position", glm::value_ptr(light->position), 0.1f);
+        UIManager::InputDragFloat3("Direction", glm::value_ptr(light->direction), 0.1f);
+        UIManager::InputDragFloat("Inner Cone Angle (Cosine)", light->innerConeAngle, 0.01f);
+        UIManager::InputDragFloat("Outer Cone Angle (Cosine)", light->outerConeAngle, 0.01f);
 
-        lightNode->m_Light->innerConeAngle = std::clamp(lightNode->m_Light->innerConeAngle, 0.0f, M_PI_OVER_2);
-        lightNode->m_Light->outerConeAngle = std::clamp(lightNode->m_Light->outerConeAngle, 0.0f, M_PI_OVER_2);
-        lightNode->m_Light->innerConeAngle = std::min(lightNode->m_Light->innerConeAngle, UI::pSelectedNode->m_Light->outerConeAngle);
+        light->innerConeAngle = std::clamp(light->innerConeAngle, 0.0f, M_PI_OVER_2);
+        light->outerConeAngle = std::clamp(light->outerConeAngle, 0.0f, M_PI_OVER_2);
+        light->innerConeAngle = std::min(light->innerConeAngle, light->outerConeAngle);
     }
 
-    UIManager::InputDragFloat3("Color", glm::value_ptr(lightNode->m_Light->color));
+    UIManager::InputDragFloat3("Color", glm::value_ptr(light->color));
 }
 
 void UI::ShowShaderEditor()

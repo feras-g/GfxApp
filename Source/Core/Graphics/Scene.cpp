@@ -26,25 +26,8 @@ bool Scene::AddModel(RenderBackend& renderBackend, const char* modelPath)
 	{
 		m_Models.push_back(model);
 
-		for (size_t i = 0; i < m_Nodes.size(); i++)
-		{
-			if (m_Nodes[i]->m_Mesh != nullptr)
-			{
-				if (m_Nodes[i]->m_Mesh->IsSkinned())
-				{
-					m_SkinnedMeshNodesIndices.push_back(i);
-				}
-				else
-				{
-					m_StaticMeshNodesIndices.push_back(i);
-				}
-			}
-		}
-
 		LOG_INFO("Scene \"{}\" : ", modelPath);
 		LOG_INFO("{} nodes", m_Nodes.size());
-		LOG_INFO("{} Static mesh nodes", m_StaticMeshNodesIndices.size());
-		LOG_INFO("{} Skinned mesh nodes", m_SkinnedMeshNodesIndices.size());
 
 		return true;
 	}
@@ -77,33 +60,27 @@ void Scene::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, Descrip
 	const GraphicsPipeline& staticMeshGraphicsPipeline = forwardRenderer.GetStaticMeshGraphicsPipeline();
 	const GraphicsPipeline& skinnedMeshGraphicsPipeline = forwardRenderer.GetSkinnedMeshGraphicsPipeline();
 
-	/* Static meshes */
-	if (!m_StaticMeshNodesIndices.empty())
+	std::array<std::pair<uint32_t, DescriptorSet>, 2> descriptorSetsIdPairs
 	{
-		/* Bind once */
-		renderBackend.BindPipeline(cmdBuffer, staticMeshGraphicsPipeline);
-		renderBackend.BindDescriptorSet(cmdBuffer, 0, staticMeshGraphicsPipeline, frameDescriptorSet);
-		renderBackend.BindDescriptorSet(cmdBuffer, 2, staticMeshGraphicsPipeline, m_LightingManager->GetDescriptorSet());
-		renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
-
-		for (size_t staticMeshNodeIndex : m_StaticMeshNodesIndices)
 		{
-			m_Nodes[staticMeshNodeIndex]->Draw(renderBackend, cmdBuffer, staticMeshGraphicsPipeline);
+			{ 0, frameDescriptorSet },
+			{ 2, m_LightingManager->GetDescriptorSet() }
 		}
-	}
+	};
 
-	/* Skinned meshes */
-	if (!m_SkinnedMeshNodesIndices.empty())
+	for (std::shared_ptr<SceneNode> sceneNode : m_Nodes)
 	{
-		/* Bind once */
-		renderBackend.BindPipeline(cmdBuffer, skinnedMeshGraphicsPipeline);
-		renderBackend.BindDescriptorSet(cmdBuffer, 0, skinnedMeshGraphicsPipeline, frameDescriptorSet);
-		renderBackend.BindDescriptorSet(cmdBuffer, 2, skinnedMeshGraphicsPipeline, m_LightingManager->GetDescriptorSet());
-		renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
-
-		for (size_t skinnedMeshNodeIndex : m_SkinnedMeshNodesIndices)
+		if (sceneNode->GetNodeType() == SceneNodeType::MESH)
 		{
-			m_Nodes[skinnedMeshNodeIndex]->Draw(renderBackend, cmdBuffer, skinnedMeshGraphicsPipeline);
+			std::static_pointer_cast<MeshNode>(sceneNode)->Draw(renderBackend, cmdBuffer, forwardRenderer, descriptorSetsIdPairs);
+		}
+
+		for (std::shared_ptr<SceneNode> child : sceneNode->GetChildren())
+		{
+			if (child->GetNodeType() == SceneNodeType::MESH)
+			{
+				std::static_pointer_cast<MeshNode>(child)->Draw(renderBackend, cmdBuffer, forwardRenderer, descriptorSetsIdPairs);
+			}
 		}
 	}
 	
@@ -114,14 +91,14 @@ void Scene::AddPointLight(glm::vec3 position, glm::vec3 color, float radius)
 {
 	int index = m_LightingManager->AddPointLight();
 
-	Light* pointLight = m_LightingManager->GetLight(index);
+	Light* pPointLight = m_LightingManager->GetLight(index);
 
-	if (pointLight != nullptr)
+	if (pPointLight != nullptr)
 	{
-		pointLight->color = color;
-		pointLight->position = position;
-		pointLight->radius = radius;
-		m_RootNode->AddChild(std::make_shared<SceneNode>(pointLight, "PointLight #" + std::to_string(m_LightingManager->GetLightsCount())));
+		pPointLight->color = color;
+		pPointLight->position = position;
+		pPointLight->radius = radius;
+		m_RootNode->AddChild(std::make_shared<LightNode>(pPointLight, "PointLight #" + std::to_string(m_LightingManager->GetLightsCount())));
 	}
 }
 
@@ -129,16 +106,16 @@ void Scene::AddSpotLight(glm::vec3 position, glm::vec3 color, glm::vec3 directio
 {
 	int index = m_LightingManager->AddSpotLight();
 
-	Light* spotLight = m_LightingManager->GetLight(index);
+	Light* pSpotLight = m_LightingManager->GetLight(index);
 
-	if (spotLight != nullptr)
+	if (pSpotLight != nullptr)
 	{
-		spotLight->color = color;
-		spotLight->position = position;
-		spotLight->direction = direction;
-		spotLight->innerConeAngle = innerConeCosAngle;
-		spotLight->outerConeAngle = outerConeCosAngle;
-		m_RootNode->AddChild(std::make_shared<SceneNode>(spotLight, "SpotLight #" + std::to_string(m_LightingManager->GetLightsCount())));
+		pSpotLight->color = color;
+		pSpotLight->position = position;
+		pSpotLight->direction = direction;
+		pSpotLight->innerConeAngle = innerConeCosAngle;
+		pSpotLight->outerConeAngle = outerConeCosAngle;
+		m_RootNode->AddChild(std::make_shared<LightNode>(pSpotLight, "SpotLight #" + std::to_string(m_LightingManager->GetLightsCount())));
 	}
 }
 
@@ -151,13 +128,13 @@ void Scene::AddDirectionalLight(glm::vec3 color, glm::vec3 direction)
 	{
 		int index = m_LightingManager->AddDirectionalLight();
 
-		Light* directionalLight = m_LightingManager->GetLight(index);
+		Light* pDirectionalLight = m_LightingManager->GetLight(index);
 
-		if (directionalLight != nullptr)
+		if (pDirectionalLight != nullptr)
 		{
-			directionalLight->color = color;
-			directionalLight->direction = direction;
-			m_RootNode->AddChild(std::make_shared<SceneNode>(directionalLight, "DirectionalLight" + std::to_string(m_LightingManager->GetLightsCount())));
+			pDirectionalLight->color = color;
+			pDirectionalLight->direction = direction;
+			m_RootNode->AddChild(std::make_shared<LightNode>(pDirectionalLight, "DirectionalLight" + std::to_string(m_LightingManager->GetLightsCount())));
 		}
 
 		dirLightCount++;

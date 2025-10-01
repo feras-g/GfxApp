@@ -1,5 +1,5 @@
-RWTexture2D<float4> Input : register(u0, space0);
-RWTexture2D<float4> Output : register(u1, space0);
+RWTexture2D<float4> SourceTex : register(u0, space0);
+RWTexture2D<float4> DestTex : register(u1, space0);
 
 static const int WorkGroupSizeX = 16;
 static const int WorkGroupSizeY = 16;
@@ -15,7 +15,7 @@ void main(uint3 GroupID : SV_GroupID, uint3 GroupThreadID : SV_GroupThreadID, ui
     const uint ThreadIdx = GroupThreadID.y * WorkGroupSizeX + GroupThreadID.x;
 
     /* Each thread writes its corresponding texel color value in group shared memory */
-    GroupMem[ThreadIdx] = Input[DTid.xy];
+    GroupMem[ThreadIdx] = SourceTex[DTid.xy];
     GroupMemoryBarrierWithGroupSync(); 
 
     /* Perform the reduction with sequential adressing */
@@ -30,7 +30,7 @@ void main(uint3 GroupID : SV_GroupID, uint3 GroupThreadID : SV_GroupThreadID, ui
 
     if (ThreadIdx == 0)
     {
-        /* After reduction, the sum is stored in the 0th index */
-        Output[GroupID.xy] = GroupMem[0] / WorkGroupThreadCount;
+        /* Sum is stored in the 0th index */
+        DestTex[GroupID.xy] = GroupMem[0] / WorkGroupThreadCount;
     }
 }

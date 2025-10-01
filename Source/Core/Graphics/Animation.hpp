@@ -51,7 +51,7 @@ struct AnimationSampler
 	glm::vec4 Sample(float time, AnimationPathType pathType) const;
 };
 
-struct AnimationData
+struct AnimationClip
 {
 	std::string name;
 

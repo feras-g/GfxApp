@@ -24,6 +24,9 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <Core/Graphics/LightingManager.hpp>
 #include <Core/Graphics/Scene.hpp>
+#include <Core/SceneGraph/MeshNode.hpp>
+#include <Core/SceneGraph/LightNode.hpp>
+#include <Core/SceneGraph/SceneNode.hpp>
 
 /* Temporary mesh geometry data filled during node traversal, used at mesh creation time, deleted after. */
 struct MeshGeometryData
@@ -39,7 +42,7 @@ struct MeshGeometryData
 	std::vector<glm::vec4> skinWeights;
 	std::vector<glm::vec4> skinJointIndices;
 
-	SceneNode* node = nullptr;
+	std::shared_ptr<MeshNode> meshNode = nullptr;
 
 	void clear()
 	{
@@ -181,7 +184,7 @@ Sampler GetSampler(RenderBackend& renderBackend, cgltf_sampler* pSampler)
 static std::unordered_map<cgltf_texture*, TextureInfo> s_cgltfTextureToTextureInfo;
 static std::unordered_map<cgltf_material*, Material> s_cgltfMaterialToMaterial; // Maps a cgltf_material pointer to the create Material object (useful to avoid create multiple time the same material)
 static std::unordered_map<cgltf_material*, size_t> s_cgltfMaterialToMaterialId;
-static std::unordered_map<cgltf_node const *, std::shared_ptr<SceneNode>> s_cgltfNodeToSceneNodeIndex; /* SceneNode index into the scene's node array */
+static std::unordered_map<cgltf_node const *, std::shared_ptr<SceneNode>> s_cgltfNodeToSceneNode; /* SceneNode index into the scene's node array */
 static std::vector<Image> s_Images;
 static std::vector<MeshGeometryData> s_MeshGeometryData;
 static SceneNode* s_RootNode;
@@ -189,13 +192,23 @@ static SceneNode* s_RootNode;
 /*
 	Returns a pointer to the SceneNode object corresponding to the passed cgltf_node.
 */
-static std::shared_ptr<SceneNode> GetSceneNodeFromGltfNode(cgltf_node const& cgltfNode)
+static std::shared_ptr<SceneNode> GetOrCreateSceneNodeFromGltfNode(Scene& scene, cgltf_node const& cgltfNode)
 {
-	return s_cgltfNodeToSceneNodeIndex.at(&cgltfNode);
+	if (s_cgltfNodeToSceneNode.find(&cgltfNode) != s_cgltfNodeToSceneNode.end())
+	{
+		return s_cgltfNodeToSceneNode.at(&cgltfNode);
+	}
+
+	std::shared_ptr<SceneNode> sceneNode = std::make_shared<SceneNode>("");
+	s_cgltfNodeToSceneNode[&cgltfNode] = sceneNode;
+
+	scene.AddNode(sceneNode);
+
+	return s_cgltfNodeToSceneNode[&cgltfNode];
 }
 
-static void LoadGltfImages(std::string textureDirectory, cgltf_texture* gltfTextures, uint32_t textureCount);
-static void CreateMeshSceneNode(std::shared_ptr<SceneNode> pNode, MeshGeometryData& geometry, const cgltf_node& cgltfNode);
+static void LoadImages(std::string textureDirectory, cgltf_texture* gltfTextures, uint32_t textureCount);
+static void CreateMeshSceneNode(std::shared_ptr<MeshNode> pNode, MeshGeometryData& geometry, const cgltf_node& cgltfNode);
 static void DestroyStaticResources();
 
 bool GLTFImporter::LoadModelFromFile(RenderBackend& renderBackend, Scene& scene, Model& model, const char* filename)
@@ -230,27 +243,27 @@ bool GLTFImporter::LoadModelFromFile(RenderBackend& renderBackend, Scene& scene,
 		LOG_DEBUG("Nodes count : {}", data->nodes_count);
 
 		/* Create API objects (Textures, Descriptor sets ...) */
-		LoadGltfImages(workingDirAbsPath, data->textures, (uint32_t)data->textures_count);
+		LoadImages(workingDirAbsPath, data->textures, (uint32_t)data->textures_count);
 		CreateMaterials(renderBackend, model, data->materials, (uint32_t)data->materials_count);
 		CreateTextures(renderBackend, model, data->textures, (uint32_t)data->textures_count);
 
-		/*
-			Links cgltf_node* -> SceneNode*
-		*/
-		for (size_t i = 0; i < data->nodes_count; i++)
-		{
-			cgltf_node& cgltfNode = data->nodes[i];
-			std::shared_ptr<SceneNode> node = std::make_shared<SceneNode>("");
+		///*
+		//	Links cgltf_node* -> SceneNode*
+		//*/
+		//for (size_t i = 0; i < data->nodes_count; i++)
+		//{
+		//	cgltf_node& cgltfNode = data->nodes[i];
+		//	std::shared_ptr<SceneNode> node = std::make_shared<SceneNode>("");
 
-			scene.AddNode(node);
+		//	scene.AddNode(node);
 
-			if (cgltfNode.parent == nullptr)
-			{
-				model.SetRootNode(node);
-			}
+		//	if (cgltfNode.parent == nullptr)
+		//	{
+		//		model.SetRootNode(node);
+		//	}
 
-			s_cgltfNodeToSceneNodeIndex[&data->nodes[i]] = node;
-		}
+		//	s_cgltfNodeToSceneNodeIndex[&data->nodes[i]] = node;
+		//}
 
 		/* Traverse cgltf_nodes to populate SceneNode array with data */
 		if (result == cgltf_result_success)
@@ -416,12 +429,9 @@ void GLTFImporter::CreateMeshes(RenderBackend& renderBackend, Model& model)
 
 		mesh.SetMaterialAndTextureDescriptors(renderBackend, materialsBufferDescriptor, textureDescriptorsArray);
 
-		if (geometryData.node)
-		{
-			geometryData.node->m_Mesh = &mesh;
-		}
+		geometryData.meshNode->SetMesh(&mesh);
 	}
-	
+
 	s_MeshGeometryData.clear();
 }
 
@@ -565,7 +575,7 @@ void GLTFImporter::CreateMaterials(RenderBackend& renderBackend, Model& model, c
 /* 
  * Static helper functions
  */
-static void LoadGltfImages(std::string textureDirectory, cgltf_texture* gltfTextures, uint32_t textureCount)
+static void LoadImages(std::string textureDirectory, cgltf_texture* cgltfTextures, uint32_t textureCount)
 {
 	/* The image files */
 	s_Images.resize(textureCount);
@@ -574,37 +584,37 @@ static void LoadGltfImages(std::string textureDirectory, cgltf_texture* gltfText
 
 	for (uint32_t i = 0; i < textureCount; i++)
 	{
-		s_cgltfTextureToTextureInfo[&gltfTextures[i]].id = i;
+		s_cgltfTextureToTextureInfo[&cgltfTextures[i]].id = i;
 
-		if (gltfTextures[i].image->buffer_view)
+		if (cgltfTextures[i].image->buffer_view)
 		{
-			if (gltfTextures[i].image->buffer_view->name)
+			if (cgltfTextures[i].image->buffer_view->name)
 			{
-				s_cgltfTextureToTextureInfo[&gltfTextures[i]].name = gltfTextures[i].image->buffer_view->name;
+				s_cgltfTextureToTextureInfo[&cgltfTextures[i]].name = cgltfTextures[i].image->buffer_view->name;
 			}
 		}
-		else if (gltfTextures[i].image->name)
+		else if (cgltfTextures[i].image->name)
 		{
-			s_cgltfTextureToTextureInfo[&gltfTextures[i]].name = gltfTextures[i].image->name;
+			s_cgltfTextureToTextureInfo[&cgltfTextures[i]].name = cgltfTextures[i].image->name;
 		}
 		else
 		{
-			s_cgltfTextureToTextureInfo[&gltfTextures[i]].name = "Unnamed Texture " + std::to_string(i);
+			s_cgltfTextureToTextureInfo[&cgltfTextures[i]].name = "Unnamed Texture " + std::to_string(i);
 		}
 
 		std::future<void> f;
 
-		if (gltfTextures[i].image->uri)
+		if (cgltfTextures[i].image->uri)
 		{
-			f = std::async(std::launch::async, &Image::LoadFromFile, std::ref(s_Images[i]), textureDirectory + gltfTextures[i].image->uri);
-			s_Images[i].LoadFromFile(textureDirectory + gltfTextures[i].image->uri);
+			f = std::async(std::launch::async, &Image::LoadFromFile, std::ref(s_Images[i]), textureDirectory + cgltfTextures[i].image->uri);
+			s_Images[i].LoadFromFile(textureDirectory + cgltfTextures[i].image->uri);
 		}
-		else if (gltfTextures[i].image->buffer_view)
+		else if (cgltfTextures[i].image->buffer_view)
 		{
-			if (gltfTextures[i].image->buffer_view->buffer->data)
+			if (cgltfTextures[i].image->buffer_view->buffer->data)
 			{
-				unsigned char* imageData = static_cast<unsigned char*>(gltfTextures[i].image->buffer_view->buffer->data) + gltfTextures[i].image->buffer_view->offset;
-				f = std::async(std::launch::async, &Image::LoadFromMemory, std::ref(s_Images[i]), imageData, gltfTextures[i].image->buffer_view->size);
+				unsigned char* imageData = static_cast<unsigned char*>(cgltfTextures[i].image->buffer_view->buffer->data) + cgltfTextures[i].image->buffer_view->offset;
+				f = std::async(std::launch::async, &Image::LoadFromMemory, std::ref(s_Images[i]), imageData, cgltfTextures[i].image->buffer_view->size);
 			}
 		}
 
@@ -621,14 +631,14 @@ static void LoadGltfImages(std::string textureDirectory, cgltf_texture* gltfText
 /* Has to be called after all nodes are loaded/processed */
 void GLTFImporter::CreateAnimations(Scene& scene, Model& model, cgltf_animation* cgltfAnimation, uint32_t animationsCount)
 {
-	std::vector<AnimationData>& animations = model.m_Animations;
+	std::vector<AnimationClip>& animations = model.m_Animations;
 
 	static std::unordered_map<cgltf_animation_sampler const*, size_t> s_cgltfSamplerToSamplerIndex;
 
 	animations.resize(animationsCount);
 	for (uint32_t animIdx = 0; animIdx < animationsCount; animIdx++)
 	{
-		AnimationData& anim = animations[animIdx];
+		AnimationClip& anim = animations[animIdx];
 
 		anim.name = cgltfAnimation->name ? cgltfAnimation->name : "Animation_" + std::to_string(animIdx);
 
@@ -670,7 +680,7 @@ void GLTFImporter::CreateAnimations(Scene& scene, Model& model, cgltf_animation*
 
 			cgltf_animation_channel const& gltfAnimChannel = cgltfAnimation[animIdx].channels[channelIdx];
 
-			anim.channels[channelIdx].targetNode = GetSceneNodeFromGltfNode(*gltfAnimChannel.target_node);
+			anim.channels[channelIdx].targetNode = GetOrCreateSceneNodeFromGltfNode(scene, *gltfAnimChannel.target_node);
 			anim.channels[channelIdx].pathType = (AnimationPathType)gltfAnimChannel.target_path;
 			anim.channels[channelIdx].samplerIndex = (int)s_cgltfSamplerToSamplerIndex.at(gltfAnimChannel.sampler);
 
@@ -679,9 +689,26 @@ void GLTFImporter::CreateAnimations(Scene& scene, Model& model, cgltf_animation*
 	}
 }
 
-static void SetSceneNodeLocalTransform(std::shared_ptr<SceneNode> pSceneNode, const cgltf_node& cgltfNode)
+void GLTFImporter::LinkSceneNodeToParent(Scene& scene, std::shared_ptr<SceneNode> pSceneNode, cgltf_node const *pParentCgltfNode)
 {
-	/* Local transform */
+	SceneNode* pParentSceneNode = nullptr;
+
+	if (pParentCgltfNode != nullptr && GetOrCreateSceneNodeFromGltfNode(scene, *pParentCgltfNode) != nullptr)
+	{
+		pParentSceneNode = GetOrCreateSceneNodeFromGltfNode(scene, *pParentCgltfNode).get();
+	}
+	else
+	{
+		pParentSceneNode = &scene.GetRootNode();
+	}
+
+	pSceneNode->SetParent(pParentSceneNode);
+	pParentSceneNode->AddChild(pSceneNode);
+}
+
+void GLTFImporter::SetSceneNodeInfoFromCgltfNode(Scene& scene, std::shared_ptr<SceneNode> pSceneNode, cgltf_node const & cgltfNode)
+{
+	/* Node transform */
 	if (cgltfNode.has_translation)
 	{
 		pSceneNode->SetLocalTranslation(glm::make_vec3(cgltfNode.translation));
@@ -701,90 +728,61 @@ static void SetSceneNodeLocalTransform(std::shared_ptr<SceneNode> pSceneNode, co
 	{
 		pSceneNode->SetLocalTransform(glm::make_mat4x4(cgltfNode.matrix));
 	}
-}
 
-void GLTFImporter::LinkSceneNodeToParent(Scene& scene, std::shared_ptr<SceneNode> pSceneNode, Model& model, cgltf_node const *cgltfParentNode)
-{
-	SceneNode* parentSceneNode = nullptr;
-
-	if (cgltfParentNode != nullptr)
-	{
-		parentSceneNode = GetSceneNodeFromGltfNode(*cgltfParentNode).get();
-	}
-	else
-	{
-		parentSceneNode = &scene.GetRootNode();
-	}
-
-	pSceneNode->SetParent(parentSceneNode);
-	parentSceneNode->AddChild(pSceneNode);
-}
-
-static void SetSceneNodeName(std::shared_ptr<SceneNode> sceneNode, cgltf_node const & cgltfNode)
-{
+	/* Node name */
 	static int nodeIndex = 0;
 	if (cgltfNode.name)
 	{
-		sceneNode->SetName(cgltfNode.name);
+		pSceneNode->SetName(cgltfNode.name);
 	}
 	else
 	{
 		std::string name = "TransformNode_" + std::to_string(nodeIndex);
 
-		if (cgltfNode.mesh)
+		if (cgltfNode.mesh && cgltfNode.mesh->name)
 		{
-			if (cgltfNode.mesh->name)
-			{
-				name = cgltfNode.mesh->name;
-			}
+			name = cgltfNode.mesh->name;
 		}
-
-		else if (cgltfNode.camera)
+		else if (cgltfNode.camera && cgltfNode.camera->name)
 		{
-			if (cgltfNode.camera->name)
-			{
-				name = cgltfNode.camera->name;
-			}
+			name = cgltfNode.camera->name;
 		}
-
-		else if (cgltfNode.skin)
+		else if (cgltfNode.skin && cgltfNode.skin->name)
 		{
-			if (cgltfNode.skin->name)
-			{
-				name = cgltfNode.skin->name;
-			}
+			name = cgltfNode.skin->name;
 		}
-
-		else if (cgltfNode.light)
+		else if (cgltfNode.light && cgltfNode.light->name)
 		{
-			if (cgltfNode.light->name)
-			{
-				name = cgltfNode.light->name;
-			}
+			name = cgltfNode.light->name;
 		}
-
 		else if (cgltfNode.weights)
 		{
 			name = "WeightsNode_";
 		}
 
-		sceneNode->SetName(name);
+		pSceneNode->SetName(name);
 	}
 
 	nodeIndex++;
+
+	LinkSceneNodeToParent(scene, pSceneNode, cgltfNode.parent);
 }
 
-void GLTFImporter::CreateSceneNodeFromGltfNode(Scene& scene, Model& model, const cgltf_node& cgltfNode, std::shared_ptr<SceneNode> pSceneNode)
+void GLTFImporter::InitializeSceneNodeFromGltfNode(Scene& scene, Model& model, const cgltf_node& cgltfNode)
 {
-	SetSceneNodeName(pSceneNode, cgltfNode);
-	SetSceneNodeLocalTransform(pSceneNode, cgltfNode);
-	LinkSceneNodeToParent(scene, pSceneNode, model, cgltfNode.parent);
+	std::shared_ptr<SceneNode> node = GetOrCreateSceneNodeFromGltfNode(scene, cgltfNode);
+	std::shared_ptr<MeshNode> meshSceneNode = nullptr;
+	SetSceneNodeInfoFromCgltfNode(scene, node, cgltfNode);
 
 	if (cgltfNode.mesh)
 	{
 		MeshGeometryData& meshGeometry = s_MeshGeometryData.emplace_back();
-		meshGeometry.node = pSceneNode.get();
-		CreateMeshSceneNode(pSceneNode, meshGeometry, cgltfNode);
+		CreateMeshSceneNode(std::static_pointer_cast<MeshNode>(node), meshGeometry, cgltfNode);
+		meshSceneNode = std::make_shared<MeshNode>(nullptr, "");
+		SetSceneNodeInfoFromCgltfNode(scene, meshSceneNode, cgltfNode);
+
+		meshGeometry.meshNode = meshSceneNode;
+		node->AddChild(meshSceneNode);
 	}
 
 	if (cgltfNode.camera)
@@ -795,8 +793,6 @@ void GLTFImporter::CreateSceneNodeFromGltfNode(Scene& scene, Model& model, const
 	{
 		Skin& skin = model.m_Skins.emplace_back();
 
-		std::shared_ptr<SceneNode> skinNode = GetSceneNodeFromGltfNode(cgltfNode);
-		skinNode->m_Skin = &skin;
 		skin.jointNodes.resize(cgltfNode.skin->joints_count);
 		skin.jointMatrices.resize(cgltfNode.skin->joints_count);
 		skin.inverseBindMatrices.resize(cgltfNode.skin->joints_count);
@@ -804,9 +800,11 @@ void GLTFImporter::CreateSceneNodeFromGltfNode(Scene& scene, Model& model, const
 		for (size_t jointIdx = 0; jointIdx < cgltfNode.skin->joints_count; jointIdx++)
 		{
 			cgltf_node* cgltfJointNode = cgltfNode.skin->joints[jointIdx];
-			skin.jointNodes[jointIdx] = GetSceneNodeFromGltfNode(*cgltfJointNode);
+			skin.jointNodes[jointIdx] = GetOrCreateSceneNodeFromGltfNode(scene, *cgltfJointNode);
 			cgltf_accessor_read_float(cgltfNode.skin->inverse_bind_matrices, jointIdx, glm::value_ptr(skin.inverseBindMatrices[jointIdx]), 16);
 		}
+
+		meshSceneNode->SetSkin(&skin);	
 	}
 
 	if (cgltfNode.light)
@@ -819,26 +817,29 @@ void GLTFImporter::CreateSceneNodeFromGltfNode(Scene& scene, Model& model, const
 
 		glm::vec3 nodePosition = glm::vec3(worldMatrix[3][0], worldMatrix[3][1], worldMatrix[3][2]);
 
+		Light* pLight = nullptr;
+
 		if (cgltfNode.light->type == cgltf_light_type_point)
 		{
 			int index = lightingManager.AddPointLight();
-			Light* pointLight = lightingManager.GetLight(index);
-			if (pointLight != nullptr)
+			pLight = lightingManager.GetLight(index);
+			if (pLight != nullptr)
 			{
-				pointLight->color = glm::vec3(cgltfNode.light->color[0], cgltfNode.light->color[1], cgltfNode.light->color[2]) * cgltfNode.light->intensity;
-				pointLight->radius = cgltfNode.light->range;
-				pointLight->position = nodePosition;
-				pSceneNode->m_Light = pointLight;
+				pLight->color = glm::vec3(cgltfNode.light->color[0], cgltfNode.light->color[1], cgltfNode.light->color[2]) * cgltfNode.light->intensity;
+				pLight->radius = cgltfNode.light->range;
+				pLight->position = nodePosition;
 			}
 		}
 		else if (cgltfNode.light->type == cgltf_light_type_directional)
 		{
 			int index = lightingManager.AddDirectionalLight();
-			Light* directionalLight = lightingManager.GetLight(index);
-			directionalLight->color = glm::vec3(cgltfNode.light->color[0], cgltfNode.light->color[1], cgltfNode.light->color[2]) * cgltfNode.light->intensity;
-			directionalLight->direction = glm::normalize(nodePosition);
-			pSceneNode->m_Light = directionalLight;
+			pLight = lightingManager.GetLight(index);
+			pLight->color = glm::vec3(cgltfNode.light->color[0], cgltfNode.light->color[1], cgltfNode.light->color[2]) * cgltfNode.light->intensity;
+			pLight->direction = glm::normalize(nodePosition);
 		}
+
+		std::shared_ptr<SceneNode> lightSceneNode = std::make_shared<LightNode>(nullptr, "");
+		node->AddChild(lightSceneNode);
 	}
 
 	if (cgltfNode.weights)
@@ -846,9 +847,11 @@ void GLTFImporter::CreateSceneNodeFromGltfNode(Scene& scene, Model& model, const
 	}
 }
 
-static void CreateMeshSceneNode(std::shared_ptr<SceneNode> pNode, MeshGeometryData& geometry, const cgltf_node& cgltfNode)
+static void CreateMeshSceneNode(std::shared_ptr<MeshNode> pNode, MeshGeometryData& geometry, const cgltf_node& cgltfNode)
 {
 	const cgltf_mesh& cgltfMesh = *cgltfNode.mesh;
+
+	geometry.meshNode = pNode;
 
 	glm::mat4 nodeWorldMatrix;
 	cgltf_node_transform_world(&cgltfNode, glm::value_ptr(nodeWorldMatrix));
@@ -981,9 +984,9 @@ static void CreateMeshSceneNode(std::shared_ptr<SceneNode> pNode, MeshGeometryDa
 
 void GLTFImporter::TraverseGltfNodes(Scene& scene, Model& model, const cgltf_node& cgltfNode, int depth)
 {
-	std::shared_ptr<SceneNode> pNode = GetSceneNodeFromGltfNode(cgltfNode);
+	std::shared_ptr<SceneNode> pNode = GetOrCreateSceneNodeFromGltfNode(scene, cgltfNode);
 
-	CreateSceneNodeFromGltfNode(scene, model, cgltfNode, pNode);
+	InitializeSceneNodeFromGltfNode(scene, model, cgltfNode);
 
 	for (size_t i = 0; i < cgltfNode.children_count; i++)
 	{
@@ -996,7 +999,7 @@ static void DestroyStaticResources()
 	s_cgltfTextureToTextureInfo.clear();
 	s_cgltfMaterialToMaterial.clear();
 	s_cgltfMaterialToMaterialId.clear();
-	s_cgltfNodeToSceneNodeIndex.clear();
+	s_cgltfNodeToSceneNode.clear();
 	s_MeshGeometryData.clear();
 	s_Images.clear();
 }

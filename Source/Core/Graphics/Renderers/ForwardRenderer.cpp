@@ -9,6 +9,11 @@
 #include <Core/Graphics/RenderBackends/RenderBackend.h>
 #include <Core/Graphics/Model.hpp>
 
+void ForwardRenderer::Init(RenderBackend& renderBackend, const RendererAttachments& rendererAttachments)
+{
+
+}
+
 void ForwardRenderer::Init(RenderBackend& renderBackend, CommonRendererResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges)
 {
 	m_RenderWidth = rendererCommon.offscreenColorAttachment[0].texture.desc.width;
@@ -28,7 +33,7 @@ void ForwardRenderer::Init(RenderBackend& renderBackend, CommonRendererResources
 	CreateGraphicsPipeline(renderBackend, rendererCommon, pushConstantRanges);
 }
 
-void ForwardRenderer::beginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
+void ForwardRenderer::BeginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
 {
 	renderBackend.SetViewports(1, &m_ViewportDesc);
 	renderBackend.SetScissors(1, &m_ScissorDesc);
@@ -43,7 +48,7 @@ void ForwardRenderer::beginRenderPass(RenderBackend& renderBackend, CommandBuffe
 	renderBackend.beginRenderPass(attachments);
 }
 
-void ForwardRenderer::endRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
+void ForwardRenderer::EndRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
 {
 	renderBackend.endRenderPass();
 	renderBackend.AddImageMemoryBarrier(cmdBuffer, m_ColorAttachments[renderBackend.GetCurrentFrameIndex()]->texture, ImageLayout::SHADER_READ_ONLY);
@@ -55,7 +60,7 @@ void ForwardRenderer::displayUI()
 
 }
 
-void ForwardRenderer::destroy()
+void ForwardRenderer::Destroy()
 {
 
 }
@@ -88,13 +93,7 @@ void ForwardRenderer::CreateRenderPass()
 
 void ForwardRenderer::CreateShaders(RenderBackend& renderBackend)
 {
-	m_StaticMeshVertexShader.debugName = "VertexStatic.vert.hlsl";
-	m_StaticMeshVertexShader.desc = { .stage = ShaderStage::SHADER_STAGE_VERTEX, .shaderFilename = "VertexStatic.vert.hlsl" };
-	renderBackend.CreateShader(m_StaticMeshVertexShader);
-
-	m_SkinnedMeshVertexShader.debugName = "VertexSkinned.vert.hlsl";
-	m_SkinnedMeshVertexShader.desc = { .stage = ShaderStage::SHADER_STAGE_VERTEX, .shaderFilename = "VertexSkinned.vert.hlsl" };
-	renderBackend.CreateShader(m_SkinnedMeshVertexShader);
+	RendererBase::CreateShaders(renderBackend);
 
 	m_RendererDesc.fragmentShader.debugName = "FragmentForwardPass.frag.hlsl";
 	m_RendererDesc.fragmentShader.desc = { .stage = ShaderStage::SHADER_STAGE_FRAGMENT, .shaderFilename = "FragmentForwardPass.frag.hlsl" };
@@ -131,4 +130,9 @@ void ForwardRenderer::CreateGraphicsPipeline(RenderBackend& renderBackend, Commo
 	m_SkinnedMeshGraphicsPipeline.desc.rasterizationState.cullMode = cullMode;
 	m_SkinnedMeshGraphicsPipeline.desc.renderPassDesc = m_RendererDesc.renderPassDesc;
 	renderBackend.CreateGraphicsPipeline(m_SkinnedMeshGraphicsPipeline);
+}
+
+void ForwardRenderer::CreatePipelines(RenderBackend& renderBackend)
+{
+
 }

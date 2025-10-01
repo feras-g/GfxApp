@@ -16,7 +16,7 @@ struct DescriptorSetLayout;
 struct Material;
 struct Texture;
 struct AABB;
-struct AnimationData;
+struct AnimationClip;
 struct Joint;
 struct Buffer;
 class DescriptorSet;
@@ -56,7 +56,7 @@ private:
 	std::shared_ptr<SceneNode> m_RootNode;
 
 	/* Animation */
-	std::vector<AnimationData> m_Animations;
+	std::vector<AnimationClip> m_Animations;
 	std::vector<Skin> m_Skins;
 
 	/* Misc */
