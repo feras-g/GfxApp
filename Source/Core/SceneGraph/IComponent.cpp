@@ -1,0 +1,13 @@
+#include "IComponent.hpp"
+
+#include <glm/gtc/matrix_transform.hpp>
+
+IComponent::IComponent() : m_Type(ComponentType::INVALID), m_WorldTransform(glm::identity<glm::mat4>()), m_Name("Unnamed Component")
+{
+
+}
+
+ComponentType IComponent::GetType()
+{
+	return m_Type;
+}

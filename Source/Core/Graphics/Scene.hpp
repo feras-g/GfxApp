@@ -7,8 +7,8 @@
 #include <Core/Graphics/Model.hpp>
 #include <Core/Graphics/LightingManager.hpp>
 #include <Core/SceneGraph/SceneNode.hpp>
-#include <Core/SceneGraph/MeshNode.hpp>
-#include <Core/SceneGraph/LightNode.hpp>
+#include <Core/SceneGraph/MeshComponent.hpp>
+#include <Core/SceneGraph/LightComponent.hpp>
 
 class ForwardRenderer;
 

@@ -70,18 +70,7 @@ void Scene::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, Descrip
 
 	for (std::shared_ptr<SceneNode> sceneNode : m_Nodes)
 	{
-		if (sceneNode->GetNodeType() == SceneNodeType::MESH)
-		{
-			std::static_pointer_cast<MeshNode>(sceneNode)->Draw(renderBackend, cmdBuffer, forwardRenderer, descriptorSetsIdPairs);
-		}
-
-		for (std::shared_ptr<SceneNode> child : sceneNode->GetChildren())
-		{
-			if (child->GetNodeType() == SceneNodeType::MESH)
-			{
-				std::static_pointer_cast<MeshNode>(child)->Draw(renderBackend, cmdBuffer, forwardRenderer, descriptorSetsIdPairs);
-			}
-		}
+		sceneNode->Draw(renderBackend, cmdBuffer, forwardRenderer, descriptorSetsIdPairs);
 	}
 	
 	CPUTimer::Stop("Scene::Draw()");
@@ -98,7 +87,7 @@ void Scene::AddPointLight(glm::vec3 position, glm::vec3 color, float radius)
 		pPointLight->color = color;
 		pPointLight->position = position;
 		pPointLight->radius = radius;
-		m_RootNode->AddChild(std::make_shared<LightNode>(pPointLight, "PointLight #" + std::to_string(m_LightingManager->GetLightsCount())));
+		//m_RootNode->AddChild(std::make_shared<LightComponent>(pPointLight, "PointLight #" + std::to_string(m_LightingManager->GetLightsCount())));
 	}
 }
 
@@ -115,7 +104,7 @@ void Scene::AddSpotLight(glm::vec3 position, glm::vec3 color, glm::vec3 directio
 		pSpotLight->direction = direction;
 		pSpotLight->innerConeAngle = innerConeCosAngle;
 		pSpotLight->outerConeAngle = outerConeCosAngle;
-		m_RootNode->AddChild(std::make_shared<LightNode>(pSpotLight, "SpotLight #" + std::to_string(m_LightingManager->GetLightsCount())));
+		//m_RootNode->AddChild(std::make_shared<LightComponent>(pSpotLight, "SpotLight #" + std::to_string(m_LightingManager->GetLightsCount())));
 	}
 }
 
@@ -134,7 +123,7 @@ void Scene::AddDirectionalLight(glm::vec3 color, glm::vec3 direction)
 		{
 			pDirectionalLight->color = color;
 			pDirectionalLight->direction = direction;
-			m_RootNode->AddChild(std::make_shared<LightNode>(pDirectionalLight, "DirectionalLight" + std::to_string(m_LightingManager->GetLightsCount())));
+			//m_RootNode->AddChild(std::make_shared<LightComponent>(pDirectionalLight, "DirectionalLight" + std::to_string(m_LightingManager->GetLightsCount())));
 		}
 
 		dirLightCount++;

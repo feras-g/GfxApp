@@ -12,7 +12,8 @@
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/gtx/quaternion.hpp>
 #include <Core/Util/Timer.h>
-#include <Core/SceneGraph/MeshNode.hpp>
+#include <Core/SceneGraph/MeshComponent.hpp>
+#include <Core/SceneGraph/LightComponent.hpp>
 
 SceneNode::SceneNode() : m_Parent(nullptr), m_Name(""),
 m_LocalTransform(glm::identity<glm::mat4>()), m_WorldTransform(glm::identity<glm::mat4>()), m_InverseBindMatrix({ 0 }), m_Translation({ 0 }), m_Rotation(glm::vec4(0, 0, 0, 1)), m_Scale({1}), m_IsLocalTransformDirty(false)
@@ -52,6 +53,11 @@ void SceneNode::Update(float deltaTimeMs)
 		m_WorldTransform = m_LocalTransform;
 	}
 
+	for (std::shared_ptr<IComponent> component : m_Components)
+	{
+		component->Update(deltaTimeMs, m_WorldTransform);
+	}
+
 	for (std::shared_ptr<SceneNode> child : m_Children)
 	{
 		child->Update(deltaTimeMs);
@@ -60,9 +66,12 @@ void SceneNode::Update(float deltaTimeMs)
 
 void SceneNode::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, const RendererBase& renderer, const std::span<std::pair<uint32_t, DescriptorSet>>& descriptorSetIdPairs)
 {
-	for (std::shared_ptr<SceneNode> child : m_Children)
+	for (std::shared_ptr<IComponent> component : m_Components)
 	{
-		child->Draw(renderBackend, cmdBuffer, renderer, descriptorSetIdPairs);
+		if (component->GetType() == ComponentType::MESH)
+		{
+			dynamic_cast<MeshComponent*>(component.get())->Draw(renderBackend, m_WorldTransform, cmdBuffer, renderer, descriptorSetIdPairs);
+		}
 	}
 }
 
@@ -128,4 +137,9 @@ bool SceneNode::IsLeaf()
 std::vector<std::shared_ptr<SceneNode>> SceneNode::GetChildren() const
 {
 	return m_Children;
+}
+
+void SceneNode::AddComponent(std::shared_ptr<IComponent> component)
+{
+	m_Components.push_back(component);
 }

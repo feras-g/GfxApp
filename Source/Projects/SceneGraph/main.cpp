@@ -54,7 +54,7 @@ void SceneGraphSample::InitScene()
 	m_Scene.Init(renderBackend);
 	m_Scene.AddModel(renderBackend, scenes["CesiumMan"]);
 	m_Scene.AddModel(renderBackend, scenes["BrainStem"]);
-	//m_Scene.AddModel(renderBackend, scenes["Sponza"]);
+	m_Scene.AddModel(renderBackend, scenes["Sponza"]);
 
 	m_Scene.AddDirectionalLight({ 0.8f, 0.8f, 0.8f }, { 0.0f, 1.0f, 0.0f });
 }

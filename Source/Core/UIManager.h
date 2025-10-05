@@ -24,7 +24,7 @@ class RenderBackend;
 class SceneNode;
 class LightingManager;
 class Scene;
-struct LightNode;
+struct LightComponent;
 
 /*
 	Base class for projects using an ImGui interface
@@ -117,8 +117,8 @@ public:
 	static void ShowScenePanel(Scene& scene);
 	static void ShowRenderStatistics(std::span<std::pair<const char*, double>> labeledStatistic);
 	static void ShowNodeTransformEdit(SceneNode* node);
-	static void ShowNodeProperties(SceneNode* node);
-	static void ShowLightNodeEdit(LightNode* lightNode);
+	static void ShowNodeComponents(SceneNode* node);
+	static void ShowLightNodeEdit(LightComponent* lightNode);
 	static void ShowShaderEditor();
 
 	static void ShowTimeSamplesPlot(std::span<TimerStats> timerStats);

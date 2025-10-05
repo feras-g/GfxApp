@@ -19,14 +19,9 @@ struct Joint;
 struct Skin;
 struct Model;
 struct DescriptorSet;
-
-enum class SceneNodeType
-{
-	DEFAULT = 0,
-	MESH = 1,
-	LIGHT = 2,
-	CAMERA = 4,
-};
+class MeshComponent;
+class LightComponent;
+class IComponent;
 
 class SceneNode
 {
@@ -38,9 +33,14 @@ public:
 
 	void AddChild(std::shared_ptr<SceneNode> child);
 	virtual void Update(float deltaTimeMs);
-	virtual void Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, const RendererBase& renderer, const std::span<std::pair<uint32_t, DescriptorSet>>& descriptorSetIdPairs);
 
-	SceneNodeType GetNodeType() { return m_NodeType; }
+	/*
+	
+	
+	descriptorSetIdPairs An array of descriptor set binding ID - descriptor set pair
+	
+	*/
+	virtual void Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, const RendererBase& renderer, const std::span<std::pair<uint32_t, DescriptorSet>>& descriptorSetIdPairs);
 
 	glm::mat4 const & GetLocalTransform() const;
 	glm::mat4 const & GetWorldTransform() const;
@@ -67,14 +67,13 @@ public:
 	glm::vec3 m_Scale{ 1.0f,1.0f,1.0f };
 
 	SceneNode* m_Parent = nullptr;
-
+	void AddComponent(std::shared_ptr<IComponent> component);
 protected:
-	SceneNodeType m_NodeType = SceneNodeType::DEFAULT;
-
 	bool m_IsLocalTransformDirty = false;
 
 	std::string m_Name;
 	std::vector<std::shared_ptr<SceneNode>> m_Children;
+	std::vector<std::shared_ptr<IComponent>> m_Components;
 
 	glm::mat4 m_LocalTransform;
 	glm::mat4 m_WorldTransform;

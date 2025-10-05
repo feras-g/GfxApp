@@ -23,8 +23,8 @@
 #include <Core/EngineConfig.hpp>
 #include <Core/Graphics/Pipeline.hpp>
 #include <Core/Graphics/Scene.hpp>
-#include <Core/SceneGraph/LightNode.hpp>
-#include <Core/SceneGraph/MeshNode.hpp>
+#include <Core/SceneGraph/LightComponent.hpp>
+#include <Core/SceneGraph/MeshComponent.hpp>
 
 constexpr uint32_t MAX_TEXTURE_COUNT = 64;
 
@@ -490,12 +490,11 @@ void UI::ShowScenePanel(Scene& scene)
                 {
                     if (ImGui::BeginTabItem("Properties"))
                     {
-                        UI::ShowNodeProperties(UI::pSelectedNode);
+                        UI::ShowNodeComponents(UI::pSelectedNode);
                         ImGui::EndTabItem();
                     }
                     if (ImGui::BeginTabItem("Details"))
                     {
-                        ImGui::Text("Node Type : %i", (int)UI::pSelectedNode->GetNodeType());
                         ImGui::EndTabItem();
                     }
                     ImGui::EndTabBar();
@@ -583,20 +582,17 @@ void UI::ShowNodeTransformEdit(SceneNode* node)
     }
 }
 
-void UI::ShowNodeProperties(SceneNode* node)
+void UI::ShowNodeComponents(SceneNode* node)
 {
     if (node != nullptr)
     {
         ShowNodeTransformEdit(node);
 
-        if (UI::pSelectedNode != nullptr && UI::pSelectedNode->GetNodeType() == SceneNodeType::LIGHT)
-        {
-            ShowLightNodeEdit(static_cast<LightNode*>(UI::pSelectedNode));
-        }
+        /* Display components */
     }
 }
 
-void UI::ShowLightNodeEdit(LightNode* lightNode)
+void UI::ShowLightNodeEdit(LightComponent* lightNode)
 {
     ImGui::TextWrapped("Light Properties");
 

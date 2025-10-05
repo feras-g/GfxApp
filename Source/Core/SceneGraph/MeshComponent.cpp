@@ -1,27 +1,22 @@
-#include "MeshNode.hpp"
+#include "MeshComponent.hpp"
 
 #include <Core/Graphics/Mesh.h>
 #include <Core/Graphics/Animation.hpp>
 #include <Core/Graphics/Renderers/RendererBase.hpp>
 
-MeshNode::MeshNode(Mesh* mesh, std::string name)
+MeshComponent::MeshComponent(Mesh* mesh, std::string name) : m_pMesh(mesh)
 {
-	m_Name = name;
-	m_pMesh = mesh;
-	m_NodeType = SceneNodeType::MESH;
-	m_Name = "[MESH] " + std::string(name);
+	m_Type = ComponentType::MESH;
 }
 
-void MeshNode::Update(float deltaTimeMs)
+void MeshComponent::Update(float deltaTimeMs, glm::mat4 worldTransform)
 {
-	SceneNode::Update(deltaTimeMs);
-
 	if (m_pSkin != nullptr)
 	{
 		for (int i = 0; i < m_pSkin->jointNodes.size(); i++)
 		{
 			m_pSkin->jointMatrices[i] = m_pSkin->jointNodes[i]->GetWorldTransform() * m_pSkin->inverseBindMatrices[i];
-			m_pSkin->jointMatrices[i] = glm::inverse(m_WorldTransform) * m_pSkin->jointMatrices[i];
+			m_pSkin->jointMatrices[i] = glm::inverse(worldTransform) * m_pSkin->jointMatrices[i];
 		}
 
 		/* Update joints GPU buffer */
@@ -29,7 +24,7 @@ void MeshNode::Update(float deltaTimeMs)
 	}
 }
 
-void MeshNode::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, const RendererBase& renderer, const std::span<std::pair<uint32_t, DescriptorSet>>& descriptorSetIdPairs)
+void MeshComponent::Draw(RenderBackend& renderBackend, glm::mat4 worldTransform, CommandBuffer& cmdBuffer, const RendererBase& renderer, const std::span<std::pair<uint32_t, DescriptorSet>>& descriptorSetIdPairs)
 {
 	static constexpr uint32_t MESH_DESCRIPTOR_SET_INDEX = 1;
 	static constexpr uint32_t MESH_JOINTS_DESCRIPTOR_SET_INDEX = 3;
@@ -76,7 +71,7 @@ void MeshNode::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, cons
 	renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
 
 	MeshPrimitive::PushConstant meshPushConstant;
-	meshPushConstant.worldMatrix = m_WorldTransform;
+	meshPushConstant.worldMatrix = worldTransform;
 	for (const MeshPrimitive& submesh : m_pMesh->GetSubMeshList())
 	{
 		meshPushConstant.materialId = submesh.materialId;
@@ -86,12 +81,12 @@ void MeshNode::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, cons
 	}
 }
 
-void MeshNode::SetMesh(Mesh* mesh)
+void MeshComponent::SetMesh(Mesh* mesh)
 {
 	m_pMesh = mesh;
 }
 
-void MeshNode::SetSkin(Skin* skin)
+void MeshComponent::SetSkin(Skin* skin)
 {
 	m_pSkin = skin;
 }
