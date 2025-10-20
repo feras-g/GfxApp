@@ -3,7 +3,7 @@
 
 #include "IComponent.hpp"
 
-struct Mesh;
+class Mesh;
 struct Skin;
 
 class MeshComponent : public IComponent

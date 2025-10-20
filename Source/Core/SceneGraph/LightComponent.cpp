@@ -3,7 +3,7 @@
 #include <Core/Graphics/ShaderDefinitions/Light.h>
 #include <Core/Graphics/LightingManager.hpp>
 
-LightComponent::LightComponent(Light* light, std::string name) : m_LightPtr(light)
+LightComponent::LightComponent(Light* light) : m_LightPtr(light)
 {
 	m_Type = ComponentType::LIGHT;
 }

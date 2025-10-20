@@ -28,6 +28,17 @@
 #include <Core/SceneGraph/LightComponent.hpp>
 #include <Core/SceneGraph/SceneNode.hpp>
 
+struct MeshGeometryData;
+struct TextureInfo;
+
+static std::unordered_map<cgltf_texture*, TextureInfo> s_cgltfTextureToTextureInfo;
+static std::unordered_map<cgltf_material*, Material> s_cgltfMaterialToMaterial; // Maps a cgltf_material pointer to the create Material object (useful to avoid create multiple time the same material)
+static std::unordered_map<cgltf_material*, size_t> s_cgltfMaterialToMaterialId;
+static std::unordered_map<cgltf_node const*, std::shared_ptr<SceneNode>> s_cgltfNodeToSceneNode; /* SceneNode index into the scene's node array */
+static std::vector<Image> s_Images;
+static std::vector<MeshGeometryData> s_MeshGeometryData;
+static SceneNode* s_RootNode;
+
 /* Temporary mesh geometry data filled during node traversal, used at mesh creation time, deleted after. */
 struct MeshGeometryData
 {
@@ -180,14 +191,6 @@ Sampler GetSampler(RenderBackend& renderBackend, cgltf_sampler* pSampler)
 
 	return sampler;
 }
-
-static std::unordered_map<cgltf_texture*, TextureInfo> s_cgltfTextureToTextureInfo;
-static std::unordered_map<cgltf_material*, Material> s_cgltfMaterialToMaterial; // Maps a cgltf_material pointer to the create Material object (useful to avoid create multiple time the same material)
-static std::unordered_map<cgltf_material*, size_t> s_cgltfMaterialToMaterialId;
-static std::unordered_map<cgltf_node const *, std::shared_ptr<SceneNode>> s_cgltfNodeToSceneNode; /* SceneNode index into the scene's node array */
-static std::vector<Image> s_Images;
-static std::vector<MeshGeometryData> s_MeshGeometryData;
-static SceneNode* s_RootNode;
 
 /*
 	Returns a pointer to the SceneNode object corresponding to the passed cgltf_node.
@@ -681,10 +684,9 @@ void GLTFImporter::LinkSceneNodeToParent(Scene& scene, std::shared_ptr<SceneNode
 	}
 	else
 	{
-		pParentSceneNode = &scene.GetRootNode();
+		pParentSceneNode = scene.GetRootNode().get();
 	}
 
-	pSceneNode->SetParent(pParentSceneNode);
 	pParentSceneNode->AddChild(pSceneNode);
 }
 
@@ -829,7 +831,7 @@ void GLTFImporter::InitializeSceneNodeFromGltfNode(Scene& scene, Model& model, c
 			pLight->direction = glm::normalize(nodePosition);
 		}
 
-		node->AddComponent(std::make_shared<LightComponent>(pLight, ""));
+		node->AddComponent(std::make_shared<LightComponent>(pLight));
 	}
 
 	if (cgltfNode.weights)

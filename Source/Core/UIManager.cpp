@@ -196,19 +196,19 @@ bool UIManager::InputFloat3(const char* label, float xyz[3])
     return ImGui::InputFloat3(label, xyz);
 }
 
-bool UIManager::InputDragFloat(const char* label, float& x, float vspeed)
+bool UIManager::InputDragFloat(const char* label, float& x, float vspeed, float vmin)
 {
-    return ImGui::DragFloat(label, &x, vspeed);
+    return ImGui::DragFloat(label, &x, vspeed, vmin);
 }
 
-bool UIManager::InputDragFloat3(const char* label, float xyz[3], float vspeed)
+bool UIManager::InputDragFloat3(const char* label, float xyz[3], float vspeed, float vmin)
 {
-    return ImGui::DragFloat3(label, xyz, vspeed);
+    return ImGui::DragFloat3(label, xyz, vspeed, vmin);
 }
 
-bool UIManager::InputDragFloat4(const char* label, float xyzw[3], float vspeed)
+bool UIManager::InputDragFloat4(const char* label, float xyzw[3], float vspeed, float vmin)
 {
-    return ImGui::DragFloat4(label, xyzw, vspeed);
+    return ImGui::DragFloat4(label, xyzw, vspeed, vmin);
 }
 
 bool UIManager::InputDragInt(const char* label, int& x, float vspeed)
@@ -434,6 +434,8 @@ void TextEditorUI::Render(std::string_view fileToEditPath)
 
 void UI::ShowScenePanel(Scene& scene)
 {
+    ImGui::ShowDemoWindow();
+
     if (ImGui::Begin("Scene", nullptr, ImGuiWindowFlags_MenuBar))
     {
         /* Tools Menu bar */
@@ -469,50 +471,60 @@ void UI::ShowScenePanel(Scene& scene)
         }
         ImGui::EndMenuBar();
 
-        /* Scene Hierarchy */
-        static int selected = 0;
-        {
-            ImGui::BeginChild("left pane", ImVec2(450, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX);
-            RenderTreeNode(&scene.GetRootNode());
-            ImGui::EndChild();
-        }
-        ImGui::SameLine();
+		/* Scene Hierarchy */
+		{
+            SceneNode* dragSource = nullptr;
+            SceneNode* dragTarget = nullptr;
 
-        /* Selected object properties / details */
-        {
-            if (UI::pSelectedNode != nullptr)
-            {
-                ImGui::BeginGroup();
-                ImGui::BeginChild("item view", ImVec2(0, -ImGui::GetFrameHeightWithSpacing())); // Leave room for 1 line below us
-                ImGui::Text("Children: %d", UI::pSelectedNode->GetChildren().size());
-                ImGui::Separator();
-                if (ImGui::BeginTabBar("##Tabs", ImGuiTabBarFlags_None))
-                {
-                    if (ImGui::BeginTabItem("Properties"))
+			ImGui::BeginChild("left pane", ImVec2(450, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX);
+			RenderTreeNode(scene.GetRootNode());
+			ImGui::EndChild();
+		}
+		ImGui::SameLine();
+
+		/* Selected object properties / details */
+		if (UI::pSelectedNode != nullptr)
+		{
+			ImGui::BeginGroup();
+			ImGui::BeginChild("item view", ImVec2(0, -ImGui::GetFrameHeightWithSpacing())); // Leave room for 1 line below us
+			ImGui::Text("%s | Children: %d", UI::pSelectedNode->GetName().c_str(), UI::pSelectedNode->GetChildren().size());
+			ImGui::Separator();
+			if (ImGui::BeginTabBar("##Tabs", ImGuiTabBarFlags_None))
+			{
+				if (ImGui::BeginTabItem("Properties"))
+				{
+					UI::ShowNodeEditPanel(UI::pSelectedNode);
+					ImGui::EndTabItem();
+				}
+				if (ImGui::BeginTabItem("Details"))
+				{
+                    ImGui::Text("Pointer Refcount : %d", UI::pSelectedNode.use_count());
+                    SceneNode* parent = UI::pSelectedNode->GetParent();
+                    if (parent != nullptr)
                     {
-                        UI::ShowNodeComponents(UI::pSelectedNode);
-                        ImGui::EndTabItem();
+                        ImGui::Text("Parent Node Name : %s", parent->GetName().c_str());
                     }
-                    if (ImGui::BeginTabItem("Details"))
+                    else
                     {
-                        ImGui::EndTabItem();
+                        ImGui::Text("Parent Node Name : %s", "None");
                     }
-                    ImGui::EndTabBar();
-                }
-                ImGui::EndChild();
-                if (ImGui::Button("Placeholder Btn 1")) {}
-                ImGui::SameLine();
-                if (ImGui::Button("Placeholder Btn 2")) {}
-                ImGui::EndGroup();
-            }
-        }
+
+					ImGui::EndTabItem();
+				}
+				ImGui::EndTabBar();
+			}
+			ImGui::EndChild();
+			if (ImGui::Button("Placeholder Btn 1")) {}
+			ImGui::SameLine();
+			if (ImGui::Button("Placeholder Btn 2")) {}
+			ImGui::EndGroup();
+		}
     }
     ImGui::End();
 
-    
 }
 
-void UI::RenderTreeNode(SceneNode* currentNode)
+void UI::RenderTreeNode(std::shared_ptr<SceneNode>& currentNode)
 {
     if (currentNode != nullptr)
     {
@@ -532,7 +544,27 @@ void UI::RenderTreeNode(SceneNode* currentNode)
             flags |= ImGuiTreeNodeFlags_Selected;
         }
 
-        bool isNodeOpen = ImGui::TreeNodeEx(currentNode, flags, "%s", currentNode->GetName().c_str());
+        bool isNodeOpen = ImGui::TreeNodeEx(currentNode.get(), flags, "%s", currentNode->GetName().c_str());
+
+        // Start drag source
+        static std::shared_ptr<SceneNode> dragSource = nullptr;
+        if (ImGui::BeginDragDropSource())
+        {
+            dragSource = currentNode;
+            ImGui::SetDragDropPayload("NODE_PTR", &dragSource, sizeof(SceneNode*)); // send pointer address
+            ImGui::Text("Dragging %s", dragSource->GetName().c_str());
+            ImGui::EndDragDropSource();
+        }
+
+        // Accept drag target
+        if (ImGui::BeginDragDropTarget())
+        {
+            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NODE_PTR"))
+            {
+                currentNode->AddChild(dragSource);
+            }
+            ImGui::EndDragDropTarget();
+        }
 
         if (ImGui::IsItemClicked())
         {
@@ -541,9 +573,9 @@ void UI::RenderTreeNode(SceneNode* currentNode)
 
         if (isNodeOpen)
         {
-            for (std::shared_ptr<SceneNode> child : currentNode->GetChildren())
+            for (std::shared_ptr<SceneNode>& child : currentNode->GetChildren())
             {
-                RenderTreeNode(child.get());
+                RenderTreeNode(child);
             }
             ImGui::TreePop();
         }
@@ -563,11 +595,11 @@ void UI::ShowRenderStatistics(std::span<std::pair<const char*, double>> labeledT
     ImGui::End();
 }
 
-void UI::ShowNodeTransformEdit(SceneNode* node)
+void UI::ShowNodeEditPanel(std::shared_ptr<SceneNode>& node)
 {
     if (node != nullptr)
     {
-        ImGui::TextWrapped("Node Local Transform");
+        ImGui::SeparatorText("Node Local Transform");
 
         bool isDirty = false;
 
@@ -575,47 +607,62 @@ void UI::ShowNodeTransformEdit(SceneNode* node)
         isDirty |= UIManager::InputDragFloat4("Rotation", glm::value_ptr(node->m_Rotation), 0.1f);
         isDirty |= UIManager::InputDragFloat3("Scale", glm::value_ptr(node->m_Scale), 0.1f);
 
+        ShowNodeComponentsEdit(node);
+
         if (isDirty)
         {
             node->MarkLocalTransformAsDirty();
         }
+
     }
 }
 
-void UI::ShowNodeComponents(SceneNode* node)
+void UI::ShowNodeComponentsEdit(std::shared_ptr<SceneNode>& node)
 {
     if (node != nullptr)
     {
-        ShowNodeTransformEdit(node);
-
         /* Display components */
+        std::vector<std::shared_ptr<IComponent>> nodeComponents = node->GetComponents();
+
+        for (std::shared_ptr<IComponent> component : nodeComponents)
+        {
+            if (component->GetType() == ComponentType::LIGHT)
+            {
+                ShowLightComponentEdit(static_cast<LightComponent*>(component.get()));
+            }
+
+            if (component->GetType() == ComponentType::MESH)
+            {
+                ShowMeshComponentEdit(static_cast<MeshComponent*>(component.get()));
+            }
+        }
     }
 }
 
-void UI::ShowLightNodeEdit(LightComponent* lightNode)
+void UI::ShowLightComponentEdit(LightComponent* lightNode)
 {
-    ImGui::TextWrapped("Light Properties");
+    ImGui::SeparatorText("Light Component Properties");
 
     Light* light = lightNode->GetLight();
 
     if (light->type == LIGHT_TYPE_POINTLIGHT)
     {
         UIManager::SeparatorText("Point Light Properties");
-        UIManager::InputDragFloat3("Position", glm::value_ptr(light->position), 0.1f);
+        UIManager::InputDragFloat3("Position", glm::value_ptr(light->position), 0.1f, 0.0f);
         UIManager::InputDragFloat("Radius", light->radius, 0.1f);
     }
 
     if (light->type == LIGHT_TYPE_DIRECTIONAL)
     {
-        UIManager::InputDragFloat3("Direction", glm::value_ptr(light->direction), 0.1f);
+        UIManager::InputDragFloat3("Direction", glm::value_ptr(light->direction), 0.1f, 0.0f);
     }
 
     if (light->type == LIGHT_TYPE_SPOTLIGHT)
     {
         UIManager::InputDragFloat3("Position", glm::value_ptr(light->position), 0.1f);
         UIManager::InputDragFloat3("Direction", glm::value_ptr(light->direction), 0.1f);
-        UIManager::InputDragFloat("Inner Cone Angle (Cosine)", light->innerConeAngle, 0.01f);
-        UIManager::InputDragFloat("Outer Cone Angle (Cosine)", light->outerConeAngle, 0.01f);
+        UIManager::InputDragFloat("Inner Cone Angle (Cosine)", light->innerConeAngle, 0.01f, 0.0f);
+        UIManager::InputDragFloat("Outer Cone Angle (Cosine)", light->outerConeAngle, 0.01f, 0.0f);;
 
         light->innerConeAngle = std::clamp(light->innerConeAngle, 0.0f, M_PI_OVER_2);
         light->outerConeAngle = std::clamp(light->outerConeAngle, 0.0f, M_PI_OVER_2);
@@ -623,6 +670,15 @@ void UI::ShowLightNodeEdit(LightComponent* lightNode)
     }
 
     UIManager::InputDragFloat3("Color", glm::value_ptr(light->color));
+}
+
+void UI::ShowMeshComponentEdit(MeshComponent* meshComponent)
+{
+    ImGui::SeparatorText("Mesh Component Properties");
+
+    if (meshComponent != nullptr)
+    {
+    }
 }
 
 void UI::ShowShaderEditor()
@@ -788,9 +844,10 @@ void UI::ShowGizmo(Camera& camera)
         if (ImGuizmo::Manipulate(&camera.getView()[0][0], &proj[0][0], currentOperation, ImGuizmo::MODE::LOCAL, &delta[0][0]))
         {
             glm::mat4 parentWorld = glm::identity<glm::mat4>();
-            if (pSelectedNode->m_Parent) 
+            SceneNode* parent = pSelectedNode->GetParent();
+            if (parent != nullptr)
             { 
-                parentWorld = pSelectedNode->m_Parent->GetWorldTransform();
+                parentWorld = parent->GetWorldTransform();
             }
 
             glm::mat4 localTransform = glm::inverse(parentWorld) * delta;

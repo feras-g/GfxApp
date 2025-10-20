@@ -31,7 +31,9 @@ public:
 
 	~SceneNode() = default;
 
-	void AddChild(std::shared_ptr<SceneNode> child);
+	void AddChild(const std::shared_ptr<SceneNode>& child);
+	void AddComponent(const std::shared_ptr<IComponent>& component);
+
 	virtual void Update(float deltaTimeMs);
 
 	/*
@@ -54,26 +56,28 @@ public:
 
 	void MarkLocalTransformAsDirty();
 
-	void SetParent(SceneNode* parent);
 	void SetName(const std::string& name);
 
 	bool IsLeaf();
 
-	std::vector<std::shared_ptr<SceneNode>> GetChildren() const;
+	std::list<std::shared_ptr<SceneNode>>& GetChildren();
 
 	/* Local matrices */
 	glm::vec3 m_Translation{ 1.0f,1.0f,1.0f };
 	glm::vec4 m_Rotation{ 0.0f, 0.0f, 0.0f, 1.0f }; // Quaternion XYZW
 	glm::vec3 m_Scale{ 1.0f,1.0f,1.0f };
 
-	SceneNode* m_Parent = nullptr;
-	void AddComponent(std::shared_ptr<IComponent> component);
+	std::vector<std::shared_ptr<IComponent>> GetComponents() const;
+	SceneNode* GetParent() const;
 protected:
 	bool m_IsLocalTransformDirty = false;
-
+	SceneNode* m_Parent = nullptr;
 	std::string m_Name;
-	std::vector<std::shared_ptr<SceneNode>> m_Children;
+	std::list<std::shared_ptr<SceneNode>> m_Children;
 	std::vector<std::shared_ptr<IComponent>> m_Components;
+
+	LightComponent* m_LightComponent;
+	MeshComponent* m_MeshComponent;
 
 	glm::mat4 m_LocalTransform;
 	glm::mat4 m_WorldTransform;

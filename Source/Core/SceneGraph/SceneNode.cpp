@@ -1,5 +1,7 @@
 #include "SceneNode.hpp"
 
+#include <memory>
+
 #include<Core/Graphics/Mesh.h>
 #include<Core/Graphics/ShaderDefinitions/Light.h>
 #include<Core/Graphics/LightingManager.hpp>
@@ -25,12 +27,6 @@ SceneNode::SceneNode(std::string name) : SceneNode()
 	m_Name = name;
 }
 
-void SceneNode::AddChild(std::shared_ptr<SceneNode> child)
-{
-	m_Children.push_back(child);
-	child->m_Parent = this;
-}
-
 void SceneNode::Update(float deltaTimeMs)
 {
 	if(m_IsLocalTransformDirty)
@@ -53,12 +49,12 @@ void SceneNode::Update(float deltaTimeMs)
 		m_WorldTransform = m_LocalTransform;
 	}
 
-	for (std::shared_ptr<IComponent> component : m_Components)
+	for (std::shared_ptr<IComponent>& component : m_Components)
 	{
 		component->Update(deltaTimeMs, m_WorldTransform);
 	}
 
-	for (std::shared_ptr<SceneNode> child : m_Children)
+	for (std::shared_ptr<SceneNode>& child : m_Children)
 	{
 		child->Update(deltaTimeMs);
 	}
@@ -66,7 +62,7 @@ void SceneNode::Update(float deltaTimeMs)
 
 void SceneNode::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, const RendererBase& renderer, const std::span<std::pair<uint32_t, DescriptorSet>>& descriptorSetIdPairs)
 {
-	for (std::shared_ptr<IComponent> component : m_Components)
+	for (std::shared_ptr<IComponent>& component : m_Components)
 	{
 		if (component->GetType() == ComponentType::MESH)
 		{
@@ -80,7 +76,7 @@ glm::mat4 const& SceneNode::GetLocalTransform() const
 	return m_LocalTransform;
 }
 
-glm::mat4 const & SceneNode::GetWorldTransform() const
+glm::mat4 const& SceneNode::GetWorldTransform() const
 {
 	return m_WorldTransform;
 }
@@ -101,11 +97,6 @@ void SceneNode::SetLocalRotation(glm::vec4 quaternionValue)
 {
 	m_Rotation = glm::normalize(quaternionValue);
 	m_IsLocalTransformDirty = true;
-}
-
-void SceneNode::SetParent(SceneNode* parent)
-{
-	m_Parent = parent;
 }
 
 void SceneNode::SetName(const std::string& name)
@@ -134,12 +125,37 @@ bool SceneNode::IsLeaf()
 	return m_Children.empty();
 }
 
-std::vector<std::shared_ptr<SceneNode>> SceneNode::GetChildren() const
+std::list<std::shared_ptr<SceneNode>>& SceneNode::GetChildren()
 {
 	return m_Children;
 }
 
-void SceneNode::AddComponent(std::shared_ptr<IComponent> component)
+void SceneNode::AddChild(const std::shared_ptr<SceneNode>& child)
 {
-	m_Components.push_back(component);
+	if (child->m_Parent != nullptr)
+	{
+		auto& siblings = child->GetParent()->GetChildren();
+		siblings.erase(std::remove(siblings.begin(), siblings.end(), child), siblings.end());
+	}
+
+	child->m_Parent = this;
+	m_Children.push_back(child);
+}
+
+void SceneNode::AddComponent(const std::shared_ptr<IComponent>& component)
+{
+	if (component)
+	{
+		m_Components.push_back(component);
+	}
+}
+
+std::vector<std::shared_ptr<IComponent>> SceneNode::GetComponents() const
+{
+	return m_Components;
+}
+
+SceneNode* SceneNode::GetParent() const
+{
+	return m_Parent;
 }

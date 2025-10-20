@@ -25,6 +25,7 @@ class SceneNode;
 class LightingManager;
 class Scene;
 struct LightComponent;
+struct MeshComponent;
 
 /*
 	Base class for projects using an ImGui interface
@@ -66,9 +67,9 @@ public:
 	static bool InputFloat3(const char* label, float xyz[3]);
 	static bool InputFloat4(const char* label, float xyzw[4]);
 
-	static bool InputDragFloat(const char* label, float& x, float vspeed = 1.0f);
-	static bool InputDragFloat3(const char* label, float xyz[3], float vspeed = 1.0f);
-	static bool InputDragFloat4(const char* label, float xyzw[3], float vspeed = 1.0f);
+	static bool InputDragFloat(const char* label, float& x, float vspeed = 1.0f, float vmin = 0.0f);
+	static bool InputDragFloat3(const char* label, float xyz[3], float vspeed = 1.0f, float vmin = 0.0f);
+	static bool InputDragFloat4(const char* label, float xyzw[3], float vspeed = 1.0f, float vmin = 0.0f);
 
 	static bool InputColorEdit3(const char* label, float xyz[3]);
 
@@ -116,9 +117,8 @@ public:
 	static void ShowGizmo(Camera& camera);
 	static void ShowScenePanel(Scene& scene);
 	static void ShowRenderStatistics(std::span<std::pair<const char*, double>> labeledStatistic);
-	static void ShowNodeTransformEdit(SceneNode* node);
-	static void ShowNodeComponents(SceneNode* node);
-	static void ShowLightNodeEdit(LightComponent* lightNode);
+	static void ShowNodeEditPanel(std::shared_ptr<SceneNode>& node);
+
 	static void ShowShaderEditor();
 
 	static void ShowTimeSamplesPlot(std::span<TimerStats> timerStats);
@@ -129,12 +129,16 @@ public:
 	/* Viewport window dimensions, corresponding to the displayed texture dimensions */
 	static inline glm::vec2 viewportSize;
 
-	static inline SceneNode* pSelectedNode = nullptr;
+	static inline std::shared_ptr<SceneNode> pSelectedNode = nullptr;
 	static inline AABB* pSelectedAABB = nullptr;
 
 	friend class UIManager;
 private:
-	static void RenderTreeNode(SceneNode* currentNode);
+	static void ShowNodeComponentsEdit(std::shared_ptr<SceneNode>& node);
+	static void RenderTreeNode(std::shared_ptr<SceneNode>& currentNode);
+	static void ShowLightComponentEdit(LightComponent* lightNode);
+	static void ShowMeshComponentEdit(MeshComponent* meshComponent);
+
 	static inline TextEditorUI m_ShaderEditor;
 	static inline RenderBackend* m_pRenderBackend = nullptr;
 };

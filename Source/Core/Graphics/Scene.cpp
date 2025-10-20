@@ -68,7 +68,7 @@ void Scene::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, Descrip
 		}
 	};
 
-	for (std::shared_ptr<SceneNode> sceneNode : m_Nodes)
+	for (std::shared_ptr<SceneNode>& sceneNode : m_Nodes)
 	{
 		sceneNode->Draw(renderBackend, cmdBuffer, forwardRenderer, descriptorSetsIdPairs);
 	}
@@ -87,7 +87,8 @@ void Scene::AddPointLight(glm::vec3 position, glm::vec3 color, float radius)
 		pPointLight->color = color;
 		pPointLight->position = position;
 		pPointLight->radius = radius;
-		//m_RootNode->AddChild(std::make_shared<LightComponent>(pPointLight, "PointLight #" + std::to_string(m_LightingManager->GetLightsCount())));
+		std::shared_ptr<SceneNode> const& node = CreateLightNode("Point Light", std::make_shared<LightComponent>(pPointLight));
+		m_RootNode->AddChild(node);
 	}
 }
 
@@ -104,7 +105,8 @@ void Scene::AddSpotLight(glm::vec3 position, glm::vec3 color, glm::vec3 directio
 		pSpotLight->direction = direction;
 		pSpotLight->innerConeAngle = innerConeCosAngle;
 		pSpotLight->outerConeAngle = outerConeCosAngle;
-		//m_RootNode->AddChild(std::make_shared<LightComponent>(pSpotLight, "SpotLight #" + std::to_string(m_LightingManager->GetLightsCount())));
+		std::shared_ptr<SceneNode> const& node = CreateLightNode("Spot Light", std::make_shared<LightComponent>(pSpotLight));
+		m_RootNode->AddChild(node);
 	}
 }
 
@@ -123,7 +125,8 @@ void Scene::AddDirectionalLight(glm::vec3 color, glm::vec3 direction)
 		{
 			pDirectionalLight->color = color;
 			pDirectionalLight->direction = direction;
-			//m_RootNode->AddChild(std::make_shared<LightComponent>(pDirectionalLight, "DirectionalLight" + std::to_string(m_LightingManager->GetLightsCount())));
+			std::shared_ptr<SceneNode> const& node = CreateLightNode("Directional Light", std::make_shared<LightComponent>(pDirectionalLight));
+			m_RootNode->AddChild(node);
 		}
 
 		dirLightCount++;
@@ -140,9 +143,9 @@ LightingManager* Scene::GetLightingManager()
 	return m_LightingManager.get();
 }
 
-SceneNode& Scene::GetRootNode()
+std::shared_ptr<SceneNode>& Scene::GetRootNode()
 {
-	return *m_RootNode.get();
+	return m_RootNode;
 }
 
 void Scene::AddNode(std::shared_ptr<SceneNode> node)
@@ -150,7 +153,9 @@ void Scene::AddNode(std::shared_ptr<SceneNode> node)
 	m_Nodes.push_back(node);
 }
 
-std::shared_ptr<SceneNode> Scene::GetNode(size_t nodeIndex) const
+std::shared_ptr<SceneNode> Scene::CreateLightNode(std::string name, std::shared_ptr<LightComponent> lightComponent)
 {
-	return m_Nodes[nodeIndex];
+	std::shared_ptr<SceneNode> node = std::make_shared<SceneNode>(name + std::to_string(m_LightingManager->GetLightsCount()));
+	node->AddComponent(lightComponent);
+	return node;
 }

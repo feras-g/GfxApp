@@ -27,16 +27,14 @@ public:
 
 	LightingManager* GetLightingManager();
 	std::vector<std::shared_ptr<Model>>& GetModels();
-	SceneNode& GetRootNode();
+	std::shared_ptr<SceneNode>& GetRootNode();
 	void AddNode(std::shared_ptr<SceneNode> node);
 
-	std::shared_ptr<SceneNode> GetNode(size_t nodeIndex) const;
-
 private:
-
+	std::shared_ptr<SceneNode> CreateLightNode(std::string name, std::shared_ptr<LightComponent> lightComponent);
 	bool m_IsInitialized = false;
 	std::vector<std::shared_ptr<Model>> m_Models;
 	std::unique_ptr<LightingManager> m_LightingManager;
-	std::unique_ptr<SceneNode> m_RootNode;
+	std::shared_ptr<SceneNode> m_RootNode;
 	std::vector<std::shared_ptr<SceneNode>> m_Nodes;
 };
