@@ -41,23 +41,16 @@ void SceneGraphSample::InitScene()
 	std::map<const char*, const char*> models
 	{
 		{ "Sponza",  { "sponza-gltf-pbr/sponza.glb"} },
-		{ "Bistro",  { "bistro/glb/bistro.glb"} },
-		{ "Powerplant", { "powerplant/powerplant.gltf"} },
 		{ "CesiumMan", { "CesiumMan/CesiumMan.glb"} },
-		{ "[ANIM_TEST] Animation Simple Vertex Skinning", { "test/animation/simple_vertex_skinning.gltf"} },
-		{ "[ANIM_TEST] Animation Simple Animation Keyframes", { "test/animation/simple_animation.gltf"} },
-		{ "[ANIM_TEST] BoxAnimated", { "test/animation/BoxAnimated.glb"}}, /* https://github.com/KhronosGroup/glTF-Sample-Assets/blob/main/Models/BoxAnimated/README.md */
-		{ "BrainStem", { "test/animation/BrainStem.glb"} },
-		{ "Banana", { "basic_geometry/banana.glb"} },
-		{ "Porsche", { "porsche/scene.glb"} },
-		{ "Grid", { "grid/grid.gltf"} }
 	};
 
 	m_Scene.Init(renderBackend);
-	m_Scene.AddModel(renderBackend, models["[ANIM_TEST] Animation Simple Vertex Skinning"]);
-	m_Scene.AddModel(renderBackend, models["Grid"]);
+	m_Scene.AddModel(renderBackend, models["Sponza"]);
+	m_Scene.AddModel(renderBackend, models["CesiumMan"]);
 
 	m_Scene.AddDirectionalLight({ 0.8f, 0.8f, 0.8f }, { 0.0f, 1.0f, 0.0f });
+
+	m_Scene.AddPointLight({ -1.0f, 0.5f, 0.0f }, { 0.0f, 1.0f, 0.0f }, 1.0f);
 }
 
 void SceneGraphSample::InitRenderers()

@@ -11,8 +11,6 @@
 #include <Core/Graphics/ResourceManager/ResourceHandle.hpp>
 #include <Core/Window/Window.h>
 
-#include <ThirdParty/ImGuiColorTextEdit/TextEditor.h>
-
 #include <Core/Util/Timer.h>
 
 struct CommandBuffer;
@@ -101,15 +99,6 @@ protected:
 	static inline RenderBackend* m_pRenderBackend = nullptr;
 };
 
-class TextEditorUI
-{
-public:
-	void Render(std::string_view fileToEditPath);
-protected:
-	TextEditor editor;
-	std::string currentEditedFilePath;
-};
-
 class UI
 {
 public:
@@ -138,7 +127,5 @@ private:
 	static void RenderTreeNode(std::shared_ptr<SceneNode>& currentNode);
 	static void ShowLightComponentEdit(LightComponent* lightNode);
 	static void ShowMeshComponentEdit(MeshComponent* meshComponent);
-
-	static inline TextEditorUI m_ShaderEditor;
 	static inline RenderBackend* m_pRenderBackend = nullptr;
 };

@@ -1,6 +1,7 @@
 workspace "Engine"
 	configurations { "Debug", "Release" }
 	platforms { "Win64Vulkan", "Win64D3D12" }
+	defaultplatform "Win64Vulkan"
 
 	architecture "x64"
 
@@ -33,14 +34,12 @@ workspace "Engine"
 					thirdparty_source_root .. "/imgui/", -- ImGui
 					thirdparty_source_root .. "/dxc_2024_07_31/inc", -- Dxcompiler
 					thirdparty_source_root .. "/stb",
-					thirdparty_source_root .. "/ImGuiColorTextEdit",
 					thirdparty_source_root .. "/ImGuizmo"
 				}
 				files { 
 					"%{prj.location}/**.h", "%{prj.location}/**.hpp", 
 					"%{prj.location}/**.cpp",
 					"%{prj.location}/*.ini",
-					thirdparty_source_root .. "/ImGuiColorTextEdit/TextEditor.cpp",
 					thirdparty_source_root .. "/ImGuizmo/*.cpp",
 				}
 
