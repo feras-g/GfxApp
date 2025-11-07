@@ -43,11 +43,12 @@ void SceneGraphSample::SampleInit()
 	{
 		{ "Sponza",  { "sponza-gltf-pbr/sponza.glb"} },
 		{ "CesiumMan", { "CesiumMan/CesiumMan.glb"} },
+		{ "Stormtrooper", { "Stormtrooper/stormtrooper.glb"} },
 	};
 
 	m_Scene.Init(renderBackend);
 	m_Scene.AddModel(renderBackend, models["Sponza"]);
-	m_Scene.AddModel(renderBackend, models["CesiumMan"]);
+	m_Scene.AddModel(renderBackend, models["Stormtrooper"]);
 
 	m_Scene.AddDirectionalLight({ 0.8f, 0.8f, 0.8f }, { 0.0f, 1.0f, 0.0f });
 	m_Scene.AddPointLight({ -1.0f, 0.5f, 0.0f }, { 0.0f, 1.0f, 0.0f }, 1.0f);
