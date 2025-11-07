@@ -15,11 +15,15 @@ class SceneGraphSample : public BaseSampleApp
 public:
 	void SampleInit() final override;
 	void SampleUpdate(float deltaTimeMs, float timeMs) final override;
-	void SampleRender() override;
-	void SampleCleanup() override;
+	void SampleRender() final override;
+	void SampleCleanup() final override;
 
-	void InitScene();
-	void InitRenderers();
+	virtual void SampleOnWindowResize(uint32_t width, uint32_t height) final override;
+	virtual void SampleOnLeftMouseButtonDown(uint32_t x, uint32_t y) final override;
+	virtual void SampleOnMiddleMouseButtonDown(uint32_t x, uint32_t y) final override;
+	virtual void SampleOnRightMouseButtonDown(uint32_t x, uint32_t y) final override;
+	virtual void SampleOnMouseMove(uint32_t x, uint32_t y) final override;
+	virtual void SampleOnMouseWheel(int zDelta) final override;
 protected:
 
 	Scene m_Scene;
@@ -29,15 +33,12 @@ protected:
 
 void SceneGraphSample::SampleInit()
 {
-	InitScene();
-	InitRenderers();
-	LOG_INFO("Initialized SceneGraphSample");
-}
-
-void SceneGraphSample::InitScene()
-{
+	/* Init renderers */
 	RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
+	m_ForwardRenderer.Init(renderBackend, m_CommonRenderResources, { MeshPrimitive::pushConstantRange });
+	m_FinalOutputRenderer.Init(renderBackend, m_CommonRenderResources);
 
+	/* Init scene */
 	std::map<const char*, const char*> models
 	{
 		{ "Sponza",  { "sponza-gltf-pbr/sponza.glb"} },
@@ -49,16 +50,9 @@ void SceneGraphSample::InitScene()
 	m_Scene.AddModel(renderBackend, models["CesiumMan"]);
 
 	m_Scene.AddDirectionalLight({ 0.8f, 0.8f, 0.8f }, { 0.0f, 1.0f, 0.0f });
-
 	m_Scene.AddPointLight({ -1.0f, 0.5f, 0.0f }, { 0.0f, 1.0f, 0.0f }, 1.0f);
-}
 
-void SceneGraphSample::InitRenderers()
-{
-	RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
-
-	m_ForwardRenderer.Init(renderBackend, m_CommonRenderResources, { MeshPrimitive::pushConstantRange });
-	m_FinalOutputRenderer.Init(renderBackend, m_CommonRenderResources);
+	LOG_INFO("Initialized SceneGraphSample");
 }
 
 void SceneGraphSample::SampleUpdate(float deltaTimeMs, float timeMs)
@@ -100,6 +94,41 @@ void SceneGraphSample::SampleRender()
 void SceneGraphSample::SampleCleanup()
 {
 	m_pRenderBackend->WaitIdleGPU();
+}
+
+void SceneGraphSample::SampleOnWindowResize(uint32_t width, uint32_t height)
+{
+	UNUSED_PARAMETER(width);
+	UNUSED_PARAMETER(height);
+}
+
+void SceneGraphSample::SampleOnLeftMouseButtonDown(uint32_t x, uint32_t y)
+{
+	UNUSED_PARAMETER(x);
+	UNUSED_PARAMETER(y);
+}
+
+void SceneGraphSample::SampleOnMiddleMouseButtonDown(uint32_t x, uint32_t y)
+{
+	UNUSED_PARAMETER(x);
+	UNUSED_PARAMETER(y);
+}
+
+void SceneGraphSample::SampleOnRightMouseButtonDown(uint32_t x, uint32_t y)
+{
+	UNUSED_PARAMETER(x);
+	UNUSED_PARAMETER(y);
+}
+
+void SceneGraphSample::SampleOnMouseMove(uint32_t x, uint32_t y)
+{
+	UNUSED_PARAMETER(x);
+	UNUSED_PARAMETER(y);
+}
+
+void SceneGraphSample::SampleOnMouseWheel(int zDelta)
+{
+	UNUSED_PARAMETER(zDelta);
 }
 
 int main()

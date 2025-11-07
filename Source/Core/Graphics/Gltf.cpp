@@ -668,8 +668,6 @@ void GLTFImporter::CreateAnimations(Scene& scene, Model& model, cgltf_animation*
 			anim.channels[channelIdx].targetNode = GetOrCreateSceneNodeFromGltfNode(scene, *gltfAnimChannel.target_node);
 			anim.channels[channelIdx].pathType = (AnimationPathType)gltfAnimChannel.target_path;
 			anim.channels[channelIdx].samplerIndex = (int)s_cgltfSamplerToSamplerIndex.at(gltfAnimChannel.sampler);
-
-			LOG_INFO("Target SceneNode Name = {}", anim.channels[channelIdx].targetNode->GetName());
 		}
 	}
 }

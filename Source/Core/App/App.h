@@ -34,7 +34,7 @@ public:
 	bool bIsSuspended = false;
 	virtual void OnSuspend();
 	virtual void OnResume();
-	virtual void OnWindowSizeChanged(uint32_t width, uint32_t height);
+	virtual void OnWindowResize(uint32_t width, uint32_t height);
 	virtual void OnMouseMove(uint32_t x, uint32_t y) = 0;
 	virtual void OnLeftMouseButtonDown(uint32_t x, uint32_t y) = 0;
 	virtual void OnMiddleMouseButtonDown(uint32_t x, uint32_t y) = 0;

@@ -121,7 +121,7 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hWnd, UINT uMsg, WPARAM wParam, L
 			{
 				RECT rc;
 				GetClientRect(hWnd, &rc);
-				app->OnWindowSizeChanged(rc.right - rc.left, rc.bottom - rc.top);
+				app->OnWindowResize(rc.right - rc.left, rc.bottom - rc.top);
 				s_InResize = false;
 			}
 		}
@@ -146,7 +146,7 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hWnd, UINT uMsg, WPARAM wParam, L
 			{
 				RECT rc;
 				GetClientRect(hWnd, &rc);
-				app->OnWindowSizeChanged(rc.right - rc.left, rc.bottom - rc.top);
+				app->OnWindowResize(rc.right - rc.left, rc.bottom - rc.top);
 				s_IsMaximized = true;
 			}
 			else if (wParam == SIZE_RESTORED)
@@ -155,7 +155,7 @@ LRESULT CALLBACK Win32Event::HandleEvents(HWND hWnd, UINT uMsg, WPARAM wParam, L
 				{
 					RECT rc;
 					GetClientRect(hWnd, &rc);
-					app->OnWindowSizeChanged(rc.right - rc.left, rc.bottom - rc.top);
+					app->OnWindowResize(rc.right - rc.left, rc.bottom - rc.top);
 					s_IsMaximized = false;
 				}
 			}

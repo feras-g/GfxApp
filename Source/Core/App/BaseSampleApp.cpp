@@ -38,13 +38,15 @@ void BaseSampleApp::Render()
 	SampleRender();
 }
 
-void BaseSampleApp::OnWindowSizeChanged(uint32_t width, uint32_t height)
+void BaseSampleApp::OnWindowResize(uint32_t width, uint32_t height)
 {
-	App::OnWindowSizeChanged(width, height);
+	App::OnWindowResize(width, height);
 	float aspectRatio = m_pEngine->GetWindowRef().getAspectRatio();
 	m_UserCamera.SetAspectRatio(aspectRatio);
 	m_EditorCamera.SetAspectRatio(aspectRatio);
 	UI::viewportSize = { width, height };
+
+	SampleOnWindowResize(width, height);
 }
 
 void BaseSampleApp::OnMouseMove(uint32_t x, uint32_t y)
@@ -58,34 +60,33 @@ void BaseSampleApp::OnMouseMove(uint32_t x, uint32_t y)
 			m_CommonRenderResources.pActiveCamera->Rotate({ x, y }, m_DeltaTimeMs);
 		}
 	}
+
+	SampleOnMouseMove(x, y);
 }
 
 void BaseSampleApp::OnLeftMouseButtonDown(uint32_t x, uint32_t y)
 {
-	UNUSED_PARAMETER(x);
-	UNUSED_PARAMETER(y);
-
 	if (not UIManager::WantCapture())
 	{
 		m_CommonRenderResources.pActiveCamera->SetBeginRotation(true);
 	}
+
+	SampleOnLeftMouseButtonDown(x, y);
 }
 
 void BaseSampleApp::OnMiddleMouseButtonDown(uint32_t x, uint32_t y)
 {
-	UNUSED_PARAMETER(x);
-	UNUSED_PARAMETER(y);
+	SampleOnMiddleMouseButtonDown(x, y);
 }
 
 void BaseSampleApp::OnRightMouseButtonDown(uint32_t x, uint32_t y)
 {
-	UNUSED_PARAMETER(x);
-	UNUSED_PARAMETER(y);
+	SampleOnRightMouseButtonDown(x, y);
 }
 
 void BaseSampleApp::OnMouseWheel(int zDelta)
 {
-	UNUSED_PARAMETER(zDelta);
+	SampleOnMouseWheel(zDelta);
 }
 
 void BaseSampleApp::Cleanup()

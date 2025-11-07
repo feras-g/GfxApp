@@ -26,13 +26,19 @@ public:
 	virtual void SampleRender() = 0;
 	virtual void SampleCleanup() = 0;
 
-	void OnWindowSizeChanged(uint32_t width, uint32_t height) override;
-	void OnLeftMouseButtonDown(uint32_t x, uint32_t y) override;
-	void OnMiddleMouseButtonDown(uint32_t x, uint32_t y) override;
-	void OnRightMouseButtonDown(uint32_t x, uint32_t y) override;
-	void OnMouseMove(uint32_t x, uint32_t y) override;
-	void OnMouseWheel(int zDelta) override;
-
+	virtual void SampleOnWindowResize(uint32_t width, uint32_t height) = 0;
+	virtual void SampleOnLeftMouseButtonDown(uint32_t x, uint32_t y) = 0;
+	virtual void SampleOnMiddleMouseButtonDown(uint32_t x, uint32_t y) = 0;
+	virtual void SampleOnRightMouseButtonDown(uint32_t x, uint32_t y) = 0;
+	virtual void SampleOnMouseMove(uint32_t x, uint32_t y) = 0;
+	virtual void SampleOnMouseWheel(int zDelta) = 0;
+private:
+	void OnWindowResize(uint32_t width, uint32_t height) final override;
+	void OnLeftMouseButtonDown(uint32_t x, uint32_t y) final override;
+	void OnMiddleMouseButtonDown(uint32_t x, uint32_t y) final override;
+	void OnRightMouseButtonDown(uint32_t x, uint32_t y) final override;
+	void OnMouseMove(uint32_t x, uint32_t y) final override;
+	void OnMouseWheel(int zDelta) final override;
 protected:
 	Camera m_UserCamera;
 	Camera m_EditorCamera;

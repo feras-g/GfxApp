@@ -51,7 +51,7 @@ void App::OnResume()
     bIsSuspended = false;
 }
 
-void App::OnWindowSizeChanged(uint32_t width, uint32_t height)
+void App::OnWindowResize(uint32_t width, uint32_t height)
 {
     LOG_INFO("Window Resized (w: {}, h: {})", width, height);
     const uint32_t clamped_width = std::max(1u, width);

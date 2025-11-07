@@ -4,14 +4,25 @@
 class DefaultSample : public BaseSampleApp
 {
 public:
-	void SampleInit() final override;
-	void SampleUpdate(float deltaTimeMs, float timeMs) override;
-	void SampleRender() override;
-	void OnWindowSizeChanged(uint32_t width, uint32_t height) override;
-	void OnMouseMove(uint32_t x, uint32_t y) override;
-	void OnLeftMouseButtonDown(uint32_t x, uint32_t y) override;
-	void SampleCleanup() override;
+	virtual void SampleInit() final override;
+	virtual void SampleUpdate(float deltaTimeMs, float timeMs) final override;
+	virtual void SampleRender() final override;
+	virtual void SampleCleanup() final override;
+
+	virtual void SampleOnWindowResize(uint32_t width, uint32_t height) final override;
+	virtual void SampleOnLeftMouseButtonDown(uint32_t x, uint32_t y) final override;
+	virtual void SampleOnMiddleMouseButtonDown(uint32_t x, uint32_t y) final override;
+	virtual void SampleOnRightMouseButtonDown(uint32_t x, uint32_t y) final override;
+	virtual void SampleOnMouseMove(uint32_t x, uint32_t y) final override;
+	virtual void SampleOnMouseWheel(int zDelta) final override;
 };
+
+int main()
+{
+	DefaultSample sample;
+	sample.Init("DefaultSample");
+	sample.Run();
+}
 
 void DefaultSample::SampleInit()
 {
@@ -44,28 +55,41 @@ void DefaultSample::SampleRender()
 	renderBackend.submitFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 }
 
-void DefaultSample::OnWindowSizeChanged(uint32_t width, uint32_t height)
-{
-	BaseSampleApp::OnWindowSizeChanged(width, height);
-}
-
-void DefaultSample::OnMouseMove(uint32_t x, uint32_t y)
-{
-	BaseSampleApp::OnMouseMove(x, y);
-}
-
-void DefaultSample::OnLeftMouseButtonDown(uint32_t x, uint32_t y)
-{
-	BaseSampleApp::OnLeftMouseButtonDown(x, y);
-}
-
 void DefaultSample::SampleCleanup()
 {
 }
 
-int main()
+void DefaultSample::SampleOnWindowResize(uint32_t width, uint32_t height)
 {
-	DefaultSample app;
-	app.Init("DefaultSample");
-	app.Run();
+	UNUSED_PARAMETER(width);
+	UNUSED_PARAMETER(height);
+}
+
+void DefaultSample::SampleOnLeftMouseButtonDown(uint32_t x, uint32_t y)
+{
+	UNUSED_PARAMETER(x);
+	UNUSED_PARAMETER(y);
+}
+
+void DefaultSample::SampleOnMiddleMouseButtonDown(uint32_t x, uint32_t y)
+{
+	UNUSED_PARAMETER(x);
+	UNUSED_PARAMETER(y);
+}
+
+void DefaultSample::SampleOnRightMouseButtonDown(uint32_t x, uint32_t y)
+{
+	UNUSED_PARAMETER(x);
+	UNUSED_PARAMETER(y);
+}
+
+void DefaultSample::SampleOnMouseMove(uint32_t x, uint32_t y)
+{
+	UNUSED_PARAMETER(x);
+	UNUSED_PARAMETER(y);
+}
+
+void DefaultSample::SampleOnMouseWheel(int zDelta)
+{
+	UNUSED_PARAMETER(zDelta);
 }
