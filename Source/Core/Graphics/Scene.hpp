@@ -21,9 +21,9 @@ public:
 
 	void Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, DescriptorSet& frameDescriptorSet, const ForwardRenderer& forwardRenderer);
 
-	void AddPointLight(glm::vec3 position, glm::vec3 color, float radius);
-	void AddSpotLight(glm::vec3 position, glm::vec3 color, glm::vec3 direction, float innerConeCosAngle, float outerConeCosAngle);
-	void AddDirectionalLight(glm::vec3 color, glm::vec3 direction);
+	std::shared_ptr<SceneNode> AddPointLight(glm::vec3 position, glm::vec3 color, float radius);
+	std::shared_ptr<SceneNode> AddSpotLight(glm::vec3 position, glm::vec3 color, glm::vec3 direction, float innerConeCosAngle, float outerConeCosAngle);
+	std::shared_ptr<SceneNode> AddDirectionalLight(glm::vec3 color, glm::vec3 direction);
 
 	LightingManager* GetLightingManager();
 	std::vector<std::shared_ptr<Model>>& GetModels();

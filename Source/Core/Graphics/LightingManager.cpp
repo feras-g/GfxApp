@@ -22,10 +22,10 @@ void LightingManager::Init(RenderBackend& renderBackend)
 	m_LightsCountBufferGPU.debugName = "Lighting Objects Count Uniform Buffer";
 	m_LightsCountBufferGPU.desc.usageFlags = BufferUsage::BU_UNIFORM_BUFFER;
 	m_LightsCountBufferGPU.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
-	m_LightsCountBufferGPU.desc.sizeBytes = sizeof(m_ActiveLightsCount);
+	m_LightsCountBufferGPU.desc.sizeBytes = sizeof(m_TotalLightsCount);
 
 	renderBackend.CreateBuffer(m_LightsBufferGPU, m_Lights.data(), kMaxLightsCount * sizeof(Light));
-	renderBackend.CreateBuffer(m_LightsCountBufferGPU, &m_ActiveLightsCount, sizeof(m_ActiveLightsCount));
+	renderBackend.CreateBuffer(m_LightsCountBufferGPU, &m_TotalLightsCount, sizeof(m_TotalLightsCount));
 
 	GetOrCreateDescriptorSetLayout(renderBackend);
 
@@ -47,8 +47,8 @@ int LightingManager::AddLight(const Light& light)
 {
 	ENGINE_ASSERT(m_IsInitialized);
 
-	size_t index = m_ActiveLightsCount;
-	if (m_ActiveLightsCount >= kMaxLightsCount)
+	size_t index = m_TotalLightsCount;
+	if (m_TotalLightsCount >= kMaxLightsCount)
 	{
 		LOG_ERROR("Cannot add light : kMaxLightsCount ({}) exceeded.", kMaxLightsCount);
 		return -1;
@@ -56,7 +56,7 @@ int LightingManager::AddLight(const Light& light)
 	else
 	{
 		m_Lights[index] = light;
-		m_ActiveLightsCount++;
+		m_TotalLightsCount++;
 	}
 
 	return index;
@@ -64,7 +64,7 @@ int LightingManager::AddLight(const Light& light)
 
 Light* LightingManager::GetLight(int index)
 {
-	if (index >= 0 && index < m_ActiveLightsCount)
+	if (index >= 0 && index < m_TotalLightsCount)
 	{
 		return &m_Lights[index];
 	}
@@ -74,30 +74,58 @@ Light* LightingManager::GetLight(int index)
 
 unsigned int LightingManager::GetLightsCount()
 {
-	return m_ActiveLightsCount;
+	return m_TotalLightsCount;
+}
+
+unsigned int LightingManager::GetPointLightsCount()
+{
+	return m_PointLightsCount;
+}
+unsigned int LightingManager::GetSpotLightsCount()
+{
+	return m_SpotLightsCount;
+}
+unsigned int LightingManager::GetDirectionalLightsCount()
+{
+	return m_DirectionalLightsCount;
 }
 
 void LightingManager::Update()
 {
 	CPUTimer::Start("LightingManager::Update()");
 	memcpy(m_LightsBufferGPU.mapPtr, m_Lights.data(), kMaxLightsCount * sizeof(Light));
-	memcpy(m_LightsCountBufferGPU.mapPtr, &m_ActiveLightsCount, sizeof(m_ActiveLightsCount));
+	memcpy(m_LightsCountBufferGPU.mapPtr, &m_TotalLightsCount, sizeof(m_TotalLightsCount));
 	CPUTimer::Stop("LightingManager::Update()");
 }
 
 int LightingManager::AddPointLight()
 {
-	return AddLight({ .type = LIGHT_TYPE_POINTLIGHT });
+	int index = AddLight({ .type = LIGHT_TYPE_POINTLIGHT });
+	if (index != -1)
+	{
+		m_PointLightsCount++;
+	}
+	return index;
 }
 
 int LightingManager::AddSpotLight()
 {
-	return AddLight({ .type = LIGHT_TYPE_SPOTLIGHT });
+	int index = AddLight({ .type = LIGHT_TYPE_SPOTLIGHT });
+	if (index != -1)
+	{
+		m_SpotLightsCount++;
+	}
+	return index;
 }
 
 int LightingManager::AddDirectionalLight()
 {
-	return AddLight({ .type = LIGHT_TYPE_DIRECTIONAL, .color { 0.8f, 0.8f, 0.8f }, .direction { 0.0f, 1.0f, 0.0f } });
+	int index = AddLight({ .type = LIGHT_TYPE_DIRECTIONAL, .color { 0.8f, 0.8f, 0.8f }, .direction { 0.0f, 1.0f, 0.0f } });
+	if (index != -1)
+	{
+		m_DirectionalLightsCount++;
+	}
+	return index;
 }
 
 DescriptorSetLayout const & LightingManager::GetOrCreateDescriptorSetLayout(RenderBackend& renderBackend)

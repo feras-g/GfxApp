@@ -20,7 +20,11 @@ public:
 	int AddDirectionalLight();
 
 	Light* GetLight(int index);
+
 	unsigned int GetLightsCount();
+	unsigned int GetPointLightsCount();
+	unsigned int GetSpotLightsCount();
+	unsigned int GetDirectionalLightsCount();
 
 	static DescriptorSetLayout const & GetOrCreateDescriptorSetLayout(RenderBackend& renderBackend);
 
@@ -41,7 +45,10 @@ private:
 
 	std::vector<Light> m_Lights;
 
-	unsigned int m_ActiveLightsCount = 0;
+	unsigned int m_TotalLightsCount = 0;
+	unsigned int m_PointLightsCount = 0;
+	unsigned int m_SpotLightsCount = 0;
+	unsigned int m_DirectionalLightsCount = 0;
 
 	DescriptorSet m_DescriptorSet;
 

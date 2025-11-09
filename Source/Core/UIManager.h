@@ -102,9 +102,9 @@ protected:
 class UI
 {
 public:
-	static void ShowMainMenuBar();
+	static void ShowMainMenuBar(Scene& scene);
 	static void ShowGizmo(Camera& camera);
-	static void ShowScenePanel(Scene& scene);
+	static void ShowSceneInspectorPanel(Scene& scene);
 	static void ShowRenderStatistics(std::span<std::pair<const char*, double>> labeledStatistic);
 	static void ShowNodeEditPanel(std::shared_ptr<SceneNode>& node);
 
@@ -125,7 +125,7 @@ public:
 private:
 	static void ShowNodeComponentsEdit(std::shared_ptr<SceneNode>& node);
 	static void RenderTreeNode(std::shared_ptr<SceneNode>& currentNode);
-	static void ShowLightComponentEdit(LightComponent* lightNode);
-	static void ShowMeshComponentEdit(MeshComponent* meshComponent);
+	static void ShowLightComponentEdit(std::shared_ptr<SceneNode>& node, LightComponent* lightNode);
+	static void ShowMeshComponentEdit(std::shared_ptr<SceneNode>& node, MeshComponent* meshComponent);
 	static inline RenderBackend* m_pRenderBackend = nullptr;
 };

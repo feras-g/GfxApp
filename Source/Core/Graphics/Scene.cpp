@@ -76,27 +76,29 @@ void Scene::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, Descrip
 	CPUTimer::Stop("Scene::Draw()");
 }
 
-void Scene::AddPointLight(glm::vec3 position, glm::vec3 color, float radius)
+std::shared_ptr<SceneNode> Scene::AddPointLight(glm::vec3 position, glm::vec3 color, float radius)
 {
 	int index = m_LightingManager->AddPointLight();
-
 	Light* pPointLight = m_LightingManager->GetLight(index);
+	std::shared_ptr<SceneNode> node = nullptr;
 
 	if (pPointLight != nullptr)
 	{
 		pPointLight->color = color;
 		pPointLight->position = position;
 		pPointLight->radius = radius;
-		std::shared_ptr<SceneNode> const& node = CreateLightNode("Point Light", std::make_shared<LightComponent>(pPointLight));
+		node = CreateLightNode("Point Light " + std::to_string(m_LightingManager->GetPointLightsCount()), std::make_shared<LightComponent>(pPointLight));
 		m_RootNode->AddChild(node);
 	}
+
+	return node;
 }
 
-void Scene::AddSpotLight(glm::vec3 position, glm::vec3 color, glm::vec3 direction, float innerConeCosAngle, float outerConeCosAngle)
+std::shared_ptr<SceneNode> Scene::AddSpotLight(glm::vec3 position, glm::vec3 color, glm::vec3 direction, float innerConeCosAngle, float outerConeCosAngle)
 {
 	int index = m_LightingManager->AddSpotLight();
-
 	Light* pSpotLight = m_LightingManager->GetLight(index);
+	std::shared_ptr<SceneNode> node = nullptr;
 
 	if (pSpotLight != nullptr)
 	{
@@ -105,32 +107,28 @@ void Scene::AddSpotLight(glm::vec3 position, glm::vec3 color, glm::vec3 directio
 		pSpotLight->direction = direction;
 		pSpotLight->innerConeAngle = innerConeCosAngle;
 		pSpotLight->outerConeAngle = outerConeCosAngle;
-		std::shared_ptr<SceneNode> const& node = CreateLightNode("Spot Light", std::make_shared<LightComponent>(pSpotLight));
+		node = CreateLightNode("Spot Light " + std::to_string(m_LightingManager->GetSpotLightsCount()), std::make_shared<LightComponent>(pSpotLight));
 		m_RootNode->AddChild(node);
 	}
+
+	return node;
 }
 
-void Scene::AddDirectionalLight(glm::vec3 color, glm::vec3 direction)
+std::shared_ptr<SceneNode> Scene::AddDirectionalLight(glm::vec3 color, glm::vec3 direction)
 {
-	static int maxDirLightCount = 1;
-	static int dirLightCount = 0;
+	int index = m_LightingManager->AddDirectionalLight();
+	Light* pDirectionalLight = m_LightingManager->GetLight(index);
+	std::shared_ptr<SceneNode> node = nullptr;
 
-	if (dirLightCount == 0)
+	if (pDirectionalLight != nullptr)
 	{
-		int index = m_LightingManager->AddDirectionalLight();
-
-		Light* pDirectionalLight = m_LightingManager->GetLight(index);
-
-		if (pDirectionalLight != nullptr)
-		{
-			pDirectionalLight->color = color;
-			pDirectionalLight->direction = direction;
-			std::shared_ptr<SceneNode> const& node = CreateLightNode("Directional Light", std::make_shared<LightComponent>(pDirectionalLight));
-			m_RootNode->AddChild(node);
-		}
-
-		dirLightCount++;
+		pDirectionalLight->color = color;
+		pDirectionalLight->direction = direction;
+		node = CreateLightNode("Directional Light " + std::to_string(m_LightingManager->GetDirectionalLightsCount()), std::make_shared<LightComponent>(pDirectionalLight));
+		m_RootNode->AddChild(node);
 	}
+
+	return node;
 }
 
 std::vector<std::shared_ptr<Model>>& Scene::GetModels()
@@ -155,7 +153,14 @@ void Scene::AddNode(std::shared_ptr<SceneNode> node)
 
 std::shared_ptr<SceneNode> Scene::CreateLightNode(std::string name, std::shared_ptr<LightComponent> lightComponent)
 {
-	std::shared_ptr<SceneNode> node = std::make_shared<SceneNode>(name + std::to_string(m_LightingManager->GetLightsCount()));
+	std::shared_ptr<SceneNode> node = std::make_shared<SceneNode>(name);
+	node->SetLocalTranslation(lightComponent->GetLight()->position);
+
+	if (lightComponent->GetLight()->type == LIGHT_TYPE_SPOTLIGHT || lightComponent->GetLight()->type == LIGHT_TYPE_DIRECTIONAL)
+	{
+		node->SetLocalRotation(glm::vec4(lightComponent->GetLight()->direction, 0.0f));
+	}
+
 	node->AddComponent(lightComponent);
 	return node;
 }

@@ -351,45 +351,12 @@ bool UIManager::WantCapture()
     return ImGui::GetIO().WantCaptureMouse || ImGui::GetIO().WantCaptureKeyboard;
 }
 
-void UI::ShowScenePanel(Scene& scene)
+void UI::ShowSceneInspectorPanel(Scene& scene)
 {
     ImGui::ShowDemoWindow();
 
-    if (ImGui::Begin("Scene", nullptr, ImGuiWindowFlags_MenuBar))
+    if (ImGui::Begin("Scene Inspector", nullptr))
     {
-        /* Tools Menu bar */
-        if (ImGui::BeginMenuBar())
-        {
-            if (ImGui::BeginMenu("Create"))
-            {
-                if (ImGui::BeginMenu("Light"))
-                {
-                    if (ImGui::MenuItem("Point Light"))
-                    {
-                        RandomNumberGenerator& rng = RandomNumberGenerator::Get();
-                        glm::vec3 randomColor{ rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f) };
-                        glm::vec3 randomPosition{ rng.GetUniformReal(-5.0f, 5.0f), rng.GetUniformReal(0.0f, 2.5f), rng.GetUniformReal(-5.0f, 5.0f) };
-
-                        scene.AddPointLight(randomPosition, randomColor, rng.GetUniformReal(1.0f, 5.0f));
-                    }
-
-                    if (ImGui::MenuItem("Spot Light"))
-                    {
-                        RandomNumberGenerator& rng = RandomNumberGenerator::Get();
-                        glm::vec3 randomDirection{ rng.GetUniformReal(-1.0f, 1.0f), rng.GetUniformReal(-1.0f, 1.0f), rng.GetUniformReal(-1.0f, 1.0f) };
-                        glm::vec3 randomColor{ rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f) };
-                        glm::vec3 randomPosition{ rng.GetUniformReal(-5.0f, 5.0f), rng.GetUniformReal(0.0f, 2.5f), rng.GetUniformReal(-5.0f, 5.0f) };
-
-                        scene.AddSpotLight(randomPosition, randomColor, randomDirection, rng.GetUniformReal(0.0f, M_PI / 2), rng.GetUniformReal(0.0f, M_PI / 2));
-                    }
-
-                    ImGui::EndMenu();
-                }
-                ImGui::EndMenu();
-            }
-        }
-        ImGui::EndMenuBar();
-
 		/* Scene Hierarchy */
 		{
             SceneNode* dragSource = nullptr;
@@ -440,7 +407,6 @@ void UI::ShowScenePanel(Scene& scene)
 		}
     }
     ImGui::End();
-
 }
 
 void UI::RenderTreeNode(std::shared_ptr<SceneNode>& currentNode)
@@ -547,39 +513,49 @@ void UI::ShowNodeComponentsEdit(std::shared_ptr<SceneNode>& node)
         {
             if (component->GetType() == ComponentType::LIGHT)
             {
-                ShowLightComponentEdit(static_cast<LightComponent*>(component.get()));
+                ShowLightComponentEdit(node, static_cast<LightComponent*>(component.get()));
             }
 
             if (component->GetType() == ComponentType::MESH)
             {
-                ShowMeshComponentEdit(static_cast<MeshComponent*>(component.get()));
+                ShowMeshComponentEdit(node, static_cast<MeshComponent*>(component.get()));
             }
         }
     }
 }
 
-void UI::ShowLightComponentEdit(LightComponent* lightNode)
+void UI::ShowLightComponentEdit(std::shared_ptr<SceneNode>& node, LightComponent* lightComponent)
 {
     ImGui::SeparatorText("Light Component Properties");
 
-    Light* light = lightNode->GetLight();
+    Light* light = lightComponent->GetLight();
+    const int lightType = light->type;
 
-    if (light->type == LIGHT_TYPE_POINTLIGHT)
+    UIManager::InputDragFloat3("Color", glm::value_ptr(light->color));
+
+    if (lightType == LIGHT_TYPE_SPOTLIGHT || lightType == LIGHT_TYPE_POINTLIGHT)
     {
-        UIManager::SeparatorText("Point Light Properties");
-        UIManager::InputDragFloat3("Position", glm::value_ptr(light->position), 0.1f, 0.0f);
+        if (UIManager::InputDragFloat3("Position", glm::value_ptr(light->position), 0.1f, 0.0f))
+        {
+            node->SetLocalTranslation(light->position);
+        }
+    }
+
+    if (lightType == LIGHT_TYPE_SPOTLIGHT || lightType == LIGHT_TYPE_DIRECTIONAL)
+    {
+        //if (UIManager::InputDragFloat3("Direction", glm::value_ptr(light->direction), 0.01f, 0.0f))
+        //{
+        //    node->SetLocalRotation(glm::vec4(light->direction, 0.0f));
+        //}
+    }
+
+    if (lightType == LIGHT_TYPE_POINTLIGHT)
+    {
         UIManager::InputDragFloat("Radius", light->radius, 0.1f);
     }
 
-    if (light->type == LIGHT_TYPE_DIRECTIONAL)
+    if (lightType == LIGHT_TYPE_SPOTLIGHT)
     {
-        UIManager::InputDragFloat3("Direction", glm::value_ptr(light->direction), 0.1f, 0.0f);
-    }
-
-    if (light->type == LIGHT_TYPE_SPOTLIGHT)
-    {
-        UIManager::InputDragFloat3("Position", glm::value_ptr(light->position), 0.1f);
-        UIManager::InputDragFloat3("Direction", glm::value_ptr(light->direction), 0.1f);
         UIManager::InputDragFloat("Inner Cone Angle (Cosine)", light->innerConeAngle, 0.01f, 0.0f);
         UIManager::InputDragFloat("Outer Cone Angle (Cosine)", light->outerConeAngle, 0.01f, 0.0f);;
 
@@ -587,11 +563,9 @@ void UI::ShowLightComponentEdit(LightComponent* lightNode)
         light->outerConeAngle = std::clamp(light->outerConeAngle, 0.0f, M_PI_OVER_2);
         light->innerConeAngle = std::min(light->innerConeAngle, light->outerConeAngle);
     }
-
-    UIManager::InputDragFloat3("Color", glm::value_ptr(light->color));
 }
 
-void UI::ShowMeshComponentEdit(MeshComponent* meshComponent)
+void UI::ShowMeshComponentEdit(std::shared_ptr<SceneNode>& node, MeshComponent* meshComponent)
 {
     ImGui::SeparatorText("Mesh Component Properties");
 
@@ -707,7 +681,7 @@ void UI::ShowTimeSamplesPlot(std::span<TimerStats> timerStats)
     UIManager::EndWindow();
 }
 
-void UI::ShowMainMenuBar()
+void UI::ShowMainMenuBar(Scene& scene)
 {
     if (ImGui::BeginMainMenuBar())
     {
@@ -731,6 +705,42 @@ void UI::ShowMainMenuBar()
         {
             ImGui::EndMenu();
         }
+
+        if (ImGui::BeginMenu("Create"))
+        {
+            if (ImGui::BeginMenu("Light"))
+            {
+                std::shared_ptr<SceneNode> node = nullptr;
+
+                if (ImGui::MenuItem("Point Light"))
+                {
+                    RandomNumberGenerator& rng = RandomNumberGenerator::Get();
+                    glm::vec3 randomColor{ rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f) };
+                    glm::vec3 randomPosition{ rng.GetUniformReal(-5.0f, 5.0f), rng.GetUniformReal(0.0f, 2.5f), rng.GetUniformReal(-5.0f, 5.0f) };
+
+                    node = scene.AddPointLight(randomPosition, randomColor, rng.GetUniformReal(1.0f, 5.0f));
+                }
+
+                if (ImGui::MenuItem("Spot Light"))
+                {
+                    RandomNumberGenerator& rng = RandomNumberGenerator::Get();
+                    glm::vec3 randomDirection{ rng.GetUniformReal(-1.0f, 1.0f), rng.GetUniformReal(-1.0f, 1.0f), rng.GetUniformReal(-1.0f, 1.0f) };
+                    glm::vec3 randomColor{ rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f), rng.GetUniformReal(0.0f, 1.0f) };
+                    glm::vec3 randomPosition{ rng.GetUniformReal(-5.0f, 5.0f), rng.GetUniformReal(0.0f, 2.5f), rng.GetUniformReal(-5.0f, 5.0f) };
+
+                    node = scene.AddSpotLight(randomPosition, randomColor, randomDirection, rng.GetUniformReal(0.0f, M_PI / 2), rng.GetUniformReal(0.0f, M_PI / 2));
+                }
+
+                if (node != nullptr)
+                {
+                    pSelectedNode = node;
+                }
+
+                ImGui::EndMenu();
+            }
+            ImGui::EndMenu();
+        }
+
         ImGui::EndMainMenuBar();
     }
 }

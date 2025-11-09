@@ -48,18 +48,26 @@ void SceneGraphSample::SampleInit()
 
 	m_Scene.Init(renderBackend);
 	m_Scene.AddModel(renderBackend, models["Sponza"]);
-	m_Scene.AddModel(renderBackend, models["Stormtrooper"]);
+	//m_Scene.AddModel(renderBackend, models["Stormtrooper"]);
 
 	m_Scene.AddDirectionalLight({ 0.8f, 0.8f, 0.8f }, { 0.0f, 1.0f, 0.0f });
 	m_Scene.AddPointLight({ -1.0f, 0.5f, 0.0f }, { 0.0f, 1.0f, 0.0f }, 1.0f);
+	m_Scene.AddPointLight({ -1.0f, 0.5f, 1.0f }, { 1.0f, 1.0f, 0.0f }, 1.0f);
+	m_Scene.AddPointLight({ 1.0f, 0.5f, 0.0f }, { 0.0f, 1.0f, 1.0f }, 2.0f);
+
+	m_Scene.AddSpotLight({ 0.0f, 0.8f, 0.0f }, { 1.0f, 0.0f, 0.0f }, {-0.5f, 1.0f, 0.0f},  0.5f, 0.6f);
+	m_Scene.AddSpotLight({ 0.0f, 0.8f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.5f, 1.0f, 0.0f},  0.5f, 0.6f);
+	m_Scene.AddSpotLight({ 0.0f, 0.8f, 0.0f }, { 0.0f, 0.0f, 1.0f }, { 0.0f, 1.0f, 0.5f},  0.5f, 0.6f);
+	m_Scene.AddSpotLight({ 0.0f, 0.8f, 0.0f }, { 1.0f, 1.0f, 1.0f }, { 0.0f, 1.0f, -0.5f},  0.5f, 0.6f);
+
 
 	LOG_INFO("Initialized SceneGraphSample");
 }
 
 void SceneGraphSample::SampleUpdate(float deltaTimeMs, float timeMs)
 {
-	UI::ShowMainMenuBar();
-	UI::ShowScenePanel(m_Scene);
+	UI::ShowMainMenuBar(m_Scene);
+	UI::ShowSceneInspectorPanel(m_Scene);
 	UI::ShowShaderEditor();
 	UI::ShowGizmo(*m_CommonRenderResources.pActiveCamera);
 	UI::ShowTimeSamplesPlot(CPUTimer::GetTimerStatsArray());
