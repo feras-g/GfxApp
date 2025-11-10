@@ -10,20 +10,14 @@ LightComponent::LightComponent(Light* light) : m_LightPtr(light)
 
 void LightComponent::Update(float deltaTimeMs, glm::mat4 worldTransform)
 {
-	if (m_LightPtr->type == LIGHT_TYPE_POINTLIGHT)
+	if (m_LightPtr->type == LIGHT_TYPE_POINTLIGHT || m_LightPtr->type == LIGHT_TYPE_SPOTLIGHT)
 	{
 		m_LightPtr->position = worldTransform[3];
 	}
 
-	if (m_LightPtr->type == LIGHT_TYPE_SPOTLIGHT)
+	if (m_LightPtr->type == LIGHT_TYPE_SPOTLIGHT || m_LightPtr->type == LIGHT_TYPE_DIRECTIONAL)
 	{
-		m_LightPtr->position = worldTransform[3];
 		m_LightPtr->direction = worldTransform * LightingManager::GetDefaultSpotLightDirection();
-	}
-
-	if (m_LightPtr->type == LIGHT_TYPE_DIRECTIONAL)
-	{
-		m_LightPtr->direction = worldTransform * LightingManager::GetDefaultDirectionalLightDirection();
 	}
 }
 

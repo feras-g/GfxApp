@@ -107,6 +107,12 @@ void SceneNode::SetName(const std::string& name)
 void SceneNode::SetLocalTransform(glm::mat4 t)
 {
 	m_LocalTransform = t;
+
+	/* Decompose matrix into T, R, S*/
+	m_Translation = t[3];
+	m_Scale = { glm::length(glm::vec3(t[0])), glm::length(glm::vec3(t[1])), glm::length(glm::vec3(t[2])) };
+	glm::quat q = glm::quat_cast(glm::mat3(glm::normalize(t[0]), glm::normalize(t[1]), glm::normalize(t[2])));
+	m_Rotation = { q.x, q.y, q.z, q.w };
 	m_IsLocalTransformDirty = false;
 }
 

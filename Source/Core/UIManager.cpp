@@ -25,6 +25,8 @@
 #include <Core/Graphics/Scene.hpp>
 #include <Core/SceneGraph/LightComponent.hpp>
 #include <Core/SceneGraph/MeshComponent.hpp>
+#include "glm/gtc/quaternion.hpp"
+#include "glm/gtc/type_ptr.hpp"
 
 constexpr uint32_t MAX_TEXTURE_COUNT = 64;
 
@@ -395,6 +397,8 @@ void UI::ShowSceneInspectorPanel(Scene& scene)
                         ImGui::Text("Parent Node Name : %s", "None");
                     }
 
+                    UIManager::PrintColumMajorMat4x4(glm::value_ptr(UI::pSelectedNode->GetLocalTransform()));
+
 					ImGui::EndTabItem();
 				}
 				ImGui::EndTabBar();
@@ -417,7 +421,7 @@ void UI::RenderTreeNode(std::shared_ptr<SceneNode>& currentNode)
 
         if (currentNode->GetChildren().empty())
         {
-            flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_Bullet;
+            flags |= ImGuiTreeNodeFlags_Leaf;
         }
         else
         {
@@ -532,22 +536,6 @@ void UI::ShowLightComponentEdit(std::shared_ptr<SceneNode>& node, LightComponent
     const int lightType = light->type;
 
     UIManager::InputDragFloat3("Color", glm::value_ptr(light->color));
-
-    if (lightType == LIGHT_TYPE_SPOTLIGHT || lightType == LIGHT_TYPE_POINTLIGHT)
-    {
-        if (UIManager::InputDragFloat3("Position", glm::value_ptr(light->position), 0.1f, 0.0f))
-        {
-            node->SetLocalTranslation(light->position);
-        }
-    }
-
-    if (lightType == LIGHT_TYPE_SPOTLIGHT || lightType == LIGHT_TYPE_DIRECTIONAL)
-    {
-        //if (UIManager::InputDragFloat3("Direction", glm::value_ptr(light->direction), 0.01f, 0.0f))
-        //{
-        //    node->SetLocalRotation(glm::vec4(light->direction, 0.0f));
-        //}
-    }
 
     if (lightType == LIGHT_TYPE_POINTLIGHT)
     {
@@ -780,15 +768,10 @@ void UI::ShowGizmo(Camera& camera)
             }
 
             glm::mat4 localTransform = glm::inverse(parentWorld) * delta;
-
             pSelectedNode->SetLocalTransform(glm::inverse(parentWorld) * delta);
 
             glm::vec3 translation, rotation, scale;
             ImGuizmo::DecomposeMatrixToComponents(&localTransform[0][0], &translation[0], &rotation[0], &scale[0]);
-
-            //pSelectedNode->SetLocalTranslation(translation);
-            //pSelectedNode->SetLocalScale(scale);
-            //pSelectedNode->SetLocalRotation();
 
             ///* Update bounding box */
             //const glm::vec3& center = UI::pSelectedAABB->center();
