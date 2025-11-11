@@ -87,17 +87,17 @@ RenderPassAttachment const& ForwardRenderer::getDepthAttachment(uint32_t frameIn
 
 void ForwardRenderer::CreateRenderPass()
 {
-	m_RendererDesc.renderPassDesc.colorFormats = { m_ColorAttachments[0]->getFormat() };
-	m_RendererDesc.renderPassDesc.depthStencilFormat = m_DepthAttachments[0]->getFormat();
+	m_RendererResources.renderPassDesc.colorFormats = { m_ColorAttachments[0]->getFormat() };
+	m_RendererResources.renderPassDesc.depthStencilFormat = m_DepthAttachments[0]->getFormat();
 }
 
 void ForwardRenderer::CreateShaders(RenderBackend& renderBackend)
 {
 	RendererBase::CreateShaders(renderBackend);
 
-	m_RendererDesc.fragmentShader.debugName = "FragmentForwardPass.frag.hlsl";
-	m_RendererDesc.fragmentShader.desc = { .stage = ShaderStage::SHADER_STAGE_FRAGMENT, .shaderFilename = "FragmentForwardPass.frag.hlsl" };
-	renderBackend.CreateShader(m_RendererDesc.fragmentShader);
+	m_RendererResources.fragmentShader.debugName = "FragmentForwardPass.frag.hlsl";
+	m_RendererResources.fragmentShader.desc = { .stage = ShaderStage::SHADER_STAGE_FRAGMENT, .shaderFilename = "FragmentForwardPass.frag.hlsl" };
+	renderBackend.CreateShader(m_RendererResources.fragmentShader);
 }
 
 void ForwardRenderer::CreateGraphicsPipeline(RenderBackend& renderBackend, CommonRendererResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges)
@@ -110,12 +110,12 @@ void ForwardRenderer::CreateGraphicsPipeline(RenderBackend& renderBackend, Commo
 	m_StaticMeshGraphicsPipeline.desc.vertexInputState.vertexBindings = std::span(StaticMeshVertex::bindings);
 	m_StaticMeshGraphicsPipeline.desc.vertexInputState.vertexAttributes = std::span(StaticMeshVertex::attributes);
 	m_StaticMeshGraphicsPipeline.desc.VS = m_StaticMeshVertexShader.GetGfxApiResourceHandle();
-	m_StaticMeshGraphicsPipeline.desc.FS = m_RendererDesc.fragmentShader.GetGfxApiResourceHandle();
+	m_StaticMeshGraphicsPipeline.desc.FS = m_RendererResources.fragmentShader.GetGfxApiResourceHandle();
 	m_StaticMeshGraphicsPipeline.desc.descriptorSetLayouts = { rendererCommon.perFrameDataDescriptorLayout, Mesh::GetOrCreateDescriptorSetLayout(renderBackend), LightingManager::GetOrCreateDescriptorSetLayout(renderBackend) };
 	m_StaticMeshGraphicsPipeline.desc.pushConstantRanges.assign(pushConstantRanges.begin(), pushConstantRanges.end());
 	m_StaticMeshGraphicsPipeline.desc.rasterizationState.frontFace = frontFace;
 	m_StaticMeshGraphicsPipeline.desc.rasterizationState.cullMode = cullMode;
-	m_StaticMeshGraphicsPipeline.desc.renderPassDesc = m_RendererDesc.renderPassDesc;
+	m_StaticMeshGraphicsPipeline.desc.renderPassDesc = m_RendererResources.renderPassDesc;
 	renderBackend.CreateGraphicsPipeline(m_StaticMeshGraphicsPipeline);
 
 	/* Skinned mesh graphics pipeline */
@@ -123,12 +123,12 @@ void ForwardRenderer::CreateGraphicsPipeline(RenderBackend& renderBackend, Commo
 	m_SkinnedMeshGraphicsPipeline.desc.vertexInputState.vertexBindings = std::span(SkinnedMeshVertex::bindings);
 	m_SkinnedMeshGraphicsPipeline.desc.vertexInputState.vertexAttributes = std::span(SkinnedMeshVertex::attributes);
 	m_SkinnedMeshGraphicsPipeline.desc.VS = m_SkinnedMeshVertexShader.GetGfxApiResourceHandle();
-	m_SkinnedMeshGraphicsPipeline.desc.FS = m_RendererDesc.fragmentShader.GetGfxApiResourceHandle();
+	m_SkinnedMeshGraphicsPipeline.desc.FS = m_RendererResources.fragmentShader.GetGfxApiResourceHandle();
 	m_SkinnedMeshGraphicsPipeline.desc.descriptorSetLayouts = { rendererCommon.perFrameDataDescriptorLayout, Mesh::GetOrCreateDescriptorSetLayout(renderBackend), LightingManager::GetOrCreateDescriptorSetLayout(renderBackend), Mesh::GetOrCreateSkinnedMeshDescriptorSetLayout(renderBackend) };
 	m_SkinnedMeshGraphicsPipeline.desc.pushConstantRanges.assign(pushConstantRanges.begin(), pushConstantRanges.end());
 	m_SkinnedMeshGraphicsPipeline.desc.rasterizationState.frontFace = frontFace;
 	m_SkinnedMeshGraphicsPipeline.desc.rasterizationState.cullMode = cullMode;
-	m_SkinnedMeshGraphicsPipeline.desc.renderPassDesc = m_RendererDesc.renderPassDesc;
+	m_SkinnedMeshGraphicsPipeline.desc.renderPassDesc = m_RendererResources.renderPassDesc;
 	renderBackend.CreateGraphicsPipeline(m_SkinnedMeshGraphicsPipeline);
 }
 

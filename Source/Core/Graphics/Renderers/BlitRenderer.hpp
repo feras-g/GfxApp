@@ -7,14 +7,14 @@
 class RenderBackend;
 struct CommonRendererResources;
 
-/* Use this to render an image to a fullscreen quad. */
+/* Renders the offscreen color attachments (or any other speicified attachment) to the swapchain using a fullscreen quad */
 
-class FinalOutputRenderer
+class BlitRenderer
 {
 public:
 	void Init(RenderBackend& renderBackend, const CommonRendererResources& commonRendererResources);
 	void Render(RenderBackend& renderBackend, CommandBuffer cmdBuffer);
 private:
 	FullscreenRenderer m_FullscreenRenderer;
-	RendererDesc m_RendererDesc;
+	RendererResources m_RendererResources;
 };

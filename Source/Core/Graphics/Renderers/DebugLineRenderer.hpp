@@ -12,7 +12,7 @@ public:
 	void DrawAxisAlignedBoundingBox(glm::vec3 center, glm::vec3 extent, glm::vec3 color);
 protected:
 	Mesh m_MeshAxisAlignedBoundingBox;
-	RendererDesc m_RendererDesc;
+	RendererResources m_RendererResources;
 	void CreateShaders(RenderBackend& renderBackend) final override;
 	void CreatePipelines(RenderBackend& renderBackend) final override;
 };

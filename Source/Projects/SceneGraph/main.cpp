@@ -3,7 +3,7 @@
 #include <Core/SceneGraph/SceneNode.hpp>
 #include <Core/UIManager.h>
 #include <Core/Graphics/Renderers/ForwardRenderer.hpp>
-#include <Core/Graphics/Renderers/FinalOutputRenderer.hpp>
+#include <Core/Graphics/Renderers/BlitRenderer.hpp>
 #include <Core/Graphics/LightingManager.hpp>
 #include <Core/Graphics/Model.hpp>
 #include <Core/Graphics/MeshPrimitive.hpp>
@@ -28,7 +28,7 @@ protected:
 
 	Scene m_Scene;
 	ForwardRenderer m_ForwardRenderer;
-	FinalOutputRenderer m_FinalOutputRenderer;
+	BlitRenderer m_BlitRenderer;
 };
 
 void SceneGraphSample::SampleInit()
@@ -36,7 +36,7 @@ void SceneGraphSample::SampleInit()
 	/* Init renderers */
 	RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
 	m_ForwardRenderer.Init(renderBackend, m_CommonRenderResources, { MeshPrimitive::pushConstantRange });
-	m_FinalOutputRenderer.Init(renderBackend, m_CommonRenderResources);
+	m_BlitRenderer.Init(renderBackend, m_CommonRenderResources);
 
 	/* Init scene */
 	std::map<const char*, const char*> models
@@ -93,7 +93,7 @@ void SceneGraphSample::SampleRender()
 
 	/* Rendering to swapchain */
 	renderBackend.BeginRenderPassSwapchain();
-	m_FinalOutputRenderer.Render(renderBackend, cmdBuffer);
+	m_BlitRenderer.Render(renderBackend, cmdBuffer);
 	UIManager::Render(cmdBuffer);
 	renderBackend.endRenderPass();
 

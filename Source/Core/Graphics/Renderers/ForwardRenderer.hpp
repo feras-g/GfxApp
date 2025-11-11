@@ -44,5 +44,5 @@ protected:
 	ViewportDesc m_ViewportDesc;
 	Rect m_ScissorDesc;
 
-	RendererDesc m_RendererDesc;
+	RendererResources m_RendererResources;
 };

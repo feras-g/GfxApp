@@ -18,12 +18,10 @@ struct RendererAttachments
 	RenderPassAttachment depthAttachment;
 };
 
-struct RendererDesc
+struct RendererResources
 {
 	std::vector<DescriptorSet> descriptorSets;
 	std::vector<PushConstantRange> pushConstantRanges;
-	RenderPassAttachment colorAttachment;
-	RenderPassAttachment depthAttachment;
 
 	VertexShader vertexShader;
 	FragmentShader fragmentShader;

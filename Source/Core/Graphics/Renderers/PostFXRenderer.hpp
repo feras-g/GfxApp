@@ -18,7 +18,7 @@ public:
 	void ApplyGrayscale();
 
 private:
-	RendererDesc m_RendererDesc;
+	RendererResources m_RendererResources;
 	virtual void CreateShaders(RenderBackend& renderBackend);
 	virtual void CreatePipelines(RenderBackend& renderBackend);
 };

@@ -5,9 +5,9 @@
 #include <Core/Graphics/VertexDesc.hpp>
 #include <Core/Graphics/RenderBackends/RenderBackend.h>
 
-void FullscreenRenderer::Init(RenderBackend& renderBackend, const RendererDesc& rendererDesc)
+void FullscreenRenderer::Init(RenderBackend& renderBackend, const RendererResources& RendererResources)
 {
-	m_RendererDesc = rendererDesc;
+	m_RendererResources = RendererResources;
 
 	CreateShaders(renderBackend);
 	CreatePipelines(renderBackend);
@@ -18,8 +18,8 @@ void FullscreenRenderer::Render(RenderBackend& renderBackend, CommandBuffer cmdB
 	ViewportDesc viewport { 0.0f, 0.0f, (float)renderBackend.swapchain->desc.width, (float)renderBackend.swapchain->desc.height };
 	Rect scissor{ 0, 0, renderBackend.swapchain->desc.width, renderBackend.swapchain->desc.height };
 
-	renderBackend.BindPipeline(cmdBuffer, m_RendererDesc.graphicsPipeline);
-	renderBackend.BindDescriptorSet(cmdBuffer, 0, m_RendererDesc.graphicsPipeline, descriptorSet);
+	renderBackend.BindPipeline(cmdBuffer, m_RendererResources.graphicsPipeline);
+	renderBackend.BindDescriptorSet(cmdBuffer, 0, m_RendererResources.graphicsPipeline, descriptorSet);
 	renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
 	renderBackend.SetViewports(1, &viewport);
 	renderBackend.SetScissors(1, &scissor);
@@ -28,36 +28,36 @@ void FullscreenRenderer::Render(RenderBackend& renderBackend, CommandBuffer cmdB
 
 void FullscreenRenderer::CreateShaders(RenderBackend& renderBackend)
 {
-	m_RendererDesc.vertexShader.debugName = "Vertex Shader TriangleFullscreen";
-	m_RendererDesc.vertexShader.desc.shaderFilename = "TriangleFullscreen.vert.hlsl";
-	renderBackend.CreateShader(m_RendererDesc.vertexShader);
-	ENGINE_ASSERT(m_RendererDesc.vertexShader.IsValid());
+	m_RendererResources.vertexShader.debugName = "Vertex Shader TriangleFullscreen";
+	m_RendererResources.vertexShader.desc.shaderFilename = "TriangleFullscreen.vert.hlsl";
+	renderBackend.CreateShader(m_RendererResources.vertexShader);
+	ENGINE_ASSERT(m_RendererResources.vertexShader.IsValid());
 
-	ENGINE_ASSERT(m_RendererDesc.fragmentShader.desc.shaderFilename != nullptr);
-	renderBackend.CreateShader(m_RendererDesc.fragmentShader);
+	ENGINE_ASSERT(m_RendererResources.fragmentShader.desc.shaderFilename != nullptr);
+	renderBackend.CreateShader(m_RendererResources.fragmentShader);
 
-	ENGINE_ASSERT(m_RendererDesc.fragmentShader.IsValid());
+	ENGINE_ASSERT(m_RendererResources.fragmentShader.IsValid());
 }
 
 void FullscreenRenderer::CreatePipelines(RenderBackend& renderBackend)
 {
-	ENGINE_ASSERT(m_RendererDesc.vertexShader.IsValid());
-	ENGINE_ASSERT(m_RendererDesc.fragmentShader.IsValid());
+	ENGINE_ASSERT(m_RendererResources.vertexShader.IsValid());
+	ENGINE_ASSERT(m_RendererResources.fragmentShader.IsValid());
 
 	RenderPassDesc swapchainRenderPassDesc;
 	swapchainRenderPassDesc.colorFormats = { renderBackend.swapchain->desc.format };
 	
-	GraphicsPipeline& pipeline = m_RendererDesc.graphicsPipeline;
+	GraphicsPipeline& pipeline = m_RendererResources.graphicsPipeline;
 	pipeline.debugName = "Fullscreen Renderer Pipeline";
 	/* pipeline doesn't use vertex input state */
-	pipeline.desc.VS = m_RendererDesc.vertexShader.GetGfxApiResourceHandle();
-	pipeline.desc.FS = m_RendererDesc.fragmentShader.GetGfxApiResourceHandle();
+	pipeline.desc.VS = m_RendererResources.vertexShader.GetGfxApiResourceHandle();
+	pipeline.desc.FS = m_RendererResources.fragmentShader.GetGfxApiResourceHandle();
 
-	for (DescriptorSet& descriptorSet : m_RendererDesc.descriptorSets)
+	for (DescriptorSet& descriptorSet : m_RendererResources.descriptorSets)
 	{
 		pipeline.desc.descriptorSetLayouts.push_back(descriptorSet.GetLayout());
 	}
-	pipeline.desc.pushConstantRanges.assign(m_RendererDesc.pushConstantRanges.begin(), m_RendererDesc.pushConstantRanges.end());
+	pipeline.desc.pushConstantRanges.assign(m_RendererResources.pushConstantRanges.begin(), m_RendererResources.pushConstantRanges.end());
 	pipeline.desc.rasterizationState.frontFace = FrontFace::COUNTER_CLOCKWISE;
 	pipeline.desc.rasterizationState.cullMode = CullMode::BACK;
 	pipeline.desc.renderPassDesc = swapchainRenderPassDesc;
