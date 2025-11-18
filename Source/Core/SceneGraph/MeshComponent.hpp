@@ -9,10 +9,10 @@ struct Skin;
 class MeshComponent : public IComponent
 {
 public:
-	MeshComponent(Mesh* mesh, std::string name);
+	MeshComponent(Mesh* mesh, std::string name, SceneNode* ownerNode);
 
-	virtual void Update(float deltaTimeMs, glm::mat4 worldTransform) final override;
-	virtual void Draw(RenderBackend& renderBackend, glm::mat4 worldTransform, CommandBuffer& cmdBuffer, const RendererBase& renderer, const std::span<std::pair<uint32_t, DescriptorSet>>& descriptorSetIdPairs);
+	void Update(float deltaTimeMs) final override;
+	void Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, const RendererBase& renderer, const std::span<std::pair<uint32_t, DescriptorSet>>& descriptorSetIdPairs);
 
 	void SetMesh(Mesh* mesh);
 	void SetSkin(Skin* skin);

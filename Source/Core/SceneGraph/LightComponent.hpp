@@ -8,8 +8,8 @@ struct Light;
 class LightComponent : public IComponent
 {
 public:
-	LightComponent(Light* light);
-	virtual void Update(float deltaTimeMs, glm::mat4 worldTransform);
+	LightComponent(Light* light, SceneNode* ownerNode);
+	virtual void Update(float deltaTimeMs) final override;
 	Light* GetLight();
 protected:
 	Light* m_LightPtr = nullptr;

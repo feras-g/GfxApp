@@ -1,4 +1,3 @@
-#pragma once
 
 struct cgltf_material;
 struct cgltf_texture;

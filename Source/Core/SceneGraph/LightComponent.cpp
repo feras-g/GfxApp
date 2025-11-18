@@ -3,13 +3,20 @@
 #include <Core/Graphics/ShaderDefinitions/Light.h>
 #include <Core/Graphics/LightingManager.hpp>
 
-LightComponent::LightComponent(Light* light) : m_LightPtr(light)
+LightComponent::LightComponent(Light* light, SceneNode* ownerNode) : m_LightPtr(light)
 {
 	m_Type = ComponentType::LIGHT;
+	m_OwnerNode = ownerNode;
+
+	if (ownerNode != nullptr)
+	{
+		ownerNode->SetLightComponent(this);
+	}
 }
 
-void LightComponent::Update(float deltaTimeMs, glm::mat4 worldTransform)
+void LightComponent::Update(float deltaTimeMs)
 {
+	const glm::mat4& worldTransform = m_OwnerNode->GetWorldTransform();
 	if (m_LightPtr->type == LIGHT_TYPE_POINTLIGHT || m_LightPtr->type == LIGHT_TYPE_SPOTLIGHT)
 	{
 		m_LightPtr->position = worldTransform[3];

@@ -211,7 +211,7 @@ static std::shared_ptr<SceneNode> GetOrCreateSceneNodeFromGltfNode(Scene& scene,
 }
 
 static void LoadImages(std::string textureDirectory, cgltf_texture* gltfTextures, uint32_t textureCount);
-static void CreateMeshComponent(std::shared_ptr<MeshComponent> pNode, MeshGeometryData& geometry, const cgltf_node& cgltfNode);
+static void CreateMeshComponent(std::shared_ptr<SceneNode> pOwnerNode, std::shared_ptr<MeshComponent>& pMeshComponent, MeshGeometryData& geometry, const cgltf_node& cgltfNode);
 static void DestroyStaticResources();
 
 bool GLTFImporter::LoadModelFromFile(RenderBackend& renderBackend, Scene& scene, Model& model, const char* filename)
@@ -767,10 +767,8 @@ void GLTFImporter::InitializeSceneNodeFromGltfNode(Scene& scene, Model& model, c
 	if (cgltfNode.mesh)
 	{
 		MeshGeometryData& meshGeometry = s_MeshGeometryData.emplace_back();
-		meshComponent = std::make_shared<MeshComponent>(nullptr, "");
-		CreateMeshComponent(meshComponent, meshGeometry, cgltfNode);
-		node->AddComponent(meshComponent);
-		meshGeometry.meshComponent = meshComponent;
+		CreateMeshComponent(node, meshComponent, meshGeometry, cgltfNode);
+		scene.AddMesh(meshComponent);
 	}
 
 	if (cgltfNode.camera)
@@ -806,30 +804,17 @@ void GLTFImporter::InitializeSceneNodeFromGltfNode(Scene& scene, Model& model, c
 		glm::mat4 worldMatrix;
 		cgltf_node_transform_world(&cgltfNode, glm::value_ptr(worldMatrix));
 
-		glm::vec3 nodePosition = glm::vec3(worldMatrix[3][0], worldMatrix[3][1], worldMatrix[3][2]);
-
-		Light* pLight = nullptr;
+		const glm::vec3 position = worldMatrix[3];
+		const glm::vec3 color = glm::make_vec3(cgltfNode.light->color) * cgltfNode.light->intensity;
 
 		if (cgltfNode.light->type == cgltf_light_type_point)
 		{
-			int index = lightingManager.AddPointLight();
-			pLight = lightingManager.GetLight(index);
-			if (pLight != nullptr)
-			{
-				pLight->color = glm::vec3(cgltfNode.light->color[0], cgltfNode.light->color[1], cgltfNode.light->color[2]) * cgltfNode.light->intensity;
-				pLight->radius = cgltfNode.light->range;
-				pLight->position = nodePosition;
-			}
+			scene.AddPointLight(position, color, cgltfNode.light->range);
 		}
 		else if (cgltfNode.light->type == cgltf_light_type_directional)
 		{
-			int index = lightingManager.AddDirectionalLight();
-			pLight = lightingManager.GetLight(index);
-			pLight->color = glm::vec3(cgltfNode.light->color[0], cgltfNode.light->color[1], cgltfNode.light->color[2]) * cgltfNode.light->intensity;
-			pLight->direction = glm::normalize(nodePosition);
+			scene.AddDirectionalLight(color, glm::normalize(position));
 		}
-
-		node->AddComponent(std::make_shared<LightComponent>(pLight));
 	}
 
 	if (cgltfNode.weights)
@@ -837,11 +822,13 @@ void GLTFImporter::InitializeSceneNodeFromGltfNode(Scene& scene, Model& model, c
 	}
 }
 
-static void CreateMeshComponent(std::shared_ptr<MeshComponent> pNode, MeshGeometryData& geometry, const cgltf_node& cgltfNode)
+static void CreateMeshComponent(std::shared_ptr<SceneNode> pOwnerNode, std::shared_ptr<MeshComponent>& pMeshComponent, MeshGeometryData& geometry, const cgltf_node& cgltfNode)
 {
 	const cgltf_mesh& cgltfMesh = *cgltfNode.mesh;
 
-	geometry.meshComponent = pNode;
+	pMeshComponent = std::make_shared<MeshComponent>(nullptr, "", pOwnerNode.get());
+
+	geometry.meshComponent = pMeshComponent;
 
 	glm::mat4 nodeWorldMatrix;
 	cgltf_node_transform_world(&cgltfNode, glm::value_ptr(nodeWorldMatrix));

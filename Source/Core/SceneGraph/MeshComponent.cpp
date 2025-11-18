@@ -4,19 +4,25 @@
 #include <Core/Graphics/Animation.hpp>
 #include <Core/Graphics/Renderers/RendererBase.hpp>
 
-MeshComponent::MeshComponent(Mesh* mesh, std::string name) : m_pMesh(mesh)
+MeshComponent::MeshComponent(Mesh* mesh, std::string name, SceneNode* ownerNode) : m_pMesh(mesh)
 {
 	m_Type = ComponentType::MESH;
+	m_OwnerNode = ownerNode;
+
+	if (ownerNode != nullptr)
+	{
+		ownerNode->SetMeshComponent(this);
+	}
 }
 
-void MeshComponent::Update(float deltaTimeMs, glm::mat4 worldTransform)
+void MeshComponent::Update(float deltaTimeMs)
 {
 	if (m_pSkin != nullptr)
 	{
 		for (int i = 0; i < m_pSkin->jointNodes.size(); i++)
 		{
 			m_pSkin->jointMatrices[i] = m_pSkin->jointNodes[i]->GetWorldTransform() * m_pSkin->inverseBindMatrices[i];
-			m_pSkin->jointMatrices[i] = glm::inverse(worldTransform) * m_pSkin->jointMatrices[i];
+			m_pSkin->jointMatrices[i] = glm::inverse(m_OwnerNode->GetWorldTransform()) * m_pSkin->jointMatrices[i];
 		}
 
 		/* Update joints GPU buffer */
@@ -24,7 +30,7 @@ void MeshComponent::Update(float deltaTimeMs, glm::mat4 worldTransform)
 	}
 }
 
-void MeshComponent::Draw(RenderBackend& renderBackend, glm::mat4 worldTransform, CommandBuffer& cmdBuffer, const RendererBase& renderer, const std::span<std::pair<uint32_t, DescriptorSet>>& descriptorSetIdPairs)
+void MeshComponent::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, const RendererBase& renderer, const std::span<std::pair<uint32_t, DescriptorSet>>& descriptorSetIdPairs)
 {
 	static constexpr uint32_t MESH_DESCRIPTOR_SET_INDEX = 1;
 	static constexpr uint32_t MESH_JOINTS_DESCRIPTOR_SET_INDEX = 3;
@@ -36,6 +42,7 @@ void MeshComponent::Draw(RenderBackend& renderBackend, glm::mat4 worldTransform,
 
 	if (m_pMesh->IsSkinned())
 	{
+		Update(1.0f);
 		pCurrentGraphicsPipeline = &renderer.GetSkinnedMeshGraphicsPipeline();
 	}
 	else
@@ -71,7 +78,7 @@ void MeshComponent::Draw(RenderBackend& renderBackend, glm::mat4 worldTransform,
 	renderBackend.SetPolygonMode(cmdBuffer, PolygonMode::FILL);
 
 	MeshPrimitive::PushConstant meshPushConstant;
-	meshPushConstant.worldMatrix = worldTransform;
+	meshPushConstant.worldMatrix = m_OwnerNode->GetWorldTransform();
 	for (const MeshPrimitive& submesh : m_pMesh->GetSubMeshList())
 	{
 		meshPushConstant.materialId = submesh.materialId;

@@ -510,20 +510,16 @@ void UI::ShowNodeComponentsEdit(std::shared_ptr<SceneNode>& node)
 {
     if (node != nullptr)
     {
-        /* Display components */
-        std::vector<std::shared_ptr<IComponent>> nodeComponents = node->GetComponents();
-
-        for (std::shared_ptr<IComponent> component : nodeComponents)
+        LightComponent* lightComponent = node->GetLightComponent();
+        if (lightComponent != nullptr)
         {
-            if (component->GetType() == ComponentType::LIGHT)
-            {
-                ShowLightComponentEdit(node, static_cast<LightComponent*>(component.get()));
-            }
+            ShowLightComponentEdit(node, lightComponent);
+        }
 
-            if (component->GetType() == ComponentType::MESH)
-            {
-                ShowMeshComponentEdit(node, static_cast<MeshComponent*>(component.get()));
-            }
+        MeshComponent* meshComponent = node->GetMeshComponent();
+        if (meshComponent != nullptr)
+        {
+            ShowMeshComponentEdit(node, meshComponent);
         }
     }
 }

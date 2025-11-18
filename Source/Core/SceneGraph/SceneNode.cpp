@@ -49,25 +49,9 @@ void SceneNode::Update(float deltaTimeMs)
 		m_WorldTransform = m_LocalTransform;
 	}
 
-	for (std::shared_ptr<IComponent>& component : m_Components)
-	{
-		component->Update(deltaTimeMs, m_WorldTransform);
-	}
-
 	for (std::shared_ptr<SceneNode>& child : m_Children)
 	{
 		child->Update(deltaTimeMs);
-	}
-}
-
-void SceneNode::Draw(RenderBackend& renderBackend, CommandBuffer& cmdBuffer, const RendererBase& renderer, const std::span<std::pair<uint32_t, DescriptorSet>>& descriptorSetIdPairs)
-{
-	for (std::shared_ptr<IComponent>& component : m_Components)
-	{
-		if (component->GetType() == ComponentType::MESH)
-		{
-			dynamic_cast<MeshComponent*>(component.get())->Draw(renderBackend, m_WorldTransform, cmdBuffer, renderer, descriptorSetIdPairs);
-		}
 	}
 }
 
@@ -136,6 +120,26 @@ std::list<std::shared_ptr<SceneNode>>& SceneNode::GetChildren()
 	return m_Children;
 }
 
+void SceneNode::SetMeshComponent(MeshComponent* meshComponent)
+{
+	m_MeshComponent = meshComponent;
+}
+
+void SceneNode::SetLightComponent(LightComponent* lightComponent)
+{
+	m_LightComponent = lightComponent;
+}
+
+LightComponent* SceneNode::GetLightComponent()
+{
+	return m_LightComponent;
+}
+
+MeshComponent* SceneNode::GetMeshComponent()
+{
+	return m_MeshComponent;
+}
+
 void SceneNode::AddChild(const std::shared_ptr<SceneNode>& child)
 {
 	if (child->m_Parent != nullptr)
@@ -146,19 +150,6 @@ void SceneNode::AddChild(const std::shared_ptr<SceneNode>& child)
 
 	child->m_Parent = this;
 	m_Children.push_back(child);
-}
-
-void SceneNode::AddComponent(const std::shared_ptr<IComponent>& component)
-{
-	if (component)
-	{
-		m_Components.push_back(component);
-	}
-}
-
-std::vector<std::shared_ptr<IComponent>> SceneNode::GetComponents() const
-{
-	return m_Components;
 }
 
 SceneNode* SceneNode::GetParent() const
