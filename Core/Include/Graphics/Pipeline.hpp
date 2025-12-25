@@ -1,0 +1,45 @@
+#pragma once
+
+#include <vector>
+
+#include <Graphics/GraphicsApiResource.hpp>
+#include <Graphics/ResourceManager/ResourceHandle.hpp>
+#include <Graphics/GraphicsPipelineStates.hpp>
+#include <Graphics/DescriptorSet.hpp>
+#include <Graphics/PushConstantRange.hpp>
+#include <Graphics/RenderPass.hpp>
+
+struct GraphicsPipelineDesc
+{
+	ResourceHandle VS;
+	ResourceHandle FS;
+
+	VertexInputStateDesc vertexInputState;
+	PrimitiveTopology primitiveTopology = PrimitiveTopology::TRIANGLE_LIST;	// D3D12 doesn't have Input Assembly State
+	RasterizationStateDesc rasterizationState;
+	MultisampleStateDesc multisampleState;
+	DepthStencilStateDesc depthStencilState;
+	ColorBlendStateDesc colorBlendState;
+
+	std::vector<DescriptorSetLayout> descriptorSetLayouts;
+	std::vector<PushConstantRange> pushConstantRanges;
+
+	RenderPassDesc renderPassDesc;
+};
+
+struct GraphicsPipeline : GraphicsApiResource
+{
+	GraphicsPipelineDesc desc;
+};
+
+struct ComputePipelineDesc
+{
+	ResourceHandle CS;
+	std::vector<DescriptorSetLayout> descriptorSetLayouts;
+	std::vector<PushConstantRange> pushConstantRanges;
+};
+
+struct ComputePipeline : GraphicsApiResource
+{
+	ComputePipelineDesc desc;
+};

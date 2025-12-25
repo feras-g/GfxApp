@@ -5,3 +5,4 @@ Build
 *.sln
 *.vcxproj*
 Source/ThirdParty/Generated
+CMakeFiles
