@@ -41,6 +41,12 @@ target_include_directories(GfxEngineCore
         ${Vulkan_INCLUDE_DIRS}
 )
 
+target_compile_definitions(GfxEngineCore
+    PUBLIC
+        $<$<CONFIG:Debug>:ENGINE_DEBUG_BUILD>
+        $<$<CONFIG:Release>:ENGINE_RELEASE_BUILD>
+)
+
 target_sources(GfxEngineCore
     PRIVATE
         ${CORE_SOURCES}
