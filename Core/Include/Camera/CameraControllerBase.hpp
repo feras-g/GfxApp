@@ -37,15 +37,15 @@ protected:
 	
 	std::string m_DebugName = "Unknown";
 
-	static inline glm::mat4 m_ViewMatrix;
+	glm::mat4 m_ViewMatrix;
 
-	static inline glm::vec3 m_Position{ 0.0f, 0.0f, 1.0f };
+	glm::vec3 m_Position{ 0.0f, 0.0f, 1.0f };
 	glm::vec3 m_Target{ 0.0f, 0.0f, 1.0f };
 
 	glm::vec3 m_ForwardVec{ 0.0f, 0.0f, 1.0f };
 	glm::vec3 m_RightVec{ 1.0f, 0.0f, 0.0f };
 	glm::vec3 m_UpVec{ 0.0f, 1.0f, 0.0f };
 
-	static inline float m_Pitch = 0.0f; // Y - Polar angle - Inclination - [0; PI]
-	static inline float m_Yaw = -M_PI_OVER_2; // XZ - Azimuth -  [0; 2*PI]
+	float m_Pitch = 0.0f; // Y - Polar angle - Inclination - [0; PI]
+	float m_Yaw = -M_PI_OVER_2; // XZ - Azimuth -  [0; 2*PI]
 };
