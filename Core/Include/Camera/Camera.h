@@ -15,7 +15,7 @@ public:
 	Camera(float fovDegrees, float aspectRatio, float zNear, float zFar);
 	Camera(glm::vec3 pos, glm::vec3 target, glm::vec3 up, float fovDegrees, float aspectRatio, float zNear, float zFar);
 
-	void Update();
+	void Update(float cpuDeltaTimeMS);
 	void ShowSettingsUI();
 	void SetAspectRatio(float aspectRatio);
 
@@ -34,6 +34,8 @@ public:
 	friend class CameraControllerBase;
 
 	CameraControllerBase & GetCurrentCameraController() { return *(m_CameraControllers[m_CurrentCameraControllerType].get()); }
+	CameraControllerBase const & GetCurrentCameraController() const { return *(m_CameraControllers[m_CurrentCameraControllerType].get()); }
+
 
 protected:
 	float m_AspectRatio = 1.0f;

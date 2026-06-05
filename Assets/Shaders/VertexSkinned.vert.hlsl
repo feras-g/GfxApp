@@ -1,4 +1,4 @@
-#include "Frame.h"
+#include "FrameData.h"
 #include "Instance.h"
 #include "SubMesh.h"
 #include "Joint.h"
@@ -19,7 +19,7 @@ struct VSInput
 
 [[vk::push_constant]] ConstantBuffer<SubMeshInfo> pcSubMesh;
 
-cbuffer frameInfo : register(b0, FRAME_DESCRIPTOR_SET_INDEX) { FrameInfo frameInfo; }
+cbuffer frameData : register(b0, FRAME_DESCRIPTOR_SET_INDEX) { FrameData frameData; }
 StructuredBuffer<InstanceInfo> instanceBuffer : register(t0, MESH_DESCRIPTOR_SET_INDEX);
 StructuredBuffer<Joint> joints : register(t0, MESH_JOINTS_DESCRIPTOR_SET_INDEX);
 
@@ -44,7 +44,7 @@ VSOutput main(VSInput input)
         input.Weights.z * joints[int(input.JointIndices.z)].matrix +
         input.Weights.w * joints[int(input.JointIndices.w)].matrix;
 
-	output.PosCS = mul(frameInfo.viewProjection, mul(worldMatrix, mul(skinMat, float4(input.Pos.xyz, 1.0))));
+	output.PosCS = mul(frameData.viewProjection, mul(worldMatrix, mul(skinMat, float4(input.Pos.xyz, 1.0))));
 	output.NormalWS = input.Normal;
 	output.TexCoord = input.TexCoord;
 	output.PosWS = mul(worldMatrix, float4(input.Pos.xyz, 1.0)).xyz;

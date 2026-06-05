@@ -31,18 +31,21 @@ void DefaultSample::SampleInit()
 
 void DefaultSample::SampleUpdate(float deltaTimeMs, float timeMs)
 {
+	Frame& currentFrame = m_Frames[m_pRenderBackend->GetCurrentFrameIndex()];
 	static Sampler clampLinearSampler = m_pEngine->GetRenderBackendRef().GetOrCreateSampler(SamplerType::CLAMP_LINEAR);
-	m_CommonRenderResources.UpdateFrameData(deltaTimeMs);
+	currentFrame.UpdateData(*m_pActiveCamera, deltaTimeMs);
 }
 
 void DefaultSample::SampleRender()
 {
+	Frame& currentFrame = m_Frames[m_pRenderBackend->GetCurrentFrameIndex()];
+
 	RenderBackend& renderBackend = *m_pRenderBackend;
 	static const ViewportDesc viewportDesc { .width = static_cast<float>(renderBackend.swapchain->desc.width), .height = static_cast<float>(renderBackend.swapchain->desc.height) };
 	static const Rect scissorDesc { .width = renderBackend.swapchain->desc.width, .height = renderBackend.swapchain->desc.height };
 	CommandBuffer cmdBuffer = renderBackend.BeginFrameCommandBuffer(QueueFamily::QF_GRAPHICS);
 
-	Texture& currentColorAttachment = m_CommonRenderResources.offscreenColorAttachment[m_pEngine->GetRenderBackendRef().GetCurrentFrameIndex()].texture;
+	Texture& currentColorAttachment = currentFrame.attachments.color.texture;
 	renderBackend.AddImageMemoryBarrier(cmdBuffer, currentColorAttachment, ImageLayout::COLOR_ATTACHMENT);
 	/* render something */
 	renderBackend.AddImageMemoryBarrier(cmdBuffer, currentColorAttachment, ImageLayout::SHADER_READ_ONLY);

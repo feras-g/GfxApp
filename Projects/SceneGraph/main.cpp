@@ -2,7 +2,7 @@
 #include "Graphics/Renderer/ForwardRenderer.hpp"
 #include "Graphics/Renderer/BlitRenderer.hpp"
 #include "Graphics/MeshPrimitive.hpp"
-#include "Graphics/CommonRendererResources.hpp"
+#include "Graphics/Frame.hpp"
 #include "Scene/Scene.hpp"
 #include "UI/UIManager.h"
 
@@ -31,8 +31,8 @@ void SceneGraphSample::SampleInit()
 {
 	/* Init renderers */
 	RenderBackend& renderBackend = m_pEngine->GetRenderBackendRef();
-	m_ForwardRenderer.Init(renderBackend, m_CommonRenderResources, { MeshPrimitive::pushConstantRange });
-	m_BlitRenderer.Init(renderBackend, m_CommonRenderResources);
+	m_ForwardRenderer.Init(renderBackend, m_Frames, { MeshPrimitive::pushConstantRange });
+	m_BlitRenderer.Init(renderBackend, m_Frames);
 
 	/* Init scene */
 	std::map<const char*, const char*> models
@@ -64,10 +64,10 @@ void SceneGraphSample::SampleUpdate(float deltaTimeMs, float timeMs)
 	UI::ShowMainMenuBar(m_Scene);
 	UI::ShowSceneInspectorPanel(m_Scene);
 	UI::ShowShaderEditor();
-	UI::ShowGizmo(*m_CommonRenderResources.pActiveCamera);
+	UI::ShowGizmo(*m_pActiveCamera);
 	UI::ShowTimeSamplesPlot(CPUTimer::GetTimerStatsArray());
 
-	m_CommonRenderResources.pActiveCamera->ShowSettingsUI();
+	m_pActiveCamera->ShowSettingsUI();
 
 	m_Scene.Update(deltaTimeMs);
 }
@@ -79,7 +79,7 @@ void SceneGraphSample::SampleRender()
 
 	const ViewportDesc viewportDesc{ .width = static_cast<float>(renderBackend.swapchain->desc.width), .height = static_cast<float>(renderBackend.swapchain->desc.height) };
 	const Rect scissorDesc{ .width = renderBackend.swapchain->desc.width, .height = renderBackend.swapchain->desc.height };
-	DescriptorSet& frameDescriptorSet = m_CommonRenderResources.perFrameData[renderBackend.GetCurrentFrameIndex()].descriptorSet;
+	DescriptorSet& frameDescriptorSet = m_Frames[renderBackend.GetCurrentFrameIndex()].dataDescriptorSet;
 
 	/* Rendering to offscreen images */
 	m_ForwardRenderer.BeginRenderPass(renderBackend, cmdBuffer);

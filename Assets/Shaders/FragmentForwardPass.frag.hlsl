@@ -1,7 +1,7 @@
 #include "Material.h"
 #include "SubMesh.h"
 #include "Light.h"
-#include "Frame.h"
+#include "FrameData.h"
 /* https://boksajak.github.io/files/CrashCourseBRDF.pdf */
 
 #define  FRAME_DESCRIPTOR_SET_INDEX space0
@@ -22,7 +22,7 @@ struct PSInput
 StructuredBuffer<Material> sceneMaterials : register(t1, MESH_DESCRIPTOR_SET_INDEX);
 
 [[vk::push_constant]] ConstantBuffer<SubMeshInfo> pcSubMesh;
-cbuffer frameInfo : register(b0, FRAME_DESCRIPTOR_SET_INDEX) { FrameInfo frameInfo; }
+cbuffer frameData : register(b0, FRAME_DESCRIPTOR_SET_INDEX) { FrameData frameData; }
 /* Descriptor array of combined image samplers */
 Texture2D sceneTextures[]  : register(t2, MESH_DESCRIPTOR_SET_INDEX);
 SamplerState sceneTextureSamplers[]  : register(t2, MESH_DESCRIPTOR_SET_INDEX);

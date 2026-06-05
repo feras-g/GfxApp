@@ -12,8 +12,12 @@ bool BaseSampleApp::Init(const char* appName)
 		m_EditorCamera = Camera(60.0f, m_pEngine->GetWindowRef().getAspectRatio(), 0.1f, 100.0f);
 		m_pRenderBackend = &m_pEngine->GetRenderBackendRef();
 
-		m_CommonRenderResources.initWithDefaultConfig(*m_pRenderBackend);
-		m_CommonRenderResources.pActiveCamera = &m_UserCamera;
+		for (Frame& frame : m_Frames)
+		{
+			frame.Init(*m_pRenderBackend);
+		}
+
+		m_pActiveCamera = &m_UserCamera;
 
 		UIManager::Init(m_pEngine->GetWindowRef().getHandle(), *m_pRenderBackend);
 
@@ -28,8 +32,8 @@ bool BaseSampleApp::Init(const char* appName)
 void BaseSampleApp::Update(float deltaTimeMs, float timeMs)
 {
 	App::Update(deltaTimeMs, timeMs);
-	m_CommonRenderResources.pActiveCamera->GetCurrentCameraController().Update(deltaTimeMs);
-	m_CommonRenderResources.UpdateFrameData(deltaTimeMs);
+	m_pActiveCamera->Update(deltaTimeMs);
+	m_Frames[m_pRenderBackend->GetCurrentFrameIndex()].UpdateData(*m_pActiveCamera, deltaTimeMs);
 	UIManager::BeginNewFrame();
 	SampleUpdate(deltaTimeMs, timeMs);
 }
@@ -58,7 +62,7 @@ void BaseSampleApp::OnMouseMove(uint32_t x, uint32_t y)
 
 		if (input.IsLeftMouseButtonDown())
 		{
-			m_CommonRenderResources.pActiveCamera->Rotate({ x, y }, m_DeltaTimeMs);
+			m_pActiveCamera->Rotate({ x, y }, m_DeltaTimeMs);
 		}
 	}
 
@@ -69,7 +73,7 @@ void BaseSampleApp::OnLeftMouseButtonDown(uint32_t x, uint32_t y)
 {
 	if (not UIManager::WantCapture())
 	{
-		m_CommonRenderResources.pActiveCamera->SetBeginRotation(true);
+		m_pActiveCamera->SetBeginRotation(true);
 	}
 
 	SampleOnLeftMouseButtonDown(x, y);

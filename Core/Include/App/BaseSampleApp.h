@@ -1,9 +1,9 @@
 #pragma once
 
 #include "Graphics/RenderBackend/Vulkan/CommonIncludes.h"
-#include "Graphics/CommonRendererResources.hpp"
+#include "Graphics/Frame.hpp"
 #include "Graphics/RenderBackend/RenderBackend.h"
-#include "Graphics/FrameData.hpp"
+#include "ShaderInclude/FrameData.h"
 #include "Window/Window.h"
 #include "Utils/Logger.h"
 #include "Camera/Camera.h"
@@ -43,7 +43,9 @@ private:
 protected:
 	Camera m_UserCamera;
 	Camera m_EditorCamera;
-	CommonRendererResources m_CommonRenderResources;
+	Camera* m_pActiveCamera;
+
+	std::array<Frame, NUM_FRAMES_IN_FLIGHT> m_Frames;
 
 	RenderBackend* m_pRenderBackend = nullptr;
 };

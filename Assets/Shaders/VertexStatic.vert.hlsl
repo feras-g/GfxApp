@@ -1,4 +1,4 @@
-#include "Frame.h"
+#include "FrameData.h"
 #include "Instance.h"
 #include "SubMesh.h"
 
@@ -17,7 +17,7 @@ struct VSInput
 
 [[vk::push_constant]] ConstantBuffer<SubMeshInfo> pcSubMesh;
 
-cbuffer frameInfo : register(b0, FRAME_DESCRIPTOR_SET_INDEX) { FrameInfo frameInfo; }
+cbuffer frameData : register(b0, FRAME_DESCRIPTOR_SET_INDEX) { FrameData frameData; }
 StructuredBuffer<InstanceInfo> instanceBuffer : register(t0, MESH_DESCRIPTOR_SET_INDEX);
 
 struct VSOutput
@@ -36,8 +36,8 @@ VSOutput main(VSInput input)
 	float4x4 worldMatrix = mul(pcSubMesh.worldMatrix, instanceBuffer[input.instanceId].model);
 
 	output.PosWS = mul(worldMatrix, float4(input.Pos.xyz, 1.0f)).xyz;
-	output.PosCS = mul(frameInfo.viewProjection, float4(output.PosWS, 1.0));
-	output.CameraPosWS = frameInfo.cameraPosWS;
+	output.PosCS = mul(frameData.viewProjection, float4(output.PosWS, 1.0));
+	output.CameraPosWS = frameData.cameraPosWS;
 	output.NormalWS = mul(worldMatrix, float4(input.Normal, 0.0f)).xyz;
 	output.TexCoord = input.TexCoord;
 	return output;

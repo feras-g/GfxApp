@@ -4,7 +4,7 @@
 #include "Graphics/VertexDesc.hpp"
 #include "Graphics/Gltf.hpp"
 #include "Graphics/LightingManager.hpp"
-#include "Graphics/CommonRendererResources.hpp"
+#include "Graphics/Frame.hpp"
 #include "Graphics/PushConstantRange.hpp"
 #include "Graphics/RenderBackend/RenderBackend.h"
 #include "Graphics/Model.hpp"
@@ -14,26 +14,23 @@ void ForwardRenderer::Init(RenderBackend& renderBackend, const RendererAttachmen
 
 }
 
-void ForwardRenderer::Init(RenderBackend& renderBackend, CommonRendererResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges)
+void ForwardRenderer::Init(RenderBackend& renderBackend, std::span<Frame> frames, const std::vector<PushConstantRange>& pushConstantRanges)
 {
-	m_RenderWidth = rendererCommon.offscreenColorAttachment[0].texture.desc.width;
-	m_RenderHeight = rendererCommon.offscreenColorAttachment[0].texture.desc.height;
+	m_ViewportDesc.width = (float)frames[0].config.renderWidth;
+	m_ViewportDesc.height = (float)frames[0].config.renderHeight;
 
-	m_ViewportDesc.width = (float)m_RenderWidth;
-	m_ViewportDesc.height = (float)m_RenderHeight;
-
-	m_ScissorDesc.width = m_RenderWidth;
-	m_ScissorDesc.height = m_RenderHeight;
+	m_ScissorDesc.width = (uint32_t)m_ViewportDesc.width;
+	m_ScissorDesc.height = (uint32_t)m_ViewportDesc.height;
 
 	for (uint32_t i = 0; i < NUM_FRAMES_IN_FLIGHT; i++)
 	{
-		m_ColorAttachments[i] = &rendererCommon.offscreenColorAttachment[i];
-		m_DepthAttachments[i] = &rendererCommon.offscreenDepthAttachment[i];
+		m_ColorAttachments[i] = &frames[i].attachments.color;
+		m_DepthAttachments[i] = &frames[i].attachments.depth;
 	}
 
 	CreateRenderPass();
 	CreateShaders(renderBackend);
-	CreateGraphicsPipeline(renderBackend, rendererCommon, pushConstantRanges);
+	CreateGraphicsPipeline(renderBackend, frames, pushConstantRanges);
 }
 
 void ForwardRenderer::BeginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer)
@@ -103,7 +100,7 @@ void ForwardRenderer::CreateShaders(RenderBackend& renderBackend)
 	renderBackend.CreateShader(m_RendererResources.fragmentShader);
 }
 
-void ForwardRenderer::CreateGraphicsPipeline(RenderBackend& renderBackend, CommonRendererResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges)
+void ForwardRenderer::CreateGraphicsPipeline(RenderBackend& renderBackend, std::span<Frame> frames, const std::vector<PushConstantRange>& pushConstantRanges)
 {
 	FrontFace frontFace = FrontFace::COUNTER_CLOCKWISE;
 	CullMode cullMode = CullMode::BACK;
@@ -114,7 +111,7 @@ void ForwardRenderer::CreateGraphicsPipeline(RenderBackend& renderBackend, Commo
 	m_StaticMeshGraphicsPipeline.desc.vertexInputState.vertexAttributes = std::span(StaticMeshVertex::attributes);
 	m_StaticMeshGraphicsPipeline.desc.VS = m_StaticMeshVertexShader.GetGfxApiResourceHandle();
 	m_StaticMeshGraphicsPipeline.desc.FS = m_RendererResources.fragmentShader.GetGfxApiResourceHandle();
-	m_StaticMeshGraphicsPipeline.desc.descriptorSetLayouts = { rendererCommon.perFrameDataDescriptorLayout, Mesh::GetOrCreateDescriptorSetLayout(renderBackend), LightingManager::GetOrCreateDescriptorSetLayout(renderBackend) };
+	m_StaticMeshGraphicsPipeline.desc.descriptorSetLayouts = { Frame::GetOrCreateFrameDataDescriptorSetLayout(renderBackend), Mesh::GetOrCreateDescriptorSetLayout(renderBackend), LightingManager::GetOrCreateDescriptorSetLayout(renderBackend)};
 	m_StaticMeshGraphicsPipeline.desc.pushConstantRanges.assign(pushConstantRanges.begin(), pushConstantRanges.end());
 	m_StaticMeshGraphicsPipeline.desc.rasterizationState.frontFace = frontFace;
 	m_StaticMeshGraphicsPipeline.desc.rasterizationState.cullMode = cullMode;
@@ -127,7 +124,7 @@ void ForwardRenderer::CreateGraphicsPipeline(RenderBackend& renderBackend, Commo
 	m_SkinnedMeshGraphicsPipeline.desc.vertexInputState.vertexAttributes = std::span(SkinnedMeshVertex::attributes);
 	m_SkinnedMeshGraphicsPipeline.desc.VS = m_SkinnedMeshVertexShader.GetGfxApiResourceHandle();
 	m_SkinnedMeshGraphicsPipeline.desc.FS = m_RendererResources.fragmentShader.GetGfxApiResourceHandle();
-	m_SkinnedMeshGraphicsPipeline.desc.descriptorSetLayouts = { rendererCommon.perFrameDataDescriptorLayout, Mesh::GetOrCreateDescriptorSetLayout(renderBackend), LightingManager::GetOrCreateDescriptorSetLayout(renderBackend), Mesh::GetOrCreateSkinnedMeshDescriptorSetLayout(renderBackend) };
+	m_SkinnedMeshGraphicsPipeline.desc.descriptorSetLayouts = { Frame::GetOrCreateFrameDataDescriptorSetLayout(renderBackend), Mesh::GetOrCreateDescriptorSetLayout(renderBackend), LightingManager::GetOrCreateDescriptorSetLayout(renderBackend), Mesh::GetOrCreateSkinnedMeshDescriptorSetLayout(renderBackend) };
 	m_SkinnedMeshGraphicsPipeline.desc.pushConstantRanges.assign(pushConstantRanges.begin(), pushConstantRanges.end());
 	m_SkinnedMeshGraphicsPipeline.desc.rasterizationState.frontFace = frontFace;
 	m_SkinnedMeshGraphicsPipeline.desc.rasterizationState.cullMode = cullMode;

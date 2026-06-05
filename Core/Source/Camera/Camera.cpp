@@ -48,8 +48,9 @@ glm::mat4& Camera::getView() { return  m_CameraCPUData[RenderBackend::GetCurrent
 const glm::mat4& Camera::getView() const { return  m_CameraCPUData[RenderBackend::GetCurrentFrameIndex()].view; }
 const glm::mat4& Camera::getProjection() const { return  m_CameraCPUData[RenderBackend::GetCurrentFrameIndex()].projection; }
 
-void Camera::Update()
+void Camera::Update(float cpuDeltaTimeMS)
 {
+	GetCurrentCameraController().Update(cpuDeltaTimeMS);
 	UpdateViewMatrix();
 	UpdateProjectionMatrix();
 }

@@ -3,7 +3,7 @@
 #include "Graphics/Renderer/RendererBase.hpp"
 #include "Graphics/RenderBackend/RenderBackend.h"
 
-struct CommonRendererResources;
+struct Frame;
 class RenderBackend;
 struct PushConstantRange;
 
@@ -13,7 +13,7 @@ public:
 	ForwardRenderer() = default;
 	virtual void Init(RenderBackend& renderBackend, const RendererAttachments& rendererAttachments) final override;
 
-	void Init(RenderBackend& renderBackend, CommonRendererResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges);
+	void Init(RenderBackend& renderBackend, std::span<Frame> frames, const std::vector<PushConstantRange>& pushConstantRanges);
 
 	virtual void BeginRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer);
 	virtual void EndRenderPass(RenderBackend& renderBackend, CommandBuffer cmdBuffer);
@@ -32,14 +32,11 @@ protected:
 	void CreateRenderPass();
 
 	void CreateShaders(RenderBackend& renderBackend);
-	void CreateGraphicsPipeline(RenderBackend& renderBackend, CommonRendererResources& rendererCommon, const std::vector<PushConstantRange>& pushConstantRanges);
+	void CreateGraphicsPipeline(RenderBackend& renderBackend, std::span<Frame> frames, const std::vector<PushConstantRange>& pushConstantRanges);
 	virtual void CreatePipelines(RenderBackend& renderBackend) final override;
 
 	std::array<RenderPassAttachment*, NUM_FRAMES_IN_FLIGHT> m_ColorAttachments;
 	std::array<RenderPassAttachment*, NUM_FRAMES_IN_FLIGHT> m_DepthAttachments;
-
-	uint32_t m_RenderWidth;
-	uint32_t m_RenderHeight;
 
 	ViewportDesc m_ViewportDesc;
 	Rect m_ScissorDesc;
