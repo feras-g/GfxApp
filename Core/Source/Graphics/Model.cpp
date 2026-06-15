@@ -75,15 +75,15 @@ void Model::CreateDescriptorSet(RenderBackend& renderBackend)
 		Image defaultImage;
 		defaultImage.LoadFromFile("Assets/Images/default.png");
 		m_DefaultTexture.debugName = "Default Texture";
-		m_DefaultTexture.desc.width = (uint32_t)defaultImage.imageInfo.width;
-		m_DefaultTexture.desc.height = (uint32_t)defaultImage.imageInfo.height;
+		m_DefaultTexture.desc.width = (uint32_t)defaultImage.GetImageInfo().width;
+		m_DefaultTexture.desc.height = (uint32_t)defaultImage.GetImageInfo().height;
 		m_DefaultTexture.desc.format = Format::R8G8B8A8_UNORM;
 		m_DefaultTexture.desc.imageLayout = ImageLayout::UNDEFINED;
 		m_DefaultTexture.desc.imageAspect = ImageAspect::ASPECT_COLOR;
 		m_DefaultTexture.desc.imageType = ImageType::TEXTURE_2D;
 		m_DefaultTexture.desc.imageUsage = ImageUsage::USAGE_SAMPLED;
 		m_DefaultTexture.sampler = renderBackend.GetOrCreateSampler(SamplerType::CLAMP_LINEAR);
-		renderBackend.CreateTexture(m_DefaultTexture, defaultImage.GetDataPtr(), defaultImage.GetSizeBytes(), true);
+		renderBackend.CreateTexture(m_DefaultTexture, defaultImage.GetData(), defaultImage.GetSizeBytes(), true);
 
 		defaultTextureDescriptor =
 		{

@@ -15,7 +15,7 @@
 
 void Engine::init(const char* title, App* pUserData)
 {
-	Logger::init("Engine");
+	Logger::Init("Engine");
 	Timer::Init();
 
 	initGraphicsBackend();

@@ -47,15 +47,15 @@ void RenderBackend::createDefaultResources()
 	defaultImage.LoadFromFile("Assets/Images/default.png");
 
 	defaultTexture.debugName = "Fallback Texture";
-	defaultTexture.desc.width = (uint32_t)defaultImage.imageInfo.width;
-	defaultTexture.desc.height = (uint32_t)defaultImage.imageInfo.height;
+	defaultTexture.desc.width = (uint32_t)defaultImage.GetImageInfo().width;
+	defaultTexture.desc.height = (uint32_t)defaultImage.GetImageInfo().height;
 	defaultTexture.desc.format = Format::R8G8B8A8_UNORM;
 	defaultTexture.desc.imageLayout = ImageLayout::UNDEFINED;
 	defaultTexture.desc.imageAspect = ImageAspect::ASPECT_COLOR;
 	defaultTexture.desc.imageType = ImageType::TEXTURE_2D;
 	defaultTexture.desc.imageUsage = ImageUsage::USAGE_SAMPLED;
 	defaultTexture.sampler = GetOrCreateSampler(SamplerType::CLAMP_LINEAR);
-	CreateTexture(defaultTexture, defaultImage.GetDataPtr(), (uint32_t)defaultImage.GetSizeBytes(), true);
+	CreateTexture(defaultTexture, defaultImage.GetData(), (uint32_t)defaultImage.GetSizeBytes(), true);
 
 	defaultImageDescriptor.sampler = defaultTexture.sampler;
 	defaultImageDescriptor.imageLayout = ImageLayout::SHADER_READ_ONLY;

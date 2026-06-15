@@ -4,7 +4,7 @@
 
 std::shared_ptr<spdlog::logger> Logger::s_Logger;
 
-void Logger::init(const char* name, spdlog::level::level_enum log_level)
+void Logger::Init(const char* name, spdlog::level::level_enum log_level)
 {
 	spdlog::set_pattern("%^[%T] %n: %v%$");
 	s_Logger = spdlog::stdout_color_mt(name);
@@ -12,7 +12,7 @@ void Logger::init(const char* name, spdlog::level::level_enum log_level)
 	s_Logger->flush();
 }
 
-void Logger::exitOnError(const char* msg)
+void Logger::ExitOnError(const char* msg)
 {
 #if defined(_WIN32)
 	MessageBoxA(nullptr, msg, "Error", MB_ICONERROR);

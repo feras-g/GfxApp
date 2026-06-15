@@ -289,7 +289,7 @@ void GLTFImporter::CreateTextures(RenderBackend& renderBackend, Model& model, cg
 	{
 		Format format = Format::R8G8B8A8_UNORM;
 
-		switch (s_Images[i].imageInfo.channels)
+		switch (s_Images[i].GetImageInfo().channels)
 		{
 		case 1:
 			format = Format::R8_UNORM;
@@ -309,8 +309,8 @@ void GLTFImporter::CreateTextures(RenderBackend& renderBackend, Model& model, cg
 		textures[i].debugName = textureInfo.name.c_str();
 		textures[i].desc =
 		{
-			.width = (uint32_t)s_Images[i].imageInfo.width,
-			.height = (uint32_t)s_Images[i].imageInfo.height,
+			.width = (uint32_t)s_Images[i].GetImageInfo().width,
+			.height = (uint32_t)s_Images[i].GetImageInfo().height,
 			.format = format,
 			.imageLayout = ImageLayout::UNDEFINED,
 			.imageAspect = ImageAspect::ASPECT_COLOR,
@@ -327,7 +327,7 @@ void GLTFImporter::CreateTextures(RenderBackend& renderBackend, Model& model, cg
 			textures[i].sampler = textureInfo.sampler;
 		}
 
-		renderBackend.CreateTexture(textures[i], s_Images[i].GetDataPtr(), s_Images[i].GetSizeBytes(), true);
+		renderBackend.CreateTexture(textures[i], s_Images[i].GetData(), s_Images[i].GetSizeBytes(), true);
 	}
 
 	s_Images.clear();
@@ -608,7 +608,6 @@ static void LoadImages(std::string textureDirectory, cgltf_texture* cgltfTexture
 	for (size_t i = 0; i < futuresLoadImages.size(); i++)
 	{
 		futuresLoadImages[i].get();
-		//LOG_INFO("Texture {} Dims = ({}x{}x{})", i, s_Images[i].imageInfo.width, s_Images[i].imageInfo.height, s_Images[i].imageInfo.channels);
 	}
 }
 
