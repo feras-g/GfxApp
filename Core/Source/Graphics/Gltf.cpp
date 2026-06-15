@@ -591,13 +591,12 @@ static void LoadImages(std::string textureDirectory, cgltf_texture* cgltfTexture
 		if (cgltfTextures[i].image->uri)
 		{
 			f = std::async(std::launch::async, &Image::LoadFromFile, std::ref(s_Images[i]), textureDirectory + cgltfTextures[i].image->uri);
-			s_Images[i].LoadFromFile(textureDirectory + cgltfTextures[i].image->uri);
 		}
 		else if (cgltfTextures[i].image->buffer_view)
 		{
 			if (cgltfTextures[i].image->buffer_view->buffer->data)
 			{
-				unsigned char* imageData = static_cast<unsigned char*>(cgltfTextures[i].image->buffer_view->buffer->data) + cgltfTextures[i].image->buffer_view->offset;
+				uint8_t* imageData = static_cast<uint8_t*>(cgltfTextures[i].image->buffer_view->buffer->data) + cgltfTextures[i].image->buffer_view->offset;
 				f = std::async(std::launch::async, &Image::LoadFromMemory, std::ref(s_Images[i]), imageData, cgltfTextures[i].image->buffer_view->size);
 			}
 		}
