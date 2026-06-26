@@ -35,6 +35,7 @@ static std::unordered_map<cgltf_texture*, TextureInfo> s_cgltfTextureToTextureIn
 static std::unordered_map<cgltf_material*, Material> s_cgltfMaterialToMaterial; // Maps a cgltf_material pointer to the create Material object (useful to avoid create multiple time the same material)
 static std::unordered_map<cgltf_material*, size_t> s_cgltfMaterialToMaterialId;
 static std::unordered_map<cgltf_node const*, std::shared_ptr<SceneNode>> s_cgltfNodeToSceneNode; /* SceneNode index into the scene's node array */
+static std::unordered_map<cgltf_animation_sampler const*, size_t> s_cgltfSamplerToSamplerIndex;
 static std::vector<Image> s_Images;
 static std::vector<MeshGeometryData> s_MeshGeometryData;
 static SceneNode* s_RootNode;
@@ -586,22 +587,21 @@ static void LoadImages(std::string textureDirectory, cgltf_texture* cgltfTexture
 			s_cgltfTextureToTextureInfo[&cgltfTextures[i]].name = "Unnamed Texture " + std::to_string(i);
 		}
 
-		std::future<void> f;
-
+		// Prepare async image loading
 		if (cgltfTextures[i].image->uri)
 		{
-			f = std::async(std::launch::async, &Image::LoadFromFile, std::ref(s_Images[i]), textureDirectory + cgltfTextures[i].image->uri);
+			futuresLoadImages.push_back(std::async(std::launch::async, &Image::LoadFromFile, std::ref(s_Images[i]), textureDirectory + cgltfTextures[i].image->uri));
 		}
 		else if (cgltfTextures[i].image->buffer_view)
 		{
 			if (cgltfTextures[i].image->buffer_view->buffer->data)
 			{
 				uint8_t* imageData = static_cast<uint8_t*>(cgltfTextures[i].image->buffer_view->buffer->data) + cgltfTextures[i].image->buffer_view->offset;
-				f = std::async(std::launch::async, &Image::LoadFromMemory, std::ref(s_Images[i]), imageData, cgltfTextures[i].image->buffer_view->size);
+				futuresLoadImages.push_back(std::async(std::launch::async, &Image::LoadFromMemory, std::ref(s_Images[i]), imageData, cgltfTextures[i].image->buffer_view->size));
 			}
+
 		}
 
-		futuresLoadImages.push_back(std::move(f));
 	}
 
 	for (size_t i = 0; i < futuresLoadImages.size(); i++)
@@ -614,8 +614,6 @@ static void LoadImages(std::string textureDirectory, cgltf_texture* cgltfTexture
 void GLTFImporter::CreateAnimations(Scene& scene, Model& model, cgltf_animation* cgltfAnimation, uint32_t animationsCount)
 {
 	std::vector<AnimationClip>& animations = model.m_Animations;
-
-	static std::unordered_map<cgltf_animation_sampler const*, size_t> s_cgltfSamplerToSamplerIndex;
 
 	animations.resize(animationsCount);
 	for (uint32_t animIdx = 0; animIdx < animationsCount; animIdx++)
@@ -709,48 +707,44 @@ void GLTFImporter::SetSceneNodeInfoFromCgltfNode(Scene& scene, std::shared_ptr<S
 	}
 
 	/* Node name */
-	static int nodeIndex = 0;
 
+	std::string name;
+
+	if (cgltfNode.mesh && cgltfNode.mesh->name)
 	{
-		std::string name;
-
-		if (cgltfNode.mesh && cgltfNode.mesh->name)
-		{
-
-		}
-		
-		if (cgltfNode.camera && cgltfNode.camera->name)
-		{
-
-		}
-
-		if (cgltfNode.skin && cgltfNode.skin->name)
-		{
-
-		}
-
-		if (cgltfNode.light && cgltfNode.light->name)
-		{
-
-		}
-
-		if (cgltfNode.weights)
-		{
-		}
-
-		if (cgltfNode.name)
-		{
-			name += cgltfNode.name;
-		}
-		else
-		{
-			name += std::to_string((size_t)&cgltfNode);
-		}
-
-		pSceneNode->SetName(name);
+		name += "[GLTF_MESH]";
+	}
+	
+	if (cgltfNode.camera && cgltfNode.camera->name)
+	{
+		name += "[GLTF_CAMERA]";
 	}
 
-	nodeIndex++;
+	if (cgltfNode.skin && cgltfNode.skin->name)
+	{
+		name += "[GLTF_SKIN]";
+	}
+
+	if (cgltfNode.light && cgltfNode.light->name)
+	{
+		name += "[GLTF_LIGHT]";
+	}
+
+	if (cgltfNode.weights)
+	{
+		name += "[GLTF_WEIGHTS]";
+	}
+
+	if (cgltfNode.name)
+	{
+		name += cgltfNode.name;
+	}
+	else
+	{
+		name += std::to_string((size_t)&cgltfNode);
+	}
+
+	pSceneNode->SetName(name);
 
 	LinkSceneNodeToParent(scene, pSceneNode, cgltfNode.parent);
 }
@@ -844,6 +838,10 @@ static void CreateMeshComponent(std::shared_ptr<SceneNode> pOwnerNode, std::shar
 		
 		if (cgltfPrimitive.indices)
 		{
+			if (cgltfPrimitive.indices->count % 3 != 0) {
+				LOG_WARN("Primitive has indexCount {} which is not divisible by 3", primitive.indexCount);
+			}
+
 			primitive.firstIndex = (uint32_t)geometry.indices.size();
 			primitive.indexCount = (uint32_t)cgltfPrimitive.indices->count;
 
@@ -895,7 +893,6 @@ static void CreateMeshComponent(std::shared_ptr<SceneNode> pOwnerNode, std::shar
 				for (size_t i = 0; i < attribute.data->count; i++)
 				{
 					cgltf_accessor_read_float(attribute.data, i, &geometry.positions[vertexOffset + i].x, numComponents);
-					geometry.positions[vertexOffset + i] = geometry.positions[vertexOffset + i];
 				}
 
 				/* Set bounding box of this primitive */
@@ -974,6 +971,7 @@ static void DestroyStaticResources()
 	s_cgltfMaterialToMaterial.clear();
 	s_cgltfMaterialToMaterialId.clear();
 	s_cgltfNodeToSceneNode.clear();
+	s_cgltfSamplerToSamplerIndex.clear();
 	s_MeshGeometryData.clear();
 	s_Images.clear();
 }
