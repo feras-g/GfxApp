@@ -1,6 +1,6 @@
-#include "Graphics/RenderBackend/Vulkan/VulkanDescriptorSet.h"
+#include "Graphics/RenderBackend/Vulkan/VulkanDescriptorSet.hpp"
 
-#include "Graphics/RenderBackend/Vulkan/VulkanContext.h"
+#include "Graphics/RenderBackend/Vulkan/VulkanContext.hpp"
 
 void VulkanDescriptorSet::Destroy(const RenderBackendContext& context)
 {

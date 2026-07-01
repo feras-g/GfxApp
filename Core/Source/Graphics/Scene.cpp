@@ -1,7 +1,7 @@
 #include "Scene/Scene.hpp"
 
 #include "Graphics/Renderer/ForwardRenderer.hpp"
-#include "Utils/Timer.h"
+#include "Utils/Timer.hpp"
 
 void Scene::Init(RenderBackend& renderBackend)
 {

@@ -1,13 +1,13 @@
-#include "App/App.h"
-#include "Utils/Timer.h"
+#include "App/App.hpp"
+#include "Utils/Timer.hpp"
 #include "Utils/Assert.hpp"
-#include "Utils/Logger.h"
+#include "Utils/Logger.hpp"
 #ifdef _WIN32
-#include "Window/Win32Window.h"
+#include "Window/Win32Window.hpp"
 #endif
-#include "Window/Event.h"
+#include "Window/Event.hpp"
 
-#include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.h"
+#include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.hpp"
 
 bool App::Init(const char* appTitle)
 {

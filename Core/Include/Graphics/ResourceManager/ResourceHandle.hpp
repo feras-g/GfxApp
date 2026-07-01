@@ -1,8 +1,9 @@
-#pragma once
+#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_RESOURCEMANAGER_RESOURCEHANDLE_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_RESOURCEMANAGER_RESOURCEHANDLE_HPP
 
 #include <stdint.h>
 #include <iomanip>
-#include <Utils/Logger.h>
+#include <Utils/Logger.hpp>
 /*	
  *	https://giordi91.github.io/post/resourcesystem/
  *	https://floooh.github.io/2018/06/17/handles-vs-pointers.html 
@@ -44,3 +45,5 @@ struct std::hash<ResourceHandle>
 constexpr bool operator==(const ResourceHandle& lhs, const ResourceHandle& rhs) { return lhs.index == rhs.index && lhs.magicNumber == rhs.magicNumber; }
 constexpr bool operator!=(const ResourceHandle& lhs, const ResourceHandle& rhs) { return lhs.index != rhs.index && lhs.magicNumber != rhs.magicNumber; }
 
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_RESOURCEMANAGER_RESOURCEHANDLE_HPP

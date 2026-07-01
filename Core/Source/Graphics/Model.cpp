@@ -1,13 +1,13 @@
 #include "Graphics/Model.hpp"
 
-#include "ShaderInclude/Material.h"
+#include "ShaderInclude/Material.hpp"
 #include "Graphics/LightingManager.hpp"
-#include "Image/Image.h"
+#include "Image/Image.hpp"
 
-#include "Graphics/RenderBackend/RenderBackend.h"
+#include "Graphics/RenderBackend/RenderBackend.hpp"
 #include "Graphics/Gltf.hpp"
 #include "Scene/Scene.hpp"
-#include "Utils/Timer.h"
+#include "Utils/Timer.hpp"
 
 #include <glm/glm/gtc/type_ptr.hpp>
 

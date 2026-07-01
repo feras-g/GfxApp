@@ -1,10 +1,13 @@
+#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERBACKEND_VULKAN_VULKANSEMAPHORE_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERBACKEND_VULKAN_VULKANSEMAPHORE_HPP
+
 #ifndef VULKAN_SEMAPHORE_H
 #define VULKAN_SEMAPHORE_H
 
 
 #ifdef ENGINE_PLATFORM_VULKAN
 
-#include "Core/Include/Engine/PlatformDefinitions.h"
+#include "Core/Include/Engine/PlatformDefinitions.hpp"
 
 #include "Core/Include/Graphics/GraphicsResourceImpl.hpp"
 
@@ -16,3 +19,4 @@ struct VulkanSemaphore : public GraphicsResourceImpl
 #endif // ENGINE_PLATFORM_VULKAN
 
 #endif // !VULKAN_SEMAPHORE_H
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERBACKEND_VULKAN_VULKANSEMAPHORE_HPP

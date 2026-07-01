@@ -1,6 +1,6 @@
-#include "Graphics/RenderBackend/RenderBackend.h"
+#include "Graphics/RenderBackend/RenderBackend.hpp"
 
-#include "Image/Image.h"
+#include "Image/Image.hpp"
 #include "Graphics/Sampler.hpp"
 #include "Graphics/Texture.hpp"
 

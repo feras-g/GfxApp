@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_GRAPHICSPIPELINESTATES_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_GRAPHICSPIPELINESTATES_HPP
 
 /* 
 	This file contains cross-API pipeline state descriptions with comparisons between D3D12 and Vulkan structs where possible 
@@ -379,3 +380,5 @@ struct ViewportDesc
 	float minDepth = 0.0f;
 	float maxDepth = 1.0f;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_GRAPHICSPIPELINESTATES_HPP

@@ -1,6 +1,6 @@
 #include "Graphics/Renderer/RendererBase.hpp"
 
-#include "Graphics/RenderBackend/RenderBackend.h"
+#include "Graphics/RenderBackend/RenderBackend.hpp"
 
 void RendererBase::CreateShaders(RenderBackend& renderBackend)
 {

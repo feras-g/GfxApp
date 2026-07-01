@@ -1,7 +1,7 @@
-#include "FrameData.h"
-#include "Instance.h"
-#include "SubMesh.h"
-#include "Joint.h"
+#include "FrameData.hpp"
+#include "MeshInstance.hpp"
+#include "SubMesh.hpp"
+#include "Joint.hpp"
 
 #define  FRAME_DESCRIPTOR_SET_INDEX space0
 #define  MESH_DESCRIPTOR_SET_INDEX space1
@@ -20,7 +20,7 @@ struct VSInput
 [[vk::push_constant]] ConstantBuffer<SubMeshInfo> pcSubMesh;
 
 cbuffer frameData : register(b0, FRAME_DESCRIPTOR_SET_INDEX) { FrameData frameData; }
-StructuredBuffer<InstanceInfo> instanceBuffer : register(t0, MESH_DESCRIPTOR_SET_INDEX);
+StructuredBuffer<PerInstanceData> instanceBuffer : register(t0, MESH_DESCRIPTOR_SET_INDEX);
 StructuredBuffer<Joint> joints : register(t0, MESH_JOINTS_DESCRIPTOR_SET_INDEX);
 
 struct VSOutput

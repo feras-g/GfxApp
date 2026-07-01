@@ -1,9 +1,9 @@
-#include "Image/Image.h"
+#include "Image/Image.hpp"
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb/stb_image.h"
 
-#include "Utils/Logger.h"
+#include "Utils/Logger.hpp"
 #include <cstdint>
 
 void Image::LoadFromFile(const std::string& filename)

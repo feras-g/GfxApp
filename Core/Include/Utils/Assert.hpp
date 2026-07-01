@@ -1,6 +1,7 @@
-#pragma once 
+#ifndef GFXAPP_CORE_INCLUDE_UTILS_ASSERT_HPP
+#define GFXAPP_CORE_INCLUDE_UTILS_ASSERT_HPP
 
-#include "Engine/PlatformDefinitions.h"
+#include "Engine/PlatformDefinitions.hpp"
 
 #ifdef _DEBUG
 #ifdef ENGINE_PLATFORM_VULKAN
@@ -26,3 +27,5 @@
 #define ENGINE_ASSERT_NOT_IMPLEMENTED() (void)0
 #endif
 
+
+#endif  // GFXAPP_CORE_INCLUDE_UTILS_ASSERT_HPP

@@ -1,6 +1,6 @@
-#include "Graphics/RenderBackend/Vulkan/VulkanShader.h"
+#include "Graphics/RenderBackend/Vulkan/VulkanShader.hpp"
 
-#include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.h"
+#include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.hpp"
 
 void VulkanShader::Destroy(const RenderBackendContext& context)
 {

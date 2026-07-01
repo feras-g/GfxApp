@@ -1,8 +1,8 @@
 #include "Graphics/BVH.hpp"
 
 #include "Graphics/Renderer/DebugLineRenderer.hpp"
-#include "Utils/Logger.h"
-#include "Utils/Timer.h"
+#include "Utils/Logger.hpp"
+#include "Utils/Timer.hpp"
 
 #include <algorithm>
 #include <glm/glm/glm.hpp>

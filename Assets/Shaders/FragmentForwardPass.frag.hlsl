@@ -1,7 +1,7 @@
-#include "Material.h"
-#include "SubMesh.h"
-#include "Light.h"
-#include "FrameData.h"
+#include "Material.hpp"
+#include "SubMesh.hpp"
+#include "Light.hpp"
+#include "FrameData.hpp"
 /* https://boksajak.github.io/files/CrashCourseBRDF.pdf */
 
 #define  FRAME_DESCRIPTOR_SET_INDEX space0

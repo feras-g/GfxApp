@@ -1,21 +1,21 @@
-#include <UI/UIManager.h>
+#include <UI/UIManager.hpp>
 
 #ifdef _WIN32
     #include <ThirdParty/imgui/backends/imgui_impl_win32.h>
 #endif
 
 #ifdef ENGINE_PLATFORM_VULKAN
-    #include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.h"
+    #include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.hpp"
     #include "imgui/backends/imgui_impl_vulkan.h"
 #endif // ENGINE_PLATFORM_VULKAN
 
 
-#include "Camera/Camera.h"
-#include "Graphics/Mesh.h"
+#include "Camera/Camera.hpp"
+#include "Graphics/Mesh.hpp"
 #include "Graphics/LightingManager.hpp"
-#include "Engine/PlatformDefinitions.h"
+#include "Engine/PlatformDefinitions.hpp"
 #include "Scene/SceneNode.hpp"
-#include "Window/Input.h"
+#include "Window/Input.hpp"
 #include "ThirdParty/ImGuizmo/ImGuizmo.h"
 #include "Utils/RandomNumberGenerator.hpp"
 #include "Graphics/CommandBuffer.hpp"

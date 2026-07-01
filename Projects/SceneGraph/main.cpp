@@ -1,10 +1,10 @@
-#include "App/BaseSampleApp.h"
+#include "App/BaseSampleApp.hpp"
 #include "Graphics/Renderer/ForwardRenderer.hpp"
 #include "Graphics/Renderer/BlitRenderer.hpp"
 #include "Graphics/MeshPrimitive.hpp"
 #include "Graphics/Frame.hpp"
 #include "Scene/Scene.hpp"
-#include "UI/UIManager.h"
+#include "UI/UIManager.hpp"
 
 class SceneGraphSample : public BaseSampleApp
 {

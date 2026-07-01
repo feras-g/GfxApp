@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_VERTEXDESC_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_VERTEXDESC_HPP
 
 #include <Graphics/GraphicsEnums.hpp>
 #include <Graphics/GraphicsPipelineStates.hpp>
@@ -152,3 +153,5 @@ struct SkinnedMeshVertex
 		}
 	};
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_VERTEXDESC_HPP

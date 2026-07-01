@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERPASS_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERPASS_HPP
 
 #include <Graphics/GraphicsEnums.hpp>
 #include <Graphics/Texture.hpp>
@@ -68,3 +69,5 @@ struct RenderPassDesc
 	std::vector<Format> colorFormats;
 	Format depthStencilFormat = Format::NONE;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERPASS_HPP

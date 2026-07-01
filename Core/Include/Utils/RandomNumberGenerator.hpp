@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_UTILS_RANDOMNUMBERGENERATOR_HPP
+#define GFXAPP_CORE_INCLUDE_UTILS_RANDOMNUMBERGENERATOR_HPP
 
 #include <random>
 
@@ -28,3 +29,5 @@ private:
 	static inline std::random_device randomDevice;
 	static inline std::default_random_engine randomEngine;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_UTILS_RANDOMNUMBERGENERATOR_HPP

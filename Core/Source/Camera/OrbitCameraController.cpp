@@ -1,6 +1,6 @@
 #include "Camera/OrbitCameraController.hpp"
 
-#include "UI/UIManager.h"
+#include "UI/UIManager.hpp"
 
 #include <glm/glm/gtc/matrix_transform.hpp>
 #include <glm/glm/gtc/type_ptr.hpp>

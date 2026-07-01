@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_SAMPLER_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_SAMPLER_HPP
 
 #include <Graphics/GraphicsResource.hpp>
 
@@ -55,3 +56,5 @@ struct Sampler : GraphicsResource
 {
 	SamplerDesc desc;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_SAMPLER_HPP

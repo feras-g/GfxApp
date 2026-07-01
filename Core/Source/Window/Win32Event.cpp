@@ -1,8 +1,8 @@
-#include "Window/Win32Event.h"
+#include "Window/Win32Event.hpp"
 
-#include "App/App.h"
+#include "App/App.hpp"
 #include "Utils/MathMacros.hpp"
-#include "Window/Input.h"
+#include "Window/Input.hpp"
 #include "ThirdParty/imgui/backends/imgui_impl_win32.h"
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);

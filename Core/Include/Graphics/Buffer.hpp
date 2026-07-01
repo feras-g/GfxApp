@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_BUFFER_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_BUFFER_HPP
 
 #include "Graphics/GraphicsResource.hpp"
 #include "Graphics/GraphicsEnums.hpp"
@@ -38,3 +39,5 @@ struct Buffer : GraphicsResource
 	bool isMapped = false;
 	void* mapPtr = nullptr;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_BUFFER_HPP

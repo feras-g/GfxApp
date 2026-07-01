@@ -1,6 +1,6 @@
-#include "App/BaseSampleApp.h"
-#include "UI/UIManager.h"
-#include "Window/Input.h"
+#include "App/BaseSampleApp.hpp"
+#include "UI/UIManager.hpp"
+#include "Window/Input.hpp"
 
 #include <stdio.h>
 

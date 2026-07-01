@@ -1,17 +1,17 @@
-#include "Engine/Engine.h"
+#include "Engine/Engine.hpp"
 
-#include "App/App.h"
+#include "App/App.hpp"
 
 #ifdef _WIN32
-	#include "Window/Win32Window.h"
+	#include "Window/Win32Window.hpp"
 #endif 
 
 #ifdef ENGINE_PLATFORM_VULKAN
-	#include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.h"
+	#include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.hpp"
 #endif // ENGINE_PLATFORM_VULKAN
 
-#include "Utils/Logger.h"
-#include "Utils/Timer.h"
+#include "Utils/Logger.hpp"
+#include "Utils/Timer.hpp"
 
 void Engine::init(const char* title, App* pUserData)
 {

@@ -1,6 +1,6 @@
-#include "Graphics/RenderBackend/Vulkan/VulkanTexture.h"
+#include "Graphics/RenderBackend/Vulkan/VulkanTexture.hpp"
 
-#include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.h"
+#include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.hpp"
 
 void VulkanTexture::Destroy(const RenderBackendContext& context)
 {

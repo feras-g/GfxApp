@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_CAMERA_CAMERACONTROLLERBASE_HPP
+#define GFXAPP_CORE_INCLUDE_CAMERA_CAMERACONTROLLERBASE_HPP
 
 #include "Utils/MathMacros.hpp"
 
@@ -49,3 +50,5 @@ protected:
 	float m_Pitch = 0.0f; // Y - Polar angle - Inclination - [0; PI]
 	float m_Yaw = -M_PI_OVER_2; // XZ - Azimuth -  [0; 2*PI]
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_CAMERA_CAMERACONTROLLERBASE_HPP

@@ -1,7 +1,7 @@
 #include "Camera/CameraControllerBase.hpp"
 
-#include "UI/UIManager.h"
-#include "Window/Input.h"
+#include "UI/UIManager.hpp"
+#include "Window/Input.hpp"
 
 CameraControllerBase::CameraControllerBase() : m_TranslationSensitivity(0.05f), m_RotationSensitivity(0.15f)
 {

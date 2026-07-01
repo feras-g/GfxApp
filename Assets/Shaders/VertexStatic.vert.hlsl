@@ -1,6 +1,6 @@
-#include "FrameData.h"
-#include "Instance.h"
-#include "SubMesh.h"
+#include "FrameData.hpp"
+#include "MeshInstance.hpp"
+#include "SubMesh.hpp"
 
 #define kMaxInstancesPerMesh 32
 
@@ -18,7 +18,7 @@ struct VSInput
 [[vk::push_constant]] ConstantBuffer<SubMeshInfo> pcSubMesh;
 
 cbuffer frameData : register(b0, FRAME_DESCRIPTOR_SET_INDEX) { FrameData frameData; }
-StructuredBuffer<InstanceInfo> instanceBuffer : register(t0, MESH_DESCRIPTOR_SET_INDEX);
+StructuredBuffer<PerInstanceData> instanceBuffer : register(t0, MESH_DESCRIPTOR_SET_INDEX);
 
 struct VSOutput
 {

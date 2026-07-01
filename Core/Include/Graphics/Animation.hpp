@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_ANIMATION_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_ANIMATION_HPP
 
 #include <memory>
 #include <vector>
@@ -71,3 +72,5 @@ struct AnimationClip
 
 	void Animate(float time);
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_ANIMATION_HPP

@@ -1,6 +1,6 @@
 #include "Graphics/Renderer/BlitRenderer.hpp"
 
-#include "Graphics/RenderBackend/RenderBackend.h"
+#include "Graphics/RenderBackend/RenderBackend.hpp"
 #include "Graphics/Frame.hpp"
 
 void BlitRenderer::Init(RenderBackend& renderBackend, std::span<Frame> frames)

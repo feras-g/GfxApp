@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_UTILS_HASH_HPP
+#define GFXAPP_CORE_INCLUDE_UTILS_HASH_HPP
 
 #include <functional>
 
@@ -35,3 +36,5 @@ struct Hash<Sampler>
 
 	HashValue value = 0;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_UTILS_HASH_HPP

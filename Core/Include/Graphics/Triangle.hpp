@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_TRIANGLE_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_TRIANGLE_HPP
 
 #include <glm/vec3.hpp>
 
@@ -21,3 +22,5 @@ struct Triangle
 		centroid = (p0 + p1 + p2) * 0.3333f;
 	}
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_TRIANGLE_HPP

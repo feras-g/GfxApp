@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_UTILS_SINGLETON_HPP
+#define GFXAPP_CORE_INCLUDE_UTILS_SINGLETON_HPP
 
 // https://blog.mbedded.ninja/programming/languages/c-plus-plus/magic-statics/
 
@@ -20,3 +21,5 @@ public:
 	Singleton(Singleton&&) = delete;
 	Singleton& operator=(Singleton&&) = delete;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_UTILS_SINGLETON_HPP

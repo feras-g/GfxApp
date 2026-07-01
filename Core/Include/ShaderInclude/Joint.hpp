@@ -1,0 +1,11 @@
+#ifndef GFXAPP_CORE_INCLUDE_SHADERINCLUDE_JOINT_HPP
+#define GFXAPP_CORE_INCLUDE_SHADERINCLUDE_JOINT_HPP
+
+#include "ShaderBaseTypes.hpp"
+
+struct Joint
+{
+	float4x4 matrix;
+};
+
+#endif  // GFXAPP_CORE_INCLUDE_SHADERINCLUDE_JOINT_HPP

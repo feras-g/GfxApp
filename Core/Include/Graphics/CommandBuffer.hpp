@@ -1,7 +1,10 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_COMMANDBUFFER_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_COMMANDBUFFER_HPP
 
 #include <Graphics/GraphicsResource.hpp>
 
 struct CommandBuffer : GraphicsResource
 {
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_COMMANDBUFFER_HPP

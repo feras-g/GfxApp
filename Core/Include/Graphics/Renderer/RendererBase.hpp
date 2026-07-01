@@ -1,4 +1,5 @@
-#pragma once
+#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_RENDERERBASE_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_RENDERERBASE_HPP
 
 #include "Graphics/RenderPass.hpp"
 #include "Graphics/Shader.hpp"
@@ -6,7 +7,7 @@
 #include "Graphics/DescriptorSet.hpp"
 #include "Graphics/Pipeline.hpp"
 #include "Graphics/CommandBuffer.hpp"
-#include "Misc/GeometryTypes.h"
+#include "Misc/GeometryTypes.hpp"
 
 #include <vector>
 
@@ -52,3 +53,5 @@ protected:
 	static inline Shader m_SkinnedMeshVertexShader;
 	GraphicsPipeline m_SkinnedMeshGraphicsPipeline;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_RENDERERBASE_HPP

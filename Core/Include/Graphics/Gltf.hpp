@@ -1,3 +1,6 @@
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_GLTF_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_GLTF_HPP
+
 
 struct cgltf_material;
 struct cgltf_texture;
@@ -36,3 +39,5 @@ protected:
 	static void SetSceneNodeInfoFromCgltfNode(Scene& scene, std::shared_ptr<SceneNode> pSceneNode, cgltf_node const& cgltfNode);
 };
 
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_GLTF_HPP

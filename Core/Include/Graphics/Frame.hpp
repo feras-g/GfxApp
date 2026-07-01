@@ -1,7 +1,8 @@
-#pragma once
+#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_FRAME_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_FRAME_HPP
 
-#include "Utils/Timer.h"
-#include "ShaderInclude/FrameData.h"
+#include "Utils/Timer.hpp"
+#include "ShaderInclude/FrameData.hpp"
 #include "Graphics/GraphicsEnums.hpp"
 #include "Graphics/RenderPass.hpp"
 #include "Graphics/DescriptorSet.hpp"
@@ -40,3 +41,5 @@ struct Frame
 	/* Update the CPU and GPU buffers for the current frame's info */
 	void UpdateData(const Camera& camera, float cpuDeltaTimeMs);
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_FRAME_HPP

@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_UTILS_FILEUTILS_HPP
+#define GFXAPP_CORE_INCLUDE_UTILS_FILEUTILS_HPP
 
 #include <fstream>
 #include <iostream>
@@ -18,3 +19,5 @@ protected:
 	static std::string read(std::string filename, std::string mode);
 };
 
+
+#endif  // GFXAPP_CORE_INCLUDE_UTILS_FILEUTILS_HPP

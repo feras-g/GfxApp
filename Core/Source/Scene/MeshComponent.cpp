@@ -1,6 +1,6 @@
 #include "Scene/MeshComponent.hpp"
 
-#include "Graphics/Mesh.h"
+#include "Graphics/Mesh.hpp"
 #include "Graphics/Animation.hpp"
 #include "Graphics/Renderer/RendererBase.hpp"
 

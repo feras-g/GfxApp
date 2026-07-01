@@ -1,9 +1,10 @@
-#pragma once
+#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_MODEL_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_MODEL_HPP
 
 #include "Graphics/Animation.hpp"
-#include "ShaderInclude/Material.h"
+#include "ShaderInclude/Material.hpp"
 #include "Graphics/Texture.hpp"
-#include "Graphics/Mesh.h"
+#include "Graphics/Mesh.hpp"
 
 #include <vector>
 #include <string>
@@ -74,3 +75,5 @@ private:
 
 	std::unique_ptr<DescriptorSet> m_DescriptorSet;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_MODEL_HPP

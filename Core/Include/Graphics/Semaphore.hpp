@@ -1,3 +1,6 @@
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_SEMAPHORE_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_SEMAPHORE_HPP
+
 #ifndef SEMAPHORE_H
 #define SEMAPHORE_H
 
@@ -19,3 +22,5 @@ struct Semaphore : GraphicsResource
 };
 
 #endif // !SEMAPHORE_H
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_SEMAPHORE_HPP

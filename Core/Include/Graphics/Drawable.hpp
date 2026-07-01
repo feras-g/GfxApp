@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_DRAWABLE_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_DRAWABLE_HPP
 
 class Mesh;
 class Material;
@@ -12,3 +13,5 @@ struct Drawable
 	float rotation[3];
 	float scale[3];
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_DRAWABLE_HPP

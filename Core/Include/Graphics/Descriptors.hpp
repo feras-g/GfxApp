@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_DESCRIPTORS_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_DESCRIPTORS_HPP
 
 #include <Graphics/GraphicsEnums.hpp>
 #include <Graphics/ResourceManager/ResourceHandle.hpp>
@@ -48,3 +49,5 @@ struct DescriptorBinding
 	DescriptorType descriptorType = DescriptorType::NONE;
 	ShaderStage shaderStages; // Shader stages that can access this binding
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_DESCRIPTORS_HPP

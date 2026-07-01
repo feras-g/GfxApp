@@ -1,9 +1,10 @@
-#pragma once
+#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_BVH_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_BVH_HPP
 
 #include <span>
 
 #include "Graphics/Triangle.hpp"
-#include "Graphics/AABB.h"
+#include "Graphics/AABB.hpp"
 
 struct BVHNode
 {
@@ -31,3 +32,5 @@ protected:
 	void subdivide(uint32_t nodeIdx, std::span<uint32_t> triangleIds, std::span<const Triangle> triangleData);
 	std::vector<BVHNode> m_bvhNodes;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_BVH_HPP

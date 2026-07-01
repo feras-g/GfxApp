@@ -1,7 +1,8 @@
-#pragma once
+#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_LIGHTINGMANAGER_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_LIGHTINGMANAGER_HPP
 
-#include "RenderBackend/RenderBackend.h"
-#include "ShaderInclude/Light.h"
+#include "RenderBackend/RenderBackend.hpp"
+#include "ShaderInclude/Light.hpp"
 
 #include <memory>
 
@@ -56,3 +57,5 @@ private:
 
 	bool m_IsInitialized = false;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_LIGHTINGMANAGER_HPP

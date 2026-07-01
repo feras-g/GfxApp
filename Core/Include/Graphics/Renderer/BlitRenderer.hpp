@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_BLITRENDERER_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_BLITRENDERER_HPP
 
 #include "FullscreenRenderer.hpp"
 
@@ -18,3 +19,5 @@ private:
 	FullscreenRenderer m_FullscreenRenderer;
 	RendererResources m_RendererResources;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_BLITRENDERER_HPP

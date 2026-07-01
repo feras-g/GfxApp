@@ -1,6 +1,7 @@
-#pragma once
+#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_SHADERCOMPILER_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_SHADERCOMPILER_HPP
 
-#include "Engine/PlatformDefinitions.h"
+#include "Engine/PlatformDefinitions.hpp"
 #include "Graphics/GraphicsEnums.hpp"
 
 #include <dxcapi.h>
@@ -41,3 +42,5 @@ protected:
 	static inline ComPtr<IDxcIncludeHandler> m_dxcIncludeHandler = nullptr;
 	static inline ComPtr<IDxcUtils> m_dxcUtils = nullptr;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_SHADERCOMPILER_HPP

@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_UTILS_RESOURCEDELETIONQUEUE_HPP
+#define GFXAPP_CORE_INCLUDE_UTILS_RESOURCEDELETIONQUEUE_HPP
 
 #include <functional>
 #include <queue>
@@ -23,3 +24,5 @@ struct ResouceDeletionQueue
 		}
 	}
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_UTILS_RESOURCEDELETIONQUEUE_HPP

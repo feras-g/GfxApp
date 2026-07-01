@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_SWAPCHAIN_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_SWAPCHAIN_HPP
 
 #include <vector>
 #include <Graphics/Texture.hpp>
@@ -19,3 +20,5 @@ struct Swapchain : GraphicsResource
 	std::vector<Texture> textures; /* One for each color buffer */
 	uint32_t currentImageIndex = 0; /* The currently acquired swapchain index set by the graphics API */
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_SWAPCHAIN_HPP

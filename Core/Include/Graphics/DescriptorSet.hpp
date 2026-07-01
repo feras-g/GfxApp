@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_DESCRIPTORSET_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_DESCRIPTORSET_HPP
 
 #include "Graphics/GraphicsResource.hpp"
 
@@ -168,3 +169,5 @@ struct DescriptorPool : GraphicsResource
 {
 	DescriptorPoolDesc desc;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_DESCRIPTORSET_HPP

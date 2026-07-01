@@ -1,12 +1,12 @@
 #include "Graphics/Renderer/ForwardRenderer.hpp"
 
-#include "Graphics/Mesh.h"
+#include "Graphics/Mesh.hpp"
 #include "Graphics/VertexDesc.hpp"
 #include "Graphics/Gltf.hpp"
 #include "Graphics/LightingManager.hpp"
 #include "Graphics/Frame.hpp"
 #include "Graphics/PushConstantRange.hpp"
-#include "Graphics/RenderBackend/RenderBackend.h"
+#include "Graphics/RenderBackend/RenderBackend.hpp"
 #include "Graphics/Model.hpp"
 
 void ForwardRenderer::Init(RenderBackend& renderBackend, const RendererAttachments& rendererAttachments)

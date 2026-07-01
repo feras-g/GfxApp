@@ -1,7 +1,8 @@
-#pragma once
+#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_FORWARDRENDERER_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_FORWARDRENDERER_HPP
 
 #include "Graphics/Renderer/RendererBase.hpp"
-#include "Graphics/RenderBackend/RenderBackend.h"
+#include "Graphics/RenderBackend/RenderBackend.hpp"
 
 struct Frame;
 class RenderBackend;
@@ -43,3 +44,5 @@ protected:
 
 	RendererResources m_RendererResources;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_FORWARDRENDERER_HPP

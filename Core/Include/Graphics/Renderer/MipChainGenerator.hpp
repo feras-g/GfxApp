@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_MIPCHAINGENERATOR_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_MIPCHAINGENERATOR_HPP
 
 /* Generates a mipchain for a given texture */
 
@@ -21,3 +22,5 @@ protected:
 
 	static inline PushConstant m_PushConstants;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_MIPCHAINGENERATOR_HPP

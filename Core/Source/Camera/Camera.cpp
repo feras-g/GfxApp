@@ -1,7 +1,7 @@
-#include "Camera/Camera.h"
+#include "Camera/Camera.hpp"
 
-#include "UI/UIManager.h"
-#include "Graphics/RenderBackend/RenderBackend.h"
+#include "UI/UIManager.hpp"
+#include "Graphics/RenderBackend/RenderBackend.hpp"
 
 #include <glm/glm/glm.hpp>
 #include <glm/glm/gtc/matrix_transform.hpp>

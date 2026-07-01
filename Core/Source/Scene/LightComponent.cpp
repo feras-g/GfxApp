@@ -1,6 +1,6 @@
 #include "Scene/LightComponent.hpp"
 
-#include "ShaderInclude/Light.h"
+#include "ShaderInclude/Light.hpp"
 #include "Graphics/LightingManager.hpp"
 
 LightComponent::LightComponent(Light* light, SceneNode* ownerNode) : m_LightPtr(light)

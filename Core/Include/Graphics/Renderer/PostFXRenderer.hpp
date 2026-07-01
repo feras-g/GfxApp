@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_POSTFXRENDERER_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_POSTFXRENDERER_HPP
 
 #include "Graphics/Renderer/RendererBase.hpp"
 
@@ -22,3 +23,5 @@ private:
 	virtual void CreateShaders(RenderBackend& renderBackend);
 	virtual void CreatePipelines(RenderBackend& renderBackend);
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_POSTFXRENDERER_HPP

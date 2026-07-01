@@ -1,6 +1,6 @@
-#include "Utils/Logger.h"
+#include "Utils/Logger.hpp"
 
-#include "Engine/PlatformDefinitions.h"
+#include "Engine/PlatformDefinitions.hpp"
 
 std::shared_ptr<spdlog::logger> Logger::s_Logger;
 

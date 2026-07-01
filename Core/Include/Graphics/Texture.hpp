@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_TEXTURE_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_TEXTURE_HPP
 
 #include <numeric>
 
@@ -26,3 +27,5 @@ struct Texture : GraphicsResource
 	TextureDesc desc;
 	Sampler sampler; // optional
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_TEXTURE_HPP

@@ -1,9 +1,10 @@
-#pragma once
+#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_MESHPRIMITIVE_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_MESHPRIMITIVE_HPP
 
 #include <string>
 #include <glm/mat4x4.hpp>
 
-#include <Graphics/AABB.h>
+#include <Graphics/AABB.hpp>
 #include <Graphics/PushConstantRange.hpp>
 
 /*
@@ -35,3 +36,5 @@ struct MeshPrimitive
 		0, sizeof(PushConstant), (ShaderStage)((int)ShaderStage::SHADER_STAGE_VERTEX | (int)ShaderStage::SHADER_STAGE_FRAGMENT)
 	};
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_MESHPRIMITIVE_HPP

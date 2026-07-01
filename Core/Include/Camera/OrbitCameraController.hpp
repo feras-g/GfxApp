@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_CAMERA_ORBITCAMERACONTROLLER_HPP
+#define GFXAPP_CORE_INCLUDE_CAMERA_ORBITCAMERACONTROLLER_HPP
 
 #include "CameraControllerBase.hpp"
 
@@ -24,3 +25,5 @@ protected:
 	float m_Radius; // Radius of the arcball sphere
 
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_CAMERA_ORBITCAMERACONTROLLER_HPP

@@ -1,4 +1,4 @@
-#include "Graphics/RenderBackend/Vulkan/VulkanBuffer.h"
+#include "Graphics/RenderBackend/Vulkan/VulkanBuffer.hpp"
 
 void VulkanBuffer::Destroy(const RenderBackendContext& context)
 {

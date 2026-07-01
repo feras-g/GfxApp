@@ -1,7 +1,8 @@
-#pragma once
+#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_DEBUGLINERENDERER_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_DEBUGLINERENDERER_HPP
 
-#include "Graphics/Mesh.h"
-#include "Graphics/RenderBackend/RenderBackend.h"
+#include "Graphics/Mesh.hpp"
+#include "Graphics/RenderBackend/RenderBackend.hpp"
 #include "Graphics/Renderer/RendererBase.hpp"
 
 #include <glm/glm/glm.hpp>
@@ -17,3 +18,5 @@ protected:
 	void CreateShaders(RenderBackend& renderBackend) final override;
 	void CreatePipelines(RenderBackend& renderBackend) final override;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_DEBUGLINERENDERER_HPP

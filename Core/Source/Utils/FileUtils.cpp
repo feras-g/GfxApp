@@ -1,7 +1,7 @@
 #include "Utils/FileUtils.hpp"
 
 #include "Utils/Assert.hpp"
-#include "Utils/Logger.h"
+#include "Utils/Logger.hpp"
 
 std::string FileUtils::readText(std::string filename)
 {

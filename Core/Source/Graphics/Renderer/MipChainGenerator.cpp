@@ -2,7 +2,7 @@
 
 #include <Graphics/Shader.hpp>
 #include <Graphics/Pipeline.hpp>
-#include "Graphics/RenderBackend/RenderBackend.h"
+#include "Graphics/RenderBackend/RenderBackend.hpp"
 #include "Graphics/CommandBuffer.hpp"
 
 #include <unordered_map>

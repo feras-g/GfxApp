@@ -1,9 +1,9 @@
 #include "Graphics/LightingManager.hpp"
 
-#include "Utils/Logger.h"
+#include "Utils/Logger.hpp"
 #include "Core/Include/Graphics/Gltf.hpp"
-#include "Core/Include/Graphics/Mesh.h"
-#include "Utils/Timer.h"
+#include "Core/Include/Graphics/Mesh.hpp"
+#include "Utils/Timer.hpp"
 
 static Mesh m_DebugMeshPointLight;
 static Mesh m_DebugMeshSpotLight;

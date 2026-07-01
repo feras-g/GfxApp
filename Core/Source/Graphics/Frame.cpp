@@ -1,7 +1,7 @@
 #include "Graphics/Frame.hpp"
 
-#include "Camera/Camera.h"
-#include "Graphics/RenderBackend/RenderBackend.h"
+#include "Camera/Camera.hpp"
+#include "Graphics/RenderBackend/RenderBackend.hpp"
 
 void Frame::CreateResources(RenderBackend& renderBackend, FrameConfig& config)
 {

@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_RESOURCEMANAGER_RESOURCEMANAGER_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_RESOURCEMANAGER_RESOURCEMANAGER_HPP
 
 #include "Graphics/ResourceManager/ResourceHandle.hpp"
 #include "Graphics/RenderBackend/RenderBackendContext.hpp"
@@ -106,3 +107,5 @@ void ResourceManager<T>::DestroyAll(const RenderBackendContext& context)
 	}
 	m_Resources.clear();
 }
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_RESOURCEMANAGER_RESOURCEMANAGER_HPP

@@ -1,5 +1,5 @@
-#include "App/BaseSampleApp.h"
-#include "UI/UIManager.h"
+#include "App/BaseSampleApp.hpp"
+#include "UI/UIManager.hpp"
 
 class DefaultSample : public BaseSampleApp
 {

@@ -1,7 +1,7 @@
 #include "Graphics/Renderer/FullscreenRenderer.hpp"
 
 #include "Graphics/VertexDesc.hpp"
-#include "Graphics/RenderBackend/RenderBackend.h"
+#include "Graphics/RenderBackend/RenderBackend.hpp"
 
 void FullscreenRenderer::Init(RenderBackend& renderBackend, const RendererResources& RendererResources)
 {

@@ -1,6 +1,6 @@
 #ifdef ENGINE_PLATFORM_VULKAN
 
-#include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.h"
+#include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.hpp"
 
 #include "Graphics/Renderer/MipChainGenerator.hpp"
 #include "Graphics/ShaderCompiler.hpp"

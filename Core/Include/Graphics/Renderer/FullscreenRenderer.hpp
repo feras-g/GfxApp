@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_FULLSCREENRENDERER_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_FULLSCREENRENDERER_HPP
 
 #include "RendererBase.hpp"
 
@@ -14,3 +15,5 @@ private:
 	virtual void CreateShaders(RenderBackend& renderBackend);
 	virtual void CreatePipelines(RenderBackend& renderBackend);
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERER_FULLSCREENRENDERER_HPP

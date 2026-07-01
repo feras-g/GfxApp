@@ -1,6 +1,5 @@
-#include "Window/Win32Window.h"
-#include "Window/Win32Event.h"
-#include "Window/Win32Window.h"
+#include "Window/Win32Window.hpp"
+#include "Window/Win32Event.hpp"
 
 #include <Windowsx.h>
 #include <ShellScalingApi.h>

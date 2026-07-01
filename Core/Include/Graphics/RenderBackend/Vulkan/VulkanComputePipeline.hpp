@@ -1,9 +1,12 @@
+#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERBACKEND_VULKAN_VULKANCOMPUTEPIPELINE_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERBACKEND_VULKAN_VULKANCOMPUTEPIPELINE_HPP
+
 #ifndef VULKAN_COMPUTE_PIPELINE_HPP
 #define VULKAN_COMPUTE_PIPELINE_HPP
 
 #ifdef ENGINE_PLATFORM_VULKAN
 
-#include "Core/Include/Engine/PlatformDefinitions.h"
+#include "Core/Include/Engine/PlatformDefinitions.hpp"
 
 #include "Core/Include/Graphics/GraphicsResourceImpl.hpp"
 
@@ -17,3 +20,4 @@ struct VulkanComputePipeline : GraphicsResourceImpl
 #endif // ENGINE_PLATFORM_VULKAN
 
 #endif // !VULKAN_COMPUTE_PIPELINE_HPP
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERBACKEND_VULKAN_VULKANCOMPUTEPIPELINE_HPP

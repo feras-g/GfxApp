@@ -1,6 +1,6 @@
-#include "Graphics/RenderBackend/Vulkan/VulkanGraphicsPipeline.h"
+#include "Graphics/RenderBackend/Vulkan/VulkanGraphicsPipeline.hpp"
 
-#include "Graphics/RenderBackend/Vulkan/VulkanContext.h"
+#include "Graphics/RenderBackend/Vulkan/VulkanContext.hpp"
 
 void VulkanGraphicsPipeline::Destroy(const RenderBackendContext& context)
 {

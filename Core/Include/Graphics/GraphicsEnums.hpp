@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_GRAPHICSENUMS_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_GRAPHICSENUMS_HPP
 
 #include <cstdint>
 #include <array>
@@ -360,3 +361,5 @@ enum class AttachmentStoreOp
 	STORE,
 	DONT_CARE
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_GRAPHICSENUMS_HPP

@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_SCENE_SCENE_HPP
+#define GFXAPP_CORE_INCLUDE_SCENE_SCENE_HPP
 
 #include "Graphics/Model.hpp"
 #include "Graphics/LightingManager.hpp"
@@ -42,3 +43,5 @@ private:
 	std::vector<std::shared_ptr<MeshComponent>> m_MeshComponents;
 	std::vector<std::shared_ptr<LightComponent>> m_LightComponents;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_SCENE_SCENE_HPP

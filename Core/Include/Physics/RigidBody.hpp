@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_PHYSICS_RIGIDBODY_HPP
+#define GFXAPP_CORE_INCLUDE_PHYSICS_RIGIDBODY_HPP
 
 #include "Physics/Particle.hpp"
 
@@ -46,3 +47,5 @@ protected:
 	glm::vec3 w; // angular velocity
 };
 
+
+#endif  // GFXAPP_CORE_INCLUDE_PHYSICS_RIGIDBODY_HPP

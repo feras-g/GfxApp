@@ -1,18 +1,18 @@
 #include "Scene/SceneNode.hpp"
 
-#include "Graphics/Mesh.h"
+#include "Graphics/Mesh.hpp"
 #include "Graphics/LightingManager.hpp"
 #include "Graphics/Animation.hpp"
 
-#include "Graphics/RenderBackend/RenderBackend.h"
+#include "Graphics/RenderBackend/RenderBackend.hpp"
 #include "Graphics/MeshPrimitive.hpp"
 #include "Graphics/Model.hpp"
 
-#include "Utils/Timer.h"
+#include "Utils/Timer.hpp"
 #include "Scene/MeshComponent.hpp"
 #include "Scene/LightComponent.hpp"
 
-#include "ShaderInclude/Light.h"
+#include "ShaderInclude/Light.hpp"
 
 #include <memory>
 

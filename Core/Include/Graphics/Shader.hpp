@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_SHADER_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_SHADER_HPP
 
 #include <Graphics/GraphicsResource.hpp>
 #include <Graphics/GraphicsEnums.hpp>
@@ -30,3 +31,5 @@ struct ComputeShader : Shader
 {
 	ComputeShader() { desc = { .stage = ShaderStage::SHADER_STAGE_COMPUTE }; }
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_SHADER_HPP

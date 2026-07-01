@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_GRAPHICSRESOURCE_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_GRAPHICSRESOURCE_HPP
 
 #include "Graphics/ResourceManager/ResourceHandle.hpp"
 #include "Core/Include/Graphics/GraphicsResourceImpl.hpp"
@@ -41,3 +42,5 @@ private:
 	GraphicsResourceImpl* graphicsApiObjectPtr = nullptr;
 	ResourceHandle handle = ResourceHandle::InvalidHandle(); // To be set only by render backends
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_GRAPHICSRESOURCE_HPP

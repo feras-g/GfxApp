@@ -1,6 +1,6 @@
 #include "Camera/FirstPersonCameraController.hpp"
 
-#include "UI/UIManager.h"
+#include "UI/UIManager.hpp"
 
 FirstPersonCameraController::FirstPersonCameraController()
 {

@@ -1,4 +1,5 @@
-#pragma once
+﻿#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_PIPELINE_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_PIPELINE_HPP
 
 #include <vector>
 
@@ -43,3 +44,5 @@ struct ComputePipeline : GraphicsResource
 {
 	ComputePipelineDesc desc;
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_PIPELINE_HPP

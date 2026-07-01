@@ -1,6 +1,6 @@
-#include "Graphics/RenderBackend/Vulkan/VulkanSampler.h"
+#include "Graphics/RenderBackend/Vulkan/VulkanSampler.hpp"
 
-#include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.h"
+#include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.hpp"
 
 void VulkanSampler::Destroy(const RenderBackendContext& context)
 {

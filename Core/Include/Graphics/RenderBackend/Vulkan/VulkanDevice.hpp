@@ -1,8 +1,9 @@
-#pragma once
+#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERBACKEND_VULKAN_VULKANDEVICE_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERBACKEND_VULKAN_VULKANDEVICE_HPP
 
 #ifdef ENGINE_PLATFORM_VULKAN
 
-#include "Core/Include/Engine/PlatformDefinitions.h"
+#include "Core/Include/Engine/PlatformDefinitions.hpp"
 
 #include "Core/Include/Graphics/GraphicsResourceImpl.hpp"
 
@@ -15,3 +16,5 @@ struct VulkanDevice : GraphicsResourceImpl
 };
 
 #endif // ENGINE_PLATFORM_VULKAN
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_RENDERBACKEND_VULKAN_VULKANDEVICE_HPP

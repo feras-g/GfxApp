@@ -1,8 +1,8 @@
 #ifdef ENGINE_PLATFORM_VULKAN
 
-#include "Graphics/RenderBackend/Vulkan/VulkanContext.h"
+#include "Graphics/RenderBackend/Vulkan/VulkanContext.hpp"
 
-#include "Utils/Logger.h"
+#include "Utils/Logger.hpp"
 
 uint32_t VulkanContext::findMemoryType(uint32_t memoryTypeBits, VkMemoryPropertyFlags memoryProperties) const
 {

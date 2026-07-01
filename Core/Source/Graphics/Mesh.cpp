@@ -1,7 +1,7 @@
-#include "Graphics/Mesh.h"
+#include "Graphics/Mesh.hpp"
 
 #include "Graphics/VertexDesc.hpp"
-#include "ShaderInclude/Material.h"
+#include "ShaderInclude/Material.hpp"
 
 Buffer& Mesh::GetVertexBuffer()
 {

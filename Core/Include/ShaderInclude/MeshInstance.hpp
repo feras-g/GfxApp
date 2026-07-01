@@ -1,0 +1,11 @@
+#ifndef GFXAPP_CORE_INCLUDE_SHADERINCLUDE_INSTANCE_HPP
+#define GFXAPP_CORE_INCLUDE_SHADERINCLUDE_INSTANCE_HPP
+
+#include "ShaderBaseTypes.hpp"
+
+struct PerInstanceData
+{
+	float4x4 model;
+};
+
+#endif  // GFXAPP_CORE_INCLUDE_SHADERINCLUDE_INSTANCE_HPP

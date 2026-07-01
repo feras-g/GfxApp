@@ -1,6 +1,7 @@
-#pragma once
+#ifndef GFXAPP_CORE_INCLUDE_GRAPHICS_INTERSECTION_HPP
+#define GFXAPP_CORE_INCLUDE_GRAPHICS_INTERSECTION_HPP
 
-#include "Graphics/AABB.h"
+#include "Graphics/AABB.hpp"
 
 #include <glm/vec3.hpp>
 
@@ -22,3 +23,5 @@ class IntersectionTests
 public:
 	static RayBoxIntersectionResult rayAABB(const Ray& ray, const AABB& aabb);
 };
+
+#endif  // GFXAPP_CORE_INCLUDE_GRAPHICS_INTERSECTION_HPP

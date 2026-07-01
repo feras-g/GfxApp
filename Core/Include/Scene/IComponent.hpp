@@ -1,7 +1,10 @@
+#ifndef GFXAPP_CORE_INCLUDE_SCENE_ICOMPONENT_HPP
+#define GFXAPP_CORE_INCLUDE_SCENE_ICOMPONENT_HPP
+
 #ifndef ICOMPONENT_H
 #define ICOMPONENT_H
 
-#include "Graphics/RenderBackend/RenderBackend.h"
+#include "Graphics/RenderBackend/RenderBackend.hpp"
 #include "Graphics/Renderer/RendererBase.hpp"
 #include "Scene/SceneNode.hpp"
 
@@ -32,3 +35,5 @@ protected:
 };
 
 #endif // !ICOMPONENT_H
+
+#endif  // GFXAPP_CORE_INCLUDE_SCENE_ICOMPONENT_HPP
