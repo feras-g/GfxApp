@@ -2,14 +2,22 @@
 
 #ifdef ENGINE_PLATFORM_VULKAN
 
-#include <Graphics/RenderBackend/Vulkan/CommonIncludes.h>
+#include "Core/Include/Engine/PlatformDefinitions.h"
 
-struct VulkanGraphicsPipeline : IGraphicsApiResourceWrapper
+#include <array>
+#include <vector>
+
+#include "Core/Include/Graphics/GraphicsResourceImpl.hpp"
+
+class RenderBackendContext;
+
+struct VulkanGraphicsPipeline : GraphicsResourceImpl
 {
     VkPipeline pipeline = VK_NULL_HANDLE;
     VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
+    VkGraphicsPipelineCreateInfo createInfo {};
     
-    void destroy() final override;
+    void Destroy(const RenderBackendContext& context) final override;
     
     std::vector<VkPipelineShaderStageCreateInfo> stages;
     VkPipelineVertexInputStateCreateInfo vertexInputState{};
@@ -22,8 +30,6 @@ struct VulkanGraphicsPipeline : IGraphicsApiResourceWrapper
     VkPipelineColorBlendStateCreateInfo colorBlendState {};
     VkPipelineDynamicStateCreateInfo dynamicState {};
 
-    GraphicsPipelineDesc prevDesc;
-
     static constexpr const std::array<VkDynamicState, 3> enabledDynamicStates = 
     { 
         VK_DYNAMIC_STATE_VIEWPORT, 
@@ -31,14 +37,6 @@ struct VulkanGraphicsPipeline : IGraphicsApiResourceWrapper
         VK_DYNAMIC_STATE_POLYGON_MODE_EXT
     };
 
-    VkGraphicsPipelineCreateInfo createInfo {};
-};
-
-struct VulkanComputePipeline : IGraphicsApiResourceWrapper
-{
-    VkPipeline pipeline = VK_NULL_HANDLE;
-    VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
-    void destroy() final override;
 };
 
 #endif // ENGINE_PLATFORM_VULKAN

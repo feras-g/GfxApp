@@ -1,10 +1,10 @@
 #pragma once
 
 #include "Graphics/ResourceManager/ResourceHandle.hpp"
+#include "Core/Include/Graphics/GraphicsResourceImpl.hpp"
 
 /*
-	Contains cross-API graphics resource description
-	Each resource definition follows the following schema
+	An interface inherited by all generic graphics resource.
 
 	struct ResourceDesc
 	{
@@ -14,16 +14,16 @@
 		// type4 propertyName4
 	};
 
-	struct Resource : GraphicsApiResource
+	struct GenericResource : GraphicsResource
 	{
 		ResourceDesc desc;
 
 		const char* debugName = nullptr;
-		void* gfxApiObject = nullptr;
+		GraphicsResourceImpl* gfxApiObject = nullptr;
 	};
 */
 
-class GraphicsApiResource
+class GraphicsResource
 {
 public:
 	friend class RenderBackend;
@@ -32,13 +32,12 @@ public:
 	const char* debugName = nullptr;
 	bool IsValid() const { return handle.IsValid() || (graphicsApiObjectPtr != nullptr); }
 
-	void* GetGfxApiResourcePtr() const { return graphicsApiObjectPtr; }
-	void SetGfxApiResourcePtr(void* ptr) { graphicsApiObjectPtr = ptr; }
-	void SetGfxApiResourceHandle(ResourceHandle resHandle) { handle = resHandle; };
+	GraphicsResourceImpl* GetImpl() const { return graphicsApiObjectPtr; }
+	void SetImpl(GraphicsResourceImpl* ptr) { graphicsApiObjectPtr = ptr; }
 	ResourceHandle GetGfxApiResourceHandle() const { return handle; }
-	virtual ~GraphicsApiResource() = default;
+	virtual ~GraphicsResource() = default;
 private:
 	/* A pointer to the graphics API object wrapper */
-	void* graphicsApiObjectPtr = nullptr; 
+	GraphicsResourceImpl* graphicsApiObjectPtr = nullptr;
 	ResourceHandle handle = ResourceHandle::InvalidHandle(); // To be set only by render backends
 };

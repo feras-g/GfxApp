@@ -2,8 +2,8 @@
 
 #include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.h"
 
-void VulkanSampler::destroy()
+void VulkanSampler::Destroy(const RenderBackendContext& context)
 {
-	VkDevice device = VulkanRenderBackend::getVulkanContext().device;
-	vkDestroySampler(device, sampler, nullptr);
+	const VulkanContext& vulkanContext = static_cast<const VulkanContext&>(context);
+	vkDestroySampler(vulkanContext.device, sampler, nullptr);
 }

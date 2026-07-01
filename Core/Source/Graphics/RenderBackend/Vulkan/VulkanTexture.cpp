@@ -2,13 +2,13 @@
 
 #include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.h"
 
-void VulkanTexture::destroy()
+void VulkanTexture::Destroy(const RenderBackendContext& context)
 {
-	VkDevice device = VulkanRenderBackend::getVulkanContext().device;
+	const VulkanContext& vulkanContext = static_cast<const VulkanContext&>(context);
 
 	if (imageView)
 	{
-		vkDestroyImageView(device, imageView, nullptr);
+		vkDestroyImageView(vulkanContext.device, imageView, nullptr);
 		imageView = VK_NULL_HANDLE;
 	}
 
@@ -16,20 +16,20 @@ void VulkanTexture::destroy()
 	{
 		if (mipLevelImageView[i] != VK_NULL_HANDLE)
 		{
-			vkDestroyImageView(device, mipLevelImageView[i], nullptr);
+			vkDestroyImageView(vulkanContext.device, mipLevelImageView[i], nullptr);
 			mipLevelImageView[i] = VK_NULL_HANDLE;
 		}
 	}
 
 	if (image)
 	{
-		vkDestroyImage(device, image, nullptr);
+		vkDestroyImage(vulkanContext.device, image, nullptr);
 		image = VK_NULL_HANDLE;
 	}
 
 	if (memory)
 	{
-		vkFreeMemory(device, memory, nullptr);
+		vkFreeMemory(vulkanContext.device, memory, nullptr);
 		memory = VK_NULL_HANDLE;
 	}
 

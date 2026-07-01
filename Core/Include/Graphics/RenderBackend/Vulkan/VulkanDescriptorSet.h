@@ -2,26 +2,32 @@
 
 #ifdef ENGINE_PLATFORM_VULKAN
 
-#include <Graphics/RenderBackend/Vulkan/CommonIncludes.h>
+#include "Core/Include/Engine/PlatformDefinitions.h"
 
-struct VulkanDescriptorSet : IGraphicsApiResourceWrapper
+#include <vector>
+
+#include "Core/Include/Graphics/GraphicsResourceImpl.hpp"
+
+class RenderBackendContext;
+
+struct VulkanDescriptorSet : GraphicsResourceImpl
 {
 	VkDescriptorSet descriptorSet = VK_NULL_HANDLE;
-	void destroy() final override;
+	void Destroy(const RenderBackendContext& context) final override;
 };
 
-struct VulkanDescriptorSetLayout : IGraphicsApiResourceWrapper
+struct VulkanDescriptorSetLayout : GraphicsResourceImpl
 {
 	VkDescriptorSetLayout descriptorSetLayout = VK_NULL_HANDLE;
 	std::vector<VkDescriptorSetLayoutBinding> bindings;
-	void destroy() final override;
+	void Destroy(const RenderBackendContext& context) final override;
 };
 
-struct VulkanDescriptorPool : IGraphicsApiResourceWrapper
+struct VulkanDescriptorPool : GraphicsResourceImpl
 {
 	VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
 	std::vector<VkDescriptorPoolSize> descriptorPoolSizes;
-	void destroy() final override;
+	void Destroy(const RenderBackendContext& context) final override;
 };
 
 

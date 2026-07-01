@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Graphics/GraphicsApiResource.hpp>
+#include <Graphics/GraphicsResource.hpp>
 
 /* https://learn.microsoft.com/en-us/windows/uwp/graphics-concepts/texture-filtering */
 /* https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkSamplerMipmapMode.html */
@@ -51,7 +51,7 @@ enum class SamplerType
 	INVALID
 };
 
-struct Sampler : GraphicsApiResource
+struct Sampler : GraphicsResource
 {
 	SamplerDesc desc;
 };

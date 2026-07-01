@@ -1,20 +1,20 @@
 #include "Graphics/RenderBackend/Vulkan/VulkanDescriptorSet.h"
 
-#include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.h"
+#include "Graphics/RenderBackend/Vulkan/VulkanContext.h"
 
-void VulkanDescriptorSet::destroy()
+void VulkanDescriptorSet::Destroy(const RenderBackendContext& context)
 {
 	/* Actual descriptor set destruction is done when calling vkDestroyDescriptorPool */
 }
 
-void VulkanDescriptorSetLayout::destroy()
+void VulkanDescriptorSetLayout::Destroy(const RenderBackendContext& context)
 {
-	VkDevice device = VulkanRenderBackend::getVulkanContext().device;
-	vkDestroyDescriptorSetLayout(device, descriptorSetLayout, nullptr);
+	const VulkanContext& vulkanContext = static_cast<const VulkanContext&>(context);
+	vkDestroyDescriptorSetLayout(vulkanContext.device, descriptorSetLayout, nullptr);
 }
 
-void VulkanDescriptorPool::destroy()
+void VulkanDescriptorPool::Destroy(const RenderBackendContext& context)
 {
-	VkDevice device = VulkanRenderBackend::getVulkanContext().device;
-	vkDestroyDescriptorPool(device, descriptorPool, nullptr);
+	const VulkanContext& vulkanContext = static_cast<const VulkanContext&>(context);
+	vkDestroyDescriptorPool(vulkanContext.device, descriptorPool, nullptr);
 }

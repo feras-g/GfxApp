@@ -2,18 +2,25 @@
 
 #ifdef ENGINE_PLATFORM_VULKAN
 
-#include <Graphics/RenderBackend/Vulkan/CommonIncludes.h>
+#include "Core/Include/Engine/PlatformDefinitions.h"
+
+#include "Graphics/RenderBackend/RenderBackendContext.hpp"
+#include "Graphics/GraphicsEnums.hpp"
 
 #include <typeindex>
-#include <typeinfo>
+#include <array>
+#include <vector>
+#include <span>
 #include <unordered_map>
+#include <unordered_set>
+#include <string>
 
 /*
 * Holds the common objects related to a Vulkan context
 * i.e device, physical device, instance and queue objects
 */
 
-class VulkanContext
+class VulkanContext : public RenderBackendContext
 {
 public:
 	static constexpr uint32_t VK_API_VERSION = VK_MAKE_VERSION(1, 3, 1);

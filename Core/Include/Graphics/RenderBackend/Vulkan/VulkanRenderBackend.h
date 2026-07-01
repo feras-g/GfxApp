@@ -11,6 +11,14 @@
 #include "Graphics/Shader.hpp"
 #include "Graphics/Swapchain.hpp"
 #include "Graphics/Pipeline.hpp"
+#include "VulkanCommandBuffer.hpp"
+#include "VulkanBuffer.h"
+#include "VulkanTexture.h"
+#include "VulkanGraphicsPipeline.h"
+#include "VulkanShader.h"
+#include "VulkanSampler.h"
+#include "VulkanDescriptorSet.h"
+#include "VulkanComputePipeline.hpp"
 
 class VulkanRenderBackend : public RenderBackend
 {
@@ -72,10 +80,7 @@ public:
     virtual void* MapBuffer(Buffer& buffer, uint64_t offsetBytes, uint64_t sizeBytes) final override;
     virtual void UnmapBuffer(Buffer& buffer) final override;
 
-    static VulkanContext getVulkanContext();
-
-    // TODO : REMOVE
-    VkSampler tempSampler;
+    VulkanContext GetVulkanContext() const;
 
 	~VulkanRenderBackend() final override;
 protected:
@@ -105,17 +110,19 @@ protected:
     ResourceHandle CreateVulkanDescriptorSet(const char* debugName, DescriptorSet& descriptorSet);
     ResourceHandle CreateVulkanDescriptorPool(const char* debugName, const DescriptorPoolDesc& desc);
     virtual void UpdateVulkanDescriptorSet(const VulkanDescriptorSet& vulkanDescriptorSet, const DescriptorSet& descriptorSet);
+
     
-    static inline bool CreateVulkanContext();
-    static inline VulkanContext m_VulkanContext;
-    static inline bool isVulkanContextCreated = false;
+    bool CreateVulkanContext();
+    VulkanContext m_VulkanContext;
+    bool isVulkanContextCreated = false;
+
 	/*
      *	A Frame describes the set of rendering resources that the GPU and CPU can work on.
      */
 	struct Frame
 	{
 		/* Stores the command buffers for each queue family */
-        std::array<VkCommandBuffer, QueueFamily::QF_COUNT> cmdBuffer = { VK_NULL_HANDLE };
+        std::array<ResourceHandle, QueueFamily::QF_COUNT> cmdBufferHandle = { ResourceHandle::InvalidHandle() };
         std::array<VkCommandPool, QueueFamily::QF_COUNT> cmdPool = { VK_NULL_HANDLE };
 
 		/* Signaled by vkAcquireNextImageKHR when a presentable image is acquired/available */
@@ -130,6 +137,8 @@ protected:
 
     std::array<VkCommandPool, QueueFamily::QF_COUNT> singleUseCmdBufferPool = { VK_NULL_HANDLE };
     std::array<VkCommandBuffer, QueueFamily::QF_COUNT> singleUseCmdBuffer = { VK_NULL_HANDLE };
+    std::array<ResourceHandle, QueueFamily::QF_COUNT> singleUseCmdBufferHandle = { ResourceHandle::InvalidHandle() };
+
     VkFence singleUseCmdBufferFence = VK_NULL_HANDLE;
 
 	/* 
@@ -137,7 +146,7 @@ protected:
      */
     bool createVulkanFrames();
 	std::array<Frame, NUM_FRAMES_IN_FLIGHT> m_frames;
-    constexpr Frame& getCurrentFrame() { return m_frames[m_CurrentFrameIndex]; };
+    constexpr Frame& GetCurrentFrame() { return m_frames[m_CurrentFrameIndex]; };
 
     /* Holds the handles of all created vulkan graphics resources */
     ResourceManager<VulkanTexture> m_TextureManager;
@@ -149,6 +158,7 @@ protected:
     ResourceManager<VulkanDescriptorSet> m_DescriptorSetManager;
     ResourceManager<VulkanDescriptorSetLayout> m_DescriptorSetLayoutManager;
     ResourceManager<VulkanDescriptorPool> m_DescriptorPoolManager;
+    ResourceManager<VulkanCommandBuffer> m_CommandBufferManager;
 };
 
 /* Helper functions converting generic graphics enum values to Vulkan

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Graphics/GraphicsApiResource.hpp>
+#include <Graphics/GraphicsResource.hpp>
 #include <Graphics/GraphicsEnums.hpp>
 
 static constexpr const char* defaultShaderEntryPointName = "main";
@@ -11,7 +11,7 @@ struct ShaderDesc
 	const char* shaderFilename = nullptr;
 };
 
-struct Shader : GraphicsApiResource
+struct Shader : GraphicsResource
 {
 	ShaderDesc desc;
 };

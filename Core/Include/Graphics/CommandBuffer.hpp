@@ -1,7 +1,7 @@
 #pragma once
 
-#include <Graphics/GraphicsApiResource.hpp>
+#include <Graphics/GraphicsResource.hpp>
 
-struct CommandBuffer : GraphicsApiResource
+struct CommandBuffer : GraphicsResource
 {
 };

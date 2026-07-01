@@ -25,24 +25,20 @@ bool VulkanRenderBackend::Init()
 void VulkanRenderBackend::Cleanup()
 {
 	vkDeviceWaitIdle(m_VulkanContext.device);
-	vkDestroySwapchainKHR(m_VulkanContext.device, m_vkSwapchain->swapchain, nullptr);
-	for (uint32_t i = 0; i < m_vkSwapchain->images.size(); i++)
-	{
-		vkDestroyImageView(m_VulkanContext.device, m_vkSwapchain->imageViews[i], nullptr);
-	}
+	m_vkSwapchain->Destroy(m_VulkanContext);
 
 	vkDestroySurfaceKHR(m_VulkanContext.instance, m_vkSwapchain->surface, nullptr);
 	m_deletionQueue.execute();
 
-	m_TextureManager.DestroyAll();
-	m_GraphicsPipelineManager.DestroyAll();
-	m_BufferManager.DestroyAll();
-	m_ShaderManager.DestroyAll();
-	m_SamplerManager.DestroyAll();
-	m_ComputePipelineManager.DestroyAll();
-	m_DescriptorSetManager.DestroyAll();
-	m_DescriptorSetLayoutManager.DestroyAll();
-	m_DescriptorPoolManager.DestroyAll();
+	m_TextureManager.DestroyAll(m_VulkanContext);
+	m_GraphicsPipelineManager.DestroyAll(m_VulkanContext);
+	m_BufferManager.DestroyAll(m_VulkanContext);
+	m_ShaderManager.DestroyAll(m_VulkanContext);
+	m_SamplerManager.DestroyAll(m_VulkanContext);
+	m_ComputePipelineManager.DestroyAll(m_VulkanContext);
+	m_DescriptorSetManager.DestroyAll(m_VulkanContext);
+	m_DescriptorSetLayoutManager.DestroyAll(m_VulkanContext);
+	m_DescriptorPoolManager.DestroyAll(m_VulkanContext);
 
 	vkDestroyDevice(m_VulkanContext.device, nullptr);
 
@@ -79,7 +75,7 @@ void VulkanRenderBackend::CopyBuffer(const Buffer& src, const Buffer& dst, uint6
 
 	CommandBuffer cmdBuffer;
 	BeginSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_TRANSFER);
-	vkCmdCopyBuffer2(*static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr()), &copyBufferInfo);
+	vkCmdCopyBuffer2(static_cast<VulkanCommandBuffer*>(cmdBuffer.GetImpl())->commandBuffer, &copyBufferInfo);
 	submitSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_TRANSFER);
 }
 
@@ -91,7 +87,7 @@ bool VulkanRenderBackend::CreateSwapchain(Swapchain& swapchain, WindowHandle win
 	}
 
 	VkResult res = VK_SUCCESS;
-	VkSwapchainKHR oldSwapchain = m_vkSwapchain->swapchain;
+	VulkanSwapchain oldSwapchain = *m_vkSwapchain;
 
 	if (m_vkSwapchain->surface == VK_NULL_HANDLE)
 	{
@@ -126,21 +122,17 @@ bool VulkanRenderBackend::CreateSwapchain(Swapchain& swapchain, WindowHandle win
 		swapchainCreateInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
 		swapchainCreateInfo.presentMode = VK_PRESENT_MODE_IMMEDIATE_KHR;
 		swapchainCreateInfo.clipped = VK_TRUE;
-		swapchainCreateInfo.oldSwapchain = oldSwapchain;
+		swapchainCreateInfo.oldSwapchain = oldSwapchain.swapchain;
 
 		VK_ASSERT_SUCCESS(res = vkCreateSwapchainKHR(m_VulkanContext.device, &swapchainCreateInfo, nullptr, &m_vkSwapchain->swapchain));
-		/* Destroy old swapchain in case we recreated it */
-		if (oldSwapchain != VK_NULL_HANDLE)
+		
+		/* Destroy old swapchain */
+		if (oldSwapchain.swapchain != VK_NULL_HANDLE)
 		{
-			for (uint32_t i = 0; i < m_vkSwapchain->imageViews.size(); i++)
-			{
-				vkDestroyImageView(m_VulkanContext.device, m_vkSwapchain->imageViews[i], nullptr);
-			}
-			m_vkSwapchain->imageViews.clear();
-			vkDestroySwapchainKHR(m_VulkanContext.device, oldSwapchain, nullptr);
+			oldSwapchain.Destroy(m_VulkanContext);
 		}
 
-		// Get presentable images
+		/* Get swapchain images */
 		uint32_t image_count;
 		VK_ASSERT_SUCCESS(res = vkGetSwapchainImagesKHR(m_VulkanContext.device, m_vkSwapchain->swapchain, &image_count, nullptr));
 
@@ -183,7 +175,7 @@ bool VulkanRenderBackend::CreateSwapchain(Swapchain& swapchain, WindowHandle win
 			swapchainColorAttachment.desc.height = swapchain.desc.height;
 			swapchainColorAttachment.desc.format = swapchain.desc.format;
 			swapchainColorAttachment.desc.imageUsage = ImageUsage::USAGE_COLOR_ATTACHMENT;
-			swapchainColorAttachment.SetGfxApiResourceHandle(CreateVulkanImage(swapchainColorAttachment.debugName, swapchainColorAttachment.desc));
+			swapchainColorAttachment.handle = CreateVulkanImage(swapchainColorAttachment.debugName, swapchainColorAttachment.desc);
 
 			swapchain.textures.push_back(swapchainColorAttachment);
 		}
@@ -204,7 +196,7 @@ bool VulkanRenderBackend::CreateSwapchain(Swapchain& swapchain, WindowHandle win
 			}
 		}
 
-		swapchain.SetGfxApiResourcePtr(m_vkSwapchain->swapchain);
+		swapchain.SetImpl(m_vkSwapchain.get());
 
 		if (this->swapchain == nullptr)
 		{
@@ -229,7 +221,7 @@ void VulkanRenderBackend::CreateTexture(Texture& texture, void* initialData, uin
 
 	texture.desc.imageUsage = static_cast<ImageUsage>(texture.desc.imageUsage | ImageUsage::USAGE_TRANSFER_DST | ImageUsage::USAGE_STORAGE);
 
-	texture.SetGfxApiResourceHandle(CreateVulkanImage(texture.debugName, texture.desc));
+	texture.handle = CreateVulkanImage(texture.debugName, texture.desc);
 	//LOG_INFO("Texture Handle : {}", texture.GetGfxApiResourceHandle().getHandle());
 
 	VulkanTexture* pVulkanTexture = m_TextureManager.GetResourcePtr(texture.GetGfxApiResourceHandle());
@@ -290,7 +282,7 @@ void VulkanRenderBackend::CreateTexture(Texture& texture, void* initialData, uin
 		imageStagingBuffer.desc.usageFlags = BufferUsage::BU_TRANSFER_SRC;
 		imageStagingBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
 		imageStagingBuffer.desc.sizeBytes = initialDataSize;
-		imageStagingBuffer.SetGfxApiResourceHandle(CreateVulkanBuffer(imageStagingBuffer.debugName, imageStagingBuffer.desc));
+		imageStagingBuffer.handle = CreateVulkanBuffer(imageStagingBuffer.debugName, imageStagingBuffer.desc);
 
 		VulkanBuffer* pVulkanBuffer = m_BufferManager.GetResourcePtr(imageStagingBuffer.GetGfxApiResourceHandle());
 		ENGINE_ASSERT(pVulkanBuffer);
@@ -308,9 +300,11 @@ void VulkanRenderBackend::CreateTexture(Texture& texture, void* initialData, uin
 			.imageOffset { 0,0,0 },
 			.imageExtent { texture.desc.width, texture.desc.height, texture.desc.depth },
 		};
-		vkCmdCopyBufferToImage(*static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr()), pVulkanBuffer->buffer, pVulkanTexture->image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copyRegion);
+
+		VkCommandBuffer vkCommandBuffer = static_cast<VulkanCommandBuffer*>(cmdBuffer.GetImpl())->commandBuffer;
+		vkCmdCopyBufferToImage(vkCommandBuffer, pVulkanBuffer->buffer, pVulkanTexture->image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copyRegion);
 		submitSingleUseCommandBuffer(cmdBuffer, QueueFamily::QF_TRANSFER);
-		m_BufferManager.Destroy(imageStagingBuffer.GetGfxApiResourceHandle());
+		m_BufferManager.Destroy(imageStagingBuffer.GetGfxApiResourceHandle(), m_VulkanContext);
 	}
 
 	// Layout transition
@@ -375,12 +369,12 @@ ResourceHandle VulkanRenderBackend::CreateVulkanBuffer(const char* debugName, Bu
 		.sharingMode = VK_SHARING_MODE_EXCLUSIVE,
 	};
 
-	VulkanBuffer vkBuffer;
+	VulkanBuffer vulkanBuffer;
 
-	VK_ASSERT_SUCCESS(vkCreateBuffer(m_VulkanContext.device, &bufferInfo, nullptr, &vkBuffer.buffer));
+	VK_ASSERT_SUCCESS(vkCreateBuffer(m_VulkanContext.device, &bufferInfo, nullptr, &vulkanBuffer.buffer));
 
 	VkMemoryRequirements bufferMemoryRequirements = {};
-	vkGetBufferMemoryRequirements(m_VulkanContext.device, vkBuffer.buffer, &bufferMemoryRequirements);
+	vkGetBufferMemoryRequirements(m_VulkanContext.device, vulkanBuffer.buffer, &bufferMemoryRequirements);
 
 	VkMemoryPropertyFlags memoryType = ConvertMemoryPropertyFlags(desc.memoryTypeFlags);
 	int32_t memoryTypeIndex = findMemoryTypeIndex(&m_VulkanContext.physicalDeviceMemoryProperties, bufferMemoryRequirements.memoryTypeBits, memoryType);
@@ -395,12 +389,12 @@ ResourceHandle VulkanRenderBackend::CreateVulkanBuffer(const char* debugName, Bu
 	bufferMemoryAllocateInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
 	bufferMemoryAllocateInfo.memoryTypeIndex = memoryTypeIndex;
 	bufferMemoryAllocateInfo.allocationSize = bufferMemoryRequirements.size;
-	VK_ASSERT_SUCCESS(vkAllocateMemory(m_VulkanContext.device, &bufferMemoryAllocateInfo, nullptr, &vkBuffer.memory));
-	VK_ASSERT_SUCCESS(vkBindBufferMemory(m_VulkanContext.device, vkBuffer.buffer, vkBuffer.memory, 0));
+	VK_ASSERT_SUCCESS(vkAllocateMemory(m_VulkanContext.device, &bufferMemoryAllocateInfo, nullptr, &vulkanBuffer.memory));
+	VK_ASSERT_SUCCESS(vkBindBufferMemory(m_VulkanContext.device, vulkanBuffer.buffer, vulkanBuffer.memory, 0));
 
-	m_VulkanContext.SetDebugName(vkBuffer.buffer, debugName);
+	m_VulkanContext.SetDebugName(vulkanBuffer.buffer, debugName);
 
-	return m_BufferManager.Add(vkBuffer);
+	return m_BufferManager.Add(vulkanBuffer);
 }
 
 ResourceHandle VulkanRenderBackend::CreateVulkanImage(const char* debugName, TextureDesc desc)
@@ -808,7 +802,7 @@ ResourceHandle VulkanRenderBackend::CreateVulkanComputePipeline(const char* debu
 
 void VulkanRenderBackend::CreateDescriptorSetLayout(DescriptorSetLayout& layout)
 {
-	layout.SetGfxApiResourceHandle(CreateVulkanDescriptorSetLayout(layout.debugName, layout));
+	layout.handle = CreateVulkanDescriptorSetLayout(layout.debugName, layout);
 }
 
 ResourceHandle VulkanRenderBackend::CreateVulkanDescriptorSetLayout(const char* debugName, const DescriptorSetLayout& layout)
@@ -875,7 +869,7 @@ ResourceHandle VulkanRenderBackend::CreateVulkanDescriptorSet(const char* debugN
 	if (not descriptorSet.GetLayout().GetGfxApiResourceHandle().IsValid())
 	{
 		std::string layoutDebugName = std::string(debugName) + " Descriptor Set Layout";
-		descriptorSet.GetLayout().SetGfxApiResourceHandle(CreateVulkanDescriptorSetLayout(layoutDebugName.c_str(), descriptorSet.GetLayout()));
+		descriptorSet.GetLayout().handle = CreateVulkanDescriptorSetLayout(layoutDebugName.c_str(), descriptorSet.GetLayout());
 	}
 	
 	VulkanDescriptorSetLayout* pVulkanDescriptorSetLayout = m_DescriptorSetLayoutManager.GetResourcePtr(descriptorSet.GetLayout().GetGfxApiResourceHandle());
@@ -1020,7 +1014,7 @@ void VulkanRenderBackend::UpdateVulkanDescriptorSet(const VulkanDescriptorSet& v
 
 void VulkanRenderBackend::CreateBuffer(Buffer& buffer)
 {
-	buffer.SetGfxApiResourceHandle(CreateVulkanBuffer(buffer.debugName, buffer.desc));
+	buffer.handle = CreateVulkanBuffer(buffer.debugName, buffer.desc);
 	VulkanBuffer* pVulkanBuffer = m_BufferManager.GetResourcePtr(buffer.GetGfxApiResourceHandle());
 	ENGINE_ASSERT(pVulkanBuffer);
 }
@@ -1049,7 +1043,7 @@ void VulkanRenderBackend::CreateBuffer(Buffer& buffer, const void* data, uint64_
 		stagingBuffer.desc.usageFlags = BufferUsage::BU_TRANSFER_SRC;
 		stagingBuffer.desc.memoryTypeFlags = MemoryType::MEMORY_TYPE_HOST_VISIBLE;
 
-		stagingBuffer.SetGfxApiResourceHandle(CreateVulkanBuffer(stagingBuffer.debugName, stagingBuffer.desc));
+		stagingBuffer.handle = CreateVulkanBuffer(stagingBuffer.debugName, stagingBuffer.desc);
 		VulkanBuffer * pVulkanStagingBuffer = m_BufferManager.GetResourcePtr(stagingBuffer.GetGfxApiResourceHandle());
 		ENGINE_ASSERT(pVulkanStagingBuffer);
 
@@ -1066,7 +1060,7 @@ bool VulkanRenderBackend::CreateShader(Shader& shader)
 {
 	if (not m_ShaderManager.Exists(shader.GetGfxApiResourceHandle()))
 	{
-		shader.SetGfxApiResourceHandle(CreateVulkanShaderModule(shader.debugName, shader.desc));
+		shader.handle = CreateVulkanShaderModule(shader.debugName, shader.desc);
 
 		if (not shader.GetGfxApiResourceHandle().IsValid())
 		{
@@ -1088,24 +1082,26 @@ CommandBuffer VulkanRenderBackend::BeginFrameCommandBuffer(QueueFamily queueFami
 {
 	ENGINE_ASSERT(queueFamily < QueueFamily::QF_COUNT);
 
-	Frame& frame = getCurrentFrame();
+	Frame& frame = GetCurrentFrame();
 
-	CommandBuffer cmdBuffer;
 
-	const uint32_t familyIndex = m_VulkanContext.queueFamilyIndices[queueFamily];
+	const uint32_t queuelFamilyIndex = m_VulkanContext.queueFamilyIndices[queueFamily];
 
+	VulkanCommandBuffer* pVulkanCommandBuffer = m_CommandBufferManager.GetResourcePtr(frame.cmdBufferHandle[queuelFamilyIndex]);
 	/* Make sure the next command buffer to be recorded is available */
-	VkResult result = vkWaitForFences(m_VulkanContext.device, 1, &frame.cmdBufferCompletedExecutionFence[familyIndex], VK_TRUE, UINT64_MAX);
+	VkResult result = vkWaitForFences(m_VulkanContext.device, 1, &frame.cmdBufferCompletedExecutionFence[queuelFamilyIndex], VK_TRUE, UINT64_MAX);
 	ENGINE_ASSERT(VK_SUCCESS == result);
 	/* Fence must be in an unsignaled state */
-	result = vkResetFences(m_VulkanContext.device, 1, &frame.cmdBufferCompletedExecutionFence[familyIndex]);
+	result = vkResetFences(m_VulkanContext.device, 1, &frame.cmdBufferCompletedExecutionFence[queuelFamilyIndex]);
 	ENGINE_ASSERT(VK_SUCCESS == result);
-	cmdBuffer.SetGfxApiResourcePtr(&frame.cmdBuffer[familyIndex]);
 
 	VkCommandBufferBeginInfo beginInfo = {};
 	beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
 	beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-	VK_ASSERT_SUCCESS(vkBeginCommandBuffer(frame.cmdBuffer[familyIndex], &beginInfo));
+	VK_ASSERT_SUCCESS(vkBeginCommandBuffer(pVulkanCommandBuffer->commandBuffer, &beginInfo));
+
+	CommandBuffer cmdBuffer;
+	cmdBuffer.SetImpl(pVulkanCommandBuffer);
 
 	return cmdBuffer;
 }
@@ -1114,7 +1110,7 @@ void VulkanRenderBackend::submitFrameCommandBuffer(QueueFamily queueFamily)
 {
 	ENGINE_ASSERT(queueFamily < QueueFamily::QF_COUNT);
 
-	Frame& frame = getCurrentFrame();
+	Frame& frame = GetCurrentFrame();
 
 	VkImageMemoryBarrier transitionToPresent = {};
 	transitionToPresent.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
@@ -1132,7 +1128,9 @@ void VulkanRenderBackend::submitFrameCommandBuffer(QueueFamily queueFamily)
 	transitionToPresent.subresourceRange.layerCount = 1;
 	const uint32_t familyIndex = m_VulkanContext.queueFamilyIndices[queueFamily];
 
-	VkCommandBuffer& cmdBuffer = frame.cmdBuffer[familyIndex];
+	VulkanCommandBuffer* pVulkanCommandBuffer = m_CommandBufferManager.GetResourcePtr(frame.cmdBufferHandle[familyIndex]);
+
+	VkCommandBuffer& cmdBuffer = pVulkanCommandBuffer->commandBuffer;
 
 	vkCmdPipelineBarrier(cmdBuffer, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, VK_NULL_HANDLE, 0, VK_NULL_HANDLE, 1, &transitionToPresent);
 
@@ -1163,7 +1161,7 @@ void VulkanRenderBackend::submitFrameCommandBuffer(QueueFamily queueFamily)
 
 void VulkanRenderBackend::acquireNextSwapchainImage()
 {
-	Frame& frame = getCurrentFrame();
+	Frame& frame = GetCurrentFrame();
 	
 	VkResult result = VK_ERROR_UNKNOWN;
 	VK_ASSERT_SUCCESS(result = vkAcquireNextImageKHR(m_VulkanContext.device, m_vkSwapchain->swapchain, UINT64_MAX, frame.imageAcquiredSemaphore, VK_NULL_HANDLE, &m_vkSwapchain->acquiredImageIndex));
@@ -1185,12 +1183,14 @@ void VulkanRenderBackend::acquireNextSwapchainImage()
 	transitionToColorAttachment.subresourceRange.layerCount = 1;
 
 	const uint32_t familyIndex = m_VulkanContext.queueFamilyIndices[QueueFamily::QF_GRAPHICS];
-	vkCmdPipelineBarrier(getCurrentFrame().cmdBuffer[familyIndex], VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0, 0, VK_NULL_HANDLE, 0, VK_NULL_HANDLE, 1, &transitionToColorAttachment);
+	VulkanCommandBuffer* pVulkanCommandBuffer = m_CommandBufferManager.GetResourcePtr(GetCurrentFrame().cmdBufferHandle[familyIndex]);
+
+	vkCmdPipelineBarrier(pVulkanCommandBuffer->commandBuffer, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0, 0, VK_NULL_HANDLE, 0, VK_NULL_HANDLE, 1, &transitionToColorAttachment);
 }
 
 void VulkanRenderBackend::presentSwapchainImage()
 {
-	Frame& frame = getCurrentFrame();
+	Frame& frame = GetCurrentFrame();
 
 	VkPresentInfoKHR presentInfo = {};
 	presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
@@ -1279,7 +1279,10 @@ void VulkanRenderBackend::beginRenderPass(const std::span<RenderPassAttachment>&
 	renderingInfo.pDepthAttachment = hasDepthAttachment ? &depthAttachment : VK_NULL_HANDLE;
 	renderingInfo.pStencilAttachment = hasStencilAttachment ? &stencilAttachment : VK_NULL_HANDLE;
 	const uint32_t familyIndex = m_VulkanContext.queueFamilyIndices[QueueFamily::QF_GRAPHICS];
-	vkCmdBeginRendering(getCurrentFrame().cmdBuffer[familyIndex], &renderingInfo);
+
+	VulkanCommandBuffer* pVulkanCommandBuffer = m_CommandBufferManager.GetResourcePtr(GetCurrentFrame().cmdBufferHandle[familyIndex]);
+
+	vkCmdBeginRendering(pVulkanCommandBuffer->commandBuffer, &renderingInfo);
 }
 
 void VulkanRenderBackend::BeginRenderPassSwapchain()
@@ -1313,14 +1316,16 @@ void VulkanRenderBackend::BeginRenderPassSwapchain()
 
 	const uint32_t familyIndex = m_VulkanContext.queueFamilyIndices[QueueFamily::QF_GRAPHICS];
 
-	vkCmdBeginRendering(getCurrentFrame().cmdBuffer[familyIndex], &renderingInfo);
+	VulkanCommandBuffer* pVulkanCommandBuffer = m_CommandBufferManager.GetResourcePtr(GetCurrentFrame().cmdBufferHandle[familyIndex]);
+	vkCmdBeginRendering(pVulkanCommandBuffer->commandBuffer, &renderingInfo);
 }
 
 void VulkanRenderBackend::endRenderPass()
 {
 	const uint32_t familyIndex = m_VulkanContext.queueFamilyIndices[QueueFamily::QF_GRAPHICS];
 
-	vkCmdEndRendering(getCurrentFrame().cmdBuffer[familyIndex]);
+	VulkanCommandBuffer* pVulkanCommandBuffer = m_CommandBufferManager.GetResourcePtr(GetCurrentFrame().cmdBufferHandle[familyIndex]);
+	vkCmdEndRendering(pVulkanCommandBuffer->commandBuffer);
 }
 
 void VulkanRenderBackend::AddImageMemoryBarrier(CommandBuffer& cmdBuffer, Texture& texture, ImageLayout newImageLayout)
@@ -1354,17 +1359,17 @@ void VulkanRenderBackend::AddImageMemoryBarrier(CommandBuffer& cmdBuffer, Textur
 	barrier.subresourceRange.baseMipLevel = 0;
 	barrier.subresourceRange.levelCount = VK_REMAINING_MIP_LEVELS;
 
-	VkCommandBuffer* pVkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr());
-	ENGINE_ASSERT(pVkCmdBuffer);
-	vkCmdPipelineBarrier(*pVkCmdBuffer, GetPipelineStageFromLayout(oldLayout), GetPipelineStageFromLayout(newLayout), 0, 0, VK_NULL_HANDLE, 0, VK_NULL_HANDLE, 1, &barrier);
+	VkCommandBuffer vkCmdBuffer = static_cast<VulkanCommandBuffer*>(cmdBuffer.GetImpl())->commandBuffer;
+	ENGINE_ASSERT(vkCmdBuffer);
+	vkCmdPipelineBarrier(vkCmdBuffer, GetPipelineStageFromLayout(oldLayout), GetPipelineStageFromLayout(newLayout), 0, 0, VK_NULL_HANDLE, 0, VK_NULL_HANDLE, 1, &barrier);
 	pVulkanTexture->imageLayout = newLayout;
 	texture.desc.imageLayout = newImageLayout;
 }
 
 void VulkanRenderBackend::AddExecutionDependency(CommandBuffer& cmdBuffer, PipelineStage srcStage, PipelineStage dstStage)
 {
-	VkCommandBuffer* pVkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr());
-	ENGINE_ASSERT(pVkCmdBuffer);
+	VkCommandBuffer vkCmdBuffer = static_cast<VulkanCommandBuffer*>(cmdBuffer.GetImpl())->commandBuffer;
+	ENGINE_ASSERT(vkCmdBuffer);
 
 	VkMemoryBarrier2 executionDependency = {};
 	executionDependency.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2;
@@ -1378,7 +1383,7 @@ void VulkanRenderBackend::AddExecutionDependency(CommandBuffer& cmdBuffer, Pipel
 	dependencyInfo.memoryBarrierCount = 1u;
 	dependencyInfo.pMemoryBarriers = &executionDependency;
 
-	vkCmdPipelineBarrier2(*pVkCmdBuffer, &dependencyInfo);
+	vkCmdPipelineBarrier2(vkCmdBuffer, &dependencyInfo);
 }
 
 void VulkanRenderBackend::WaitIdleGPU()
@@ -1390,24 +1395,22 @@ void VulkanRenderBackend::WaitIdleGPU()
 
 void VulkanRenderBackend::BindPipeline(const CommandBuffer& cmdBuffer, const GraphicsPipeline& graphicsPipeline)
 {
-	const VkCommandBuffer* pVkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr());
-	ENGINE_ASSERT(pVkCmdBuffer);
-	const VkCommandBuffer vkCmdBuffer = *pVkCmdBuffer;
+	const VkCommandBuffer vkCmdBuffer = static_cast<VulkanCommandBuffer*>(cmdBuffer.GetImpl())->commandBuffer;
+	ENGINE_ASSERT(vkCmdBuffer);
 	VulkanGraphicsPipeline * pVulkanGfxPipeline = m_GraphicsPipelineManager.GetResourcePtr(graphicsPipeline.GetGfxApiResourceHandle());
 	ENGINE_ASSERT(pVulkanGfxPipeline);
 
-	vkCmdBindPipeline(*pVkCmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pVulkanGfxPipeline->pipeline);
+	vkCmdBindPipeline(vkCmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pVulkanGfxPipeline->pipeline);
 }
 
 void VulkanRenderBackend::BindPipeline(const CommandBuffer& cmdBuffer, const ComputePipeline& computePipeline)
 {
-	const VkCommandBuffer* pVkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr());
-	ENGINE_ASSERT(pVkCmdBuffer);
-	const VkCommandBuffer vkCmdBuffer = *pVkCmdBuffer;
+	const VkCommandBuffer vkCmdBuffer = static_cast<VulkanCommandBuffer*>(cmdBuffer.GetImpl())->commandBuffer;
+	ENGINE_ASSERT(vkCmdBuffer);
 	VulkanComputePipeline* pVulkanComputePipeline = m_ComputePipelineManager.GetResourcePtr(computePipeline.GetGfxApiResourceHandle());
 	ENGINE_ASSERT(pVulkanComputePipeline);
 
-	vkCmdBindPipeline(*pVkCmdBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, pVulkanComputePipeline->pipeline);
+	vkCmdBindPipeline(vkCmdBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, pVulkanComputePipeline->pipeline);
 }
 
 bool VulkanRenderBackend::RecompileShader(const char* shaderFilename)
@@ -1432,21 +1435,21 @@ bool VulkanRenderBackend::RecompileShader(const char* shaderFilename)
 void VulkanRenderBackend::BindVertexBuffer(const CommandBuffer& cmdBuffer, const Buffer& vertexBuffer)
 {
 	ENGINE_ASSERT((vertexBuffer.desc.usageFlags & BufferUsage::BU_VERTEX_BUFFER) == BufferUsage::BU_VERTEX_BUFFER);
-	const VkCommandBuffer* pVkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr());
-	ENGINE_ASSERT(pVkCmdBuffer);
+	const VkCommandBuffer vkCmdBuffer = static_cast<VulkanCommandBuffer*>(cmdBuffer.GetImpl())->commandBuffer;
+	ENGINE_ASSERT(vkCmdBuffer);
 
 	VulkanBuffer * pVulkanBuffer = m_BufferManager.GetResourcePtr(vertexBuffer.GetGfxApiResourceHandle());
 	ENGINE_ASSERT(pVulkanBuffer);
 
 	const VkDeviceSize offset = 0;
-	vkCmdBindVertexBuffers(*pVkCmdBuffer, 0, 1, &pVulkanBuffer->buffer, &offset);
+	vkCmdBindVertexBuffers(vkCmdBuffer, 0, 1, &pVulkanBuffer->buffer, &offset);
 }
 
 void VulkanRenderBackend::BindIndexBuffer(const CommandBuffer& cmdBuffer, const Buffer& indexBuffer)
 {
 	ENGINE_ASSERT((indexBuffer.desc.usageFlags & BufferUsage::BU_INDEX_BUFFER) == BufferUsage::BU_INDEX_BUFFER);
-	const VkCommandBuffer* pVkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr());
-	ENGINE_ASSERT(pVkCmdBuffer);
+	const VkCommandBuffer vkCmdBuffer = static_cast<VulkanCommandBuffer*>(cmdBuffer.GetImpl())->commandBuffer;
+	ENGINE_ASSERT(vkCmdBuffer);
 
 	VulkanBuffer* pVulkanBuffer = m_BufferManager.GetResourcePtr(indexBuffer.GetGfxApiResourceHandle());
 	ENGINE_ASSERT(pVulkanBuffer);
@@ -1454,13 +1457,13 @@ void VulkanRenderBackend::BindIndexBuffer(const CommandBuffer& cmdBuffer, const 
 	const VkDeviceSize offset = 0;
 	VkIndexType indexType = VK_INDEX_TYPE_UINT32;
 
-	vkCmdBindIndexBuffer(*pVkCmdBuffer, pVulkanBuffer->buffer, offset, indexType);
+	vkCmdBindIndexBuffer(vkCmdBuffer, pVulkanBuffer->buffer, offset, indexType);
 }
 
 void VulkanRenderBackend::BindDescriptorSet(const CommandBuffer& cmdBuffer, uint32_t setIndex, const GraphicsPipeline& graphicsPipeline, const DescriptorSet& descriptorSet)
 {
-	const VkCommandBuffer* pVkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr());
-	ENGINE_ASSERT(pVkCmdBuffer);
+	const VkCommandBuffer vkCmdBuffer = static_cast<VulkanCommandBuffer*>(cmdBuffer.GetImpl())->commandBuffer;
+	ENGINE_ASSERT(vkCmdBuffer);
 
 	VulkanGraphicsPipeline* pVulkanGfxPipeline = m_GraphicsPipelineManager.GetResourcePtr(graphicsPipeline.GetGfxApiResourceHandle());
 	ENGINE_ASSERT(pVulkanGfxPipeline);
@@ -1470,13 +1473,13 @@ void VulkanRenderBackend::BindDescriptorSet(const CommandBuffer& cmdBuffer, uint
 
 	ENGINE_ASSERT(descriptorSet.isUpdated == true); // Descriptor set needs to be updated before binding it
 
-	vkCmdBindDescriptorSets(*pVkCmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pVulkanGfxPipeline->pipelineLayout, setIndex, 1, &pVulkanDescriptorSet->descriptorSet, 0, nullptr);
+	vkCmdBindDescriptorSets(vkCmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pVulkanGfxPipeline->pipelineLayout, setIndex, 1, &pVulkanDescriptorSet->descriptorSet, 0, nullptr);
 }
 
 void VulkanRenderBackend::BindDescriptorSet(const CommandBuffer& cmdBuffer, uint32_t setIndex, const ComputePipeline& graphicsPipeline, const DescriptorSet& descriptorSet)
 {
-	const VkCommandBuffer* pVkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr());
-	ENGINE_ASSERT(pVkCmdBuffer);
+	const VkCommandBuffer vkCmdBuffer = static_cast<VulkanCommandBuffer*>(cmdBuffer.GetImpl())->commandBuffer;
+	ENGINE_ASSERT(vkCmdBuffer);
 
 	VulkanComputePipeline* pVulkanComputePipeline = m_ComputePipelineManager.GetResourcePtr(graphicsPipeline.GetGfxApiResourceHandle());
 	ENGINE_ASSERT(pVulkanComputePipeline);
@@ -1485,33 +1488,35 @@ void VulkanRenderBackend::BindDescriptorSet(const CommandBuffer& cmdBuffer, uint
 	ENGINE_ASSERT(pVulkanDescriptorSet);
 
 	ENGINE_ASSERT(descriptorSet.isUpdated == true); // Descriptor set needs to be updated before binding it
-	vkCmdBindDescriptorSets(*pVkCmdBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, pVulkanComputePipeline->pipelineLayout, setIndex, 1, &pVulkanDescriptorSet->descriptorSet, 0, nullptr);
+	vkCmdBindDescriptorSets(vkCmdBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, pVulkanComputePipeline->pipelineLayout, setIndex, 1, &pVulkanDescriptorSet->descriptorSet, 0, nullptr);
 }
 
 void VulkanRenderBackend::Draw(uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex, uint32_t firstInstance)
 {
 	const uint32_t familyIndex = m_VulkanContext.queueFamilyIndices[QueueFamily::QF_GRAPHICS];
+	VulkanCommandBuffer* pVulkanCommandBuffer = m_CommandBufferManager.GetResourcePtr(GetCurrentFrame().cmdBufferHandle[familyIndex]);
 
-	vkCmdDraw(getCurrentFrame().cmdBuffer[familyIndex], vertexCount, instanceCount, firstVertex, firstInstance);
+	vkCmdDraw(pVulkanCommandBuffer->commandBuffer, vertexCount, instanceCount, firstVertex, firstInstance);
 }
 
 void VulkanRenderBackend::DrawIndexed(uint32_t indexCount, uint32_t instanceCount, uint32_t firstIndex, uint32_t firstInstance)
 {
 	const uint32_t familyIndex = m_VulkanContext.queueFamilyIndices[QueueFamily::QF_GRAPHICS];
+	VulkanCommandBuffer* pVulkanCommandBuffer = m_CommandBufferManager.GetResourcePtr(GetCurrentFrame().cmdBufferHandle[familyIndex]);
 
-	vkCmdDrawIndexed(getCurrentFrame().cmdBuffer[familyIndex], indexCount, instanceCount, firstIndex, 0, firstInstance);
+	vkCmdDrawIndexed(pVulkanCommandBuffer->commandBuffer, indexCount, instanceCount, firstIndex, 0, firstInstance);
 }
 
 void VulkanRenderBackend::Dispatch(const CommandBuffer& cmdBuffer, uint32_t numWorkgroupsX, uint32_t numWorkgroupsY, uint32_t numWorkgroupsZ)
 {
-	const VkCommandBuffer* pVkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr());
-	ENGINE_ASSERT(pVkCmdBuffer);
-	vkCmdDispatch(*pVkCmdBuffer, numWorkgroupsX, numWorkgroupsY, numWorkgroupsZ);
+	const VkCommandBuffer vkCmdBuffer = static_cast<VulkanCommandBuffer*>(cmdBuffer.GetImpl())->commandBuffer;
+	ENGINE_ASSERT(vkCmdBuffer);
+	vkCmdDispatch(vkCmdBuffer, numWorkgroupsX, numWorkgroupsY, numWorkgroupsZ);
 }
 
 bool VulkanRenderBackend::CreateGraphicsPipeline(GraphicsPipeline& graphicsPipeline)
 {
-	graphicsPipeline.SetGfxApiResourceHandle(CreateVulkanGraphicsPipeline(graphicsPipeline.debugName, graphicsPipeline.desc));
+	graphicsPipeline.handle = CreateVulkanGraphicsPipeline(graphicsPipeline.debugName, graphicsPipeline.desc);
 
 	VulkanShader const *vs = m_ShaderManager.GetConstResourcePtr(graphicsPipeline.desc.VS);
 	VulkanShader const* fs = m_ShaderManager.GetConstResourcePtr(graphicsPipeline.desc.FS);
@@ -1523,7 +1528,7 @@ bool VulkanRenderBackend::CreateGraphicsPipeline(GraphicsPipeline& graphicsPipel
 
 void VulkanRenderBackend::CreateComputePipeline(ComputePipeline& computePipeline)
 {
-	computePipeline.SetGfxApiResourceHandle(CreateVulkanComputePipeline(computePipeline.debugName, computePipeline.desc));
+	computePipeline.handle = CreateVulkanComputePipeline(computePipeline.debugName, computePipeline.desc);
 
 	if (computePipeline.IsValid())
 	{
@@ -1534,7 +1539,7 @@ void VulkanRenderBackend::CreateComputePipeline(ComputePipeline& computePipeline
 
 void VulkanRenderBackend::CreateDescriptorSet(DescriptorSet& descriptorSet)
 {
-	descriptorSet.SetGfxApiResourceHandle(CreateVulkanDescriptorSet(descriptorSet.debugName, descriptorSet));
+	descriptorSet.handle = CreateVulkanDescriptorSet(descriptorSet.debugName, descriptorSet);
 }
 
 void VulkanRenderBackend::UpdateDescriptorSet(DescriptorSet& descriptorSet)
@@ -1553,7 +1558,7 @@ void VulkanRenderBackend::GetOrCreateSampler(Sampler& sampler)
 
 	if (cachedTextureSampler.find(hash.value) == cachedTextureSampler.end())
 	{
-		sampler.SetGfxApiResourceHandle(CreateVulkanSampler(sampler.debugName, sampler.desc));
+		sampler.handle = CreateVulkanSampler(sampler.debugName, sampler.desc);
 		cachedTextureSampler[hash.value] = sampler;
 	}
 	else
@@ -1587,8 +1592,9 @@ void VulkanRenderBackend::SetViewports(uint32_t viewportCount, const ViewportDes
 		viewports[i].maxDepth = viewportDescs[i].maxDepth;
 	}
 	const uint32_t familyIndex = m_VulkanContext.queueFamilyIndices[QueueFamily::QF_GRAPHICS];
+	VulkanCommandBuffer* pVulkanCommandBuffer = m_CommandBufferManager.GetResourcePtr(GetCurrentFrame().cmdBufferHandle[familyIndex]);
 
-	vkCmdSetViewport(getCurrentFrame().cmdBuffer[familyIndex], 0, viewportCount, viewports);
+	vkCmdSetViewport(pVulkanCommandBuffer->commandBuffer, 0, viewportCount, viewports);
 }
 
 void VulkanRenderBackend::SetScissors(uint32_t scissorCount, const Rect scissorDescs[MAX_SCISSORS])
@@ -1603,40 +1609,41 @@ void VulkanRenderBackend::SetScissors(uint32_t scissorCount, const Rect scissorD
 		scissors[i].extent.height = scissorDescs[i].height;
 	}
 	const uint32_t familyIndex = m_VulkanContext.queueFamilyIndices[QueueFamily::QF_GRAPHICS];
+	VulkanCommandBuffer* pVulkanCommandBuffer = m_CommandBufferManager.GetResourcePtr(GetCurrentFrame().cmdBufferHandle[familyIndex]);
 
-	vkCmdSetScissor(getCurrentFrame().cmdBuffer[familyIndex], 0, scissorCount, scissors);
+	vkCmdSetScissor(pVulkanCommandBuffer->commandBuffer, 0, scissorCount, scissors);
 }
 
 void VulkanRenderBackend::SetPolygonMode(const CommandBuffer& cmdBuffer, PolygonMode polygonMode)
 {
-	const VkCommandBuffer* pVkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr());
-	ENGINE_ASSERT(pVkCmdBuffer);
-	m_VulkanContext.fpCmdSetPolygonModeEXT(*pVkCmdBuffer, ConvertPolygonMode(polygonMode));
+	const VkCommandBuffer vkCmdBuffer = static_cast<VulkanCommandBuffer*>(cmdBuffer.GetImpl())->commandBuffer;
+	ENGINE_ASSERT(vkCmdBuffer);
+	m_VulkanContext.fpCmdSetPolygonModeEXT(vkCmdBuffer, ConvertPolygonMode(polygonMode));
 }
 
 void VulkanRenderBackend::PushConstants(const CommandBuffer& cmdBuffer, const GraphicsPipeline& pipeline, ShaderStage shaderStages, uint32_t offsetPushConstantRange, uint32_t sizePushConstantRange, void* pushConstantDataPtr)
 {
-	const VkCommandBuffer* pVkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr());
-	ENGINE_ASSERT(pVkCmdBuffer);
+	const VkCommandBuffer vkCmdBuffer = static_cast<VulkanCommandBuffer*>(cmdBuffer.GetImpl())->commandBuffer;
+	ENGINE_ASSERT(vkCmdBuffer);
 
 	VulkanGraphicsPipeline* pVulkanGfxPipeline = m_GraphicsPipelineManager.GetResourcePtr(pipeline.GetGfxApiResourceHandle());
 	ENGINE_ASSERT(pVulkanGfxPipeline);
 
-	vkCmdPushConstants(*pVkCmdBuffer, pVulkanGfxPipeline->pipelineLayout, ConvertShaderStageFlags(shaderStages), offsetPushConstantRange, sizePushConstantRange, pushConstantDataPtr);
+	vkCmdPushConstants(vkCmdBuffer, pVulkanGfxPipeline->pipelineLayout, ConvertShaderStageFlags(shaderStages), offsetPushConstantRange, sizePushConstantRange, pushConstantDataPtr);
 }
 
 void VulkanRenderBackend::PushConstants(const CommandBuffer& cmdBuffer, const ComputePipeline& pipeline, ShaderStage shaderStages, uint32_t offsetPushConstantRange, uint32_t sizePushConstantRange, void const * pushConstantDataPtr)
 {
-	const VkCommandBuffer* pVkCmdBuffer = static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr());
-	ENGINE_ASSERT(pVkCmdBuffer);
+	const VkCommandBuffer vkCmdBuffer = static_cast<VulkanCommandBuffer*>(cmdBuffer.GetImpl())->commandBuffer;
+	ENGINE_ASSERT(vkCmdBuffer);
 
 	VulkanComputePipeline* pVulkanComputePipeline = m_ComputePipelineManager.GetResourcePtr(pipeline.GetGfxApiResourceHandle());
 	ENGINE_ASSERT(pVulkanComputePipeline);
 
-	vkCmdPushConstants(*pVkCmdBuffer, pVulkanComputePipeline->pipelineLayout, ConvertShaderStageFlags(shaderStages), offsetPushConstantRange, sizePushConstantRange, pushConstantDataPtr);
+	vkCmdPushConstants(vkCmdBuffer, pVulkanComputePipeline->pipelineLayout, ConvertShaderStageFlags(shaderStages), offsetPushConstantRange, sizePushConstantRange, pushConstantDataPtr);
 }
 
-VulkanContext VulkanRenderBackend::getVulkanContext()
+VulkanContext VulkanRenderBackend::GetVulkanContext() const
 {
 	ENGINE_ASSERT(isVulkanContextCreated);
 	return m_VulkanContext;
@@ -1871,6 +1878,10 @@ void VulkanRenderBackend::createSingleUseCmdBuffers()
 		allocInfo.commandPool = singleUseCmdBufferPool[queueFamilyIndex];
 		result = vkAllocateCommandBuffers(m_VulkanContext.device, &allocInfo, &singleUseCmdBuffer[queueFamilyIndex]);
 		ENGINE_ASSERT(VK_SUCCESS == result);
+
+		VulkanCommandBuffer vulkanCmdBuffer;
+		vulkanCmdBuffer.commandBuffer = singleUseCmdBuffer[queueFamilyIndex];
+		singleUseCmdBufferHandle[queueFamilyIndex] = m_CommandBufferManager.Add(vulkanCmdBuffer);
 	}
 
 	VkFenceCreateInfo fenceInfo = 
@@ -1892,7 +1903,7 @@ void VulkanRenderBackend::BeginSingleUseCommandBuffer(CommandBuffer& cmdBuffer, 
 
 	const uint32_t familyIndex = m_VulkanContext.queueFamilyIndices[queueFamily];
 
-	cmdBuffer.SetGfxApiResourcePtr(&singleUseCmdBuffer[familyIndex]);
+	cmdBuffer.SetImpl(m_CommandBufferManager.GetResourcePtr(singleUseCmdBufferHandle[familyIndex]));
 
 	VK_ASSERT_SUCCESS(vkResetFences(m_VulkanContext.device, 1, &singleUseCmdBufferFence));
 	VK_ASSERT_SUCCESS(vkBeginCommandBuffer(singleUseCmdBuffer[familyIndex], &beginInfo));
@@ -1902,7 +1913,7 @@ void VulkanRenderBackend::submitSingleUseCommandBuffer(CommandBuffer cmdBuffer, 
 {
 	uint32_t familyIndex = m_VulkanContext.queueFamilyIndices[queueFamily];
 
-	VkCommandBuffer vkCmdBuffer = *static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr());
+	VkCommandBuffer vkCmdBuffer = static_cast<VulkanCommandBuffer*>(cmdBuffer.GetImpl())->commandBuffer;
 
 	VK_ASSERT_SUCCESS(vkEndCommandBuffer(vkCmdBuffer));
 
@@ -1953,7 +1964,9 @@ bool VulkanRenderBackend::createVulkanFrames()
 
 		for (int queueIndex = 0; queueIndex < QueueFamily::QF_COUNT; queueIndex++)
 		{
-			if (frame.cmdBuffer[queueIndex] == VK_NULL_HANDLE)
+			VulkanCommandBuffer* pVulkanCommandBuffer = m_CommandBufferManager.GetResourcePtr(frame.cmdBufferHandle[queueIndex]);
+
+			if (pVulkanCommandBuffer == nullptr)
 			{
 				// One command pool per queue family, per frame
 				VkCommandPoolCreateInfo poolCreateInfo = {};
@@ -1964,13 +1977,18 @@ bool VulkanRenderBackend::createVulkanFrames()
 				ENGINE_ASSERT(VK_SUCCESS == result);
 				pushToDeletionQueue([=]() { vkDestroyCommandPool(m_VulkanContext.device, frame.cmdPool[queueIndex], nullptr); });
 
+				VulkanCommandBuffer vulkanCmdBuffer;
+
 				// One command buffer per queue family, per frame
 				VkCommandBufferAllocateInfo allocInfo = {};
 				allocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
 				allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
 				allocInfo.commandBufferCount = 1;
 				allocInfo.commandPool = frame.cmdPool[queueIndex];
-				result = vkAllocateCommandBuffers(m_VulkanContext.device, &allocInfo, &frame.cmdBuffer[queueIndex]);
+				result = vkAllocateCommandBuffers(m_VulkanContext.device, &allocInfo, &vulkanCmdBuffer.commandBuffer);
+
+				frame.cmdBufferHandle[queueIndex] = m_CommandBufferManager.Add(vulkanCmdBuffer);
+
 				ENGINE_ASSERT(VK_SUCCESS == result);
 			}
 

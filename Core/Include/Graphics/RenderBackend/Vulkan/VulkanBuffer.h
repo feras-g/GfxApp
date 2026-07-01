@@ -4,11 +4,13 @@
 
 #include <Graphics/RenderBackend/Vulkan/CommonIncludes.h>
 
-struct VulkanBuffer : IGraphicsApiResourceWrapper
+class RenderBackendContext;
+
+struct VulkanBuffer : GraphicsResourceImpl
 {
 	VkBuffer buffer = VK_NULL_HANDLE;
 	VkDeviceMemory memory = VK_NULL_HANDLE;
-	void destroy() final override;
+	void Destroy(const RenderBackendContext& context) final override;
 };
 
 #endif // ENGINE_PLATFORM_VULKAN

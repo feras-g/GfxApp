@@ -13,7 +13,7 @@ struct SwapchainDesc
 	ColorSpace colorSpace = ColorSpace::SRGB_NON_LINEAR;
 };
 
-struct Swapchain : GraphicsApiResource
+struct Swapchain : GraphicsResource
 {
 	SwapchainDesc desc;
 	std::vector<Texture> textures; /* One for each color buffer */

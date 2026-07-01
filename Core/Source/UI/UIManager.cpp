@@ -43,7 +43,7 @@ void UIManager::Init(WindowHandle windowHandle, RenderBackend& renderBackend)
 
 #ifdef ENGINE_PLATFORM_VULKAN
     const VulkanRenderBackend& vulkanBackend = static_cast<VulkanRenderBackend&>(renderBackend);
-    const VulkanContext& vkContext = vulkanBackend.getVulkanContext();
+    const VulkanContext& vkContext = vulkanBackend.GetVulkanContext();
 
     std::array<VkDescriptorPoolSize, 1> poolSizes =
     {
@@ -106,7 +106,7 @@ void UIManager::Render(const CommandBuffer& cmdBuffer)
 {
     ImGui::Render();
 #ifdef ENGINE_PLATFORM_VULKAN
-    VkCommandBuffer vkCmdBuffer = *static_cast<VkCommandBuffer*>(cmdBuffer.GetGfxApiResourcePtr());
+    VkCommandBuffer vkCmdBuffer = static_cast<VulkanCommandBuffer*>(cmdBuffer.GetImpl())->commandBuffer;
     ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), vkCmdBuffer);
 #endif // ENGINE_PLATFORM_VULKAN
 }

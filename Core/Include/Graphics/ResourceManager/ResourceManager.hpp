@@ -1,7 +1,9 @@
 #pragma once
 
-#include <Graphics/ResourceManager/ResourceHandle.hpp>
-#include <Utils/Assert.hpp>
+#include "Graphics/ResourceManager/ResourceHandle.hpp"
+#include "Graphics/RenderBackend/RenderBackendContext.hpp"
+
+#include "Utils/Assert.hpp"
 
 #include <vector>
 
@@ -16,8 +18,8 @@ public:
 	T const * GetConstResourcePtr(const ResourceHandle& resourceHandle) const;
 
 	bool Exists(const ResourceHandle& resourceHandle) const;
-	void Destroy(const ResourceHandle& resourceHandle);
-	void DestroyAll();
+	void Destroy(const ResourceHandle& resourceHandle, const RenderBackendContext& context);
+	void DestroyAll(const RenderBackendContext& context);
 protected:
 	std::vector<T> m_Resources;
 
@@ -85,21 +87,21 @@ bool ResourceManager<T>::Exists(const ResourceHandle& resourceHandle) const
 }
 
 template<typename T>
-void ResourceManager<T>::Destroy(const ResourceHandle& resourceHandle)
+void ResourceManager<T>::Destroy(const ResourceHandle& resourceHandle, const RenderBackendContext& context)
 {
 	if (Exists(resourceHandle))
 	{
-		m_Resources[resourceHandle.index].destroy();
+		m_Resources[resourceHandle.index].Destroy(context);
 		m_Resources.erase(m_Resources.begin() + resourceHandle.index);
 	}
 }
 
 template<typename T>
-void ResourceManager<T>::DestroyAll()
+void ResourceManager<T>::DestroyAll(const RenderBackendContext& context)
 {
 	for (T& resource : m_Resources)
 	{
-		resource.destroy();
+		resource.Destroy(context);
 		resource.magicNumber = 0xFFFF;
 	}
 	m_Resources.clear();

@@ -1,12 +1,10 @@
 #include "Graphics/RenderBackend/Vulkan/VulkanBuffer.h"
 
-#include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.h"
-
-void VulkanBuffer::destroy()
+void VulkanBuffer::Destroy(const RenderBackendContext& context)
 {
-	VkDevice device = VulkanRenderBackend::getVulkanContext().device;
-	vkDestroyBuffer(device, buffer, nullptr);
-	vkFreeMemory(device, memory, nullptr);
+	const VulkanContext& vulkanContext = static_cast<const VulkanContext&>(context);
+	vkDestroyBuffer(vulkanContext.device, buffer, nullptr);
+	vkFreeMemory(vulkanContext.device, memory, nullptr);
 	buffer = VK_NULL_HANDLE;
 	memory = VK_NULL_HANDLE;
 }

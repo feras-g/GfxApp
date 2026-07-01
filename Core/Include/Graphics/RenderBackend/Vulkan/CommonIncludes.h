@@ -14,7 +14,7 @@
 
 #include <Graphics/GraphicsConstants.hpp>
 #include <Graphics/RenderBackend/RenderBackend.h>
-#include <Graphics/IGraphicsApiResourceWrapper.h>
+#include <Graphics/GraphicsResourceImpl.hpp>
 #include <Graphics/RenderBackend/Vulkan/VulkanContext.h>
 #include <Graphics/RenderBackend/Vulkan/VulkanGraphicsPipeline.h>
 #include <Graphics/RenderBackend/Vulkan/VulkanShader.h>

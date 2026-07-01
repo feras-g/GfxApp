@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Graphics/GraphicsApiResource.hpp"
+#include "Graphics/GraphicsResource.hpp"
 
 #include "Graphics/Descriptors.hpp"
 #include "Utils/Assert.hpp"
@@ -9,12 +9,12 @@
 #include <utility>
 #include <algorithm>
 
-struct DescriptorSetLayout : GraphicsApiResource
+struct DescriptorSetLayout : GraphicsResource
 {
 	std::vector<DescriptorBinding> bindings;
 };
 
-class DescriptorSet : public GraphicsApiResource
+class DescriptorSet : public GraphicsResource
 {
 public:
 
@@ -164,7 +164,7 @@ struct DescriptorPoolDesc
 	std::vector<DescriptorPoolSize> descriptorCounts;
 };
 
-struct DescriptorPool : GraphicsApiResource
+struct DescriptorPool : GraphicsResource
 {
 	DescriptorPoolDesc desc;
 };

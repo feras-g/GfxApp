@@ -2,7 +2,7 @@
 
 #include <numeric>
 
-#include <Graphics/GraphicsApiResource.hpp>
+#include <Graphics/GraphicsResource.hpp>
 #include <Graphics/GraphicsEnums.hpp>
 #include <Graphics/Sampler.hpp>
 
@@ -21,7 +21,7 @@ struct TextureDesc
 	ImageUsage imageUsage = USAGE_NONE;
 };
 
-struct Texture : GraphicsApiResource
+struct Texture : GraphicsResource
 {
 	TextureDesc desc;
 	Sampler sampler; // optional

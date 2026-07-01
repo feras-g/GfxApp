@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Graphics/GraphicsApiResource.hpp"
+#include "Graphics/GraphicsResource.hpp"
 #include "Graphics/GraphicsEnums.hpp"
 
 #include <numeric>
@@ -30,7 +30,7 @@ struct BufferDesc
 	BufferUsage usageFlags = BU_INVALID;
 };
 
-struct Buffer : GraphicsApiResource
+struct Buffer : GraphicsResource
 {
 	BufferDesc desc;
 

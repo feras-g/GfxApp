@@ -2,12 +2,16 @@
 
 #ifdef ENGINE_PLATFORM_VULKAN
 
-#include <Graphics/RenderBackend/Vulkan/CommonIncludes.h>
+#include "Core/Include/Engine/PlatformDefinitions.h"
 
-struct VulkanSampler : IGraphicsApiResourceWrapper
+#include "Core/Include/Graphics/GraphicsResourceImpl.hpp"
+
+class RenderBackendContext;
+
+struct VulkanSampler : GraphicsResourceImpl
 {
 	VkSampler sampler = VK_NULL_HANDLE;
-	void destroy() final override;
+	void Destroy(const RenderBackendContext& context) final override;
 };
 
 #endif // ENGINE_PLATFORM_VULKAN

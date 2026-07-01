@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include <Graphics/GraphicsApiResource.hpp>
+#include <Graphics/GraphicsResource.hpp>
 #include <Graphics/ResourceManager/ResourceHandle.hpp>
 #include <Graphics/GraphicsPipelineStates.hpp>
 #include <Graphics/DescriptorSet.hpp>
@@ -27,7 +27,7 @@ struct GraphicsPipelineDesc
 	RenderPassDesc renderPassDesc;
 };
 
-struct GraphicsPipeline : GraphicsApiResource
+struct GraphicsPipeline : GraphicsResource
 {
 	GraphicsPipelineDesc desc;
 };
@@ -39,7 +39,7 @@ struct ComputePipelineDesc
 	std::vector<PushConstantRange> pushConstantRanges;
 };
 
-struct ComputePipeline : GraphicsApiResource
+struct ComputePipeline : GraphicsResource
 {
 	ComputePipelineDesc desc;
 };

@@ -1,17 +1,10 @@
 #include "Graphics/RenderBackend/Vulkan/VulkanGraphicsPipeline.h"
 
-#include "Graphics/RenderBackend/Vulkan/VulkanRenderBackend.h"
+#include "Graphics/RenderBackend/Vulkan/VulkanContext.h"
 
-void VulkanGraphicsPipeline::destroy()
+void VulkanGraphicsPipeline::Destroy(const RenderBackendContext& context)
 {
-	VkDevice device = VulkanRenderBackend::getVulkanContext().device;
-	vkDestroyPipeline(device, pipeline, nullptr);
-	vkDestroyPipelineLayout(device, pipelineLayout, nullptr);
-}
-
-void VulkanComputePipeline::destroy()
-{
-	VkDevice device = VulkanRenderBackend::getVulkanContext().device;
-	vkDestroyPipeline(device, pipeline, nullptr);
-	vkDestroyPipelineLayout(device, pipelineLayout, nullptr);
+	const VulkanContext& vulkanContext = static_cast<const VulkanContext&>(context);
+	vkDestroyPipeline(vulkanContext.device, pipeline, nullptr);
+	vkDestroyPipelineLayout(vulkanContext.device, pipelineLayout, nullptr);
 }
