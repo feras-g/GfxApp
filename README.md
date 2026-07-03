@@ -5,7 +5,8 @@ Work in progress Vulkan renderer with a thin abstraction, focusing on engine fea
 ## Instructions
 * git clone
 * git submodule update --init
-* Run GenVS26.bat to generate the Visual Studio 2026 solution
+* Run GenerateSolutionVS26.bat to generate the Visual Studio 2026 solution
+* Run Clean-Build.bat to build the solution
 * In Visual Studio, go to "Projects" folder and set "SceneGraph" project as default project and run. You should see Sponza rendered, ImGui interface with Scene Hierarchy and a skeletal mesh animated.
 * ZSQD to move around, left click to orbit the camera
 * By default the app is in Debug mode with validation layers enabled
