@@ -3,6 +3,7 @@
 
 #include <string>
 
+#include "Core/Include/Graphics/Extent.hpp"
 #include "Core/Include/Graphics/Texture.hpp"
 #include "Core/Include/Graphics/CommandBuffer.hpp"
 #include "Core/Include/Graphics/Semaphore.hpp"
@@ -13,16 +14,21 @@
 * A rendergraph is a higher-level abstraction that represents the entire rendering process as a directed acyclic graph (DAG), where nodes are render passes and edges represent dependencies between them.
 */
 
+// TODO : https://docs.vulkan.org/tutorial/latest/Building_a_Simple_Engine/Engine_Architecture/05_rendering_pipeline.html#_rendergraph_resource_registration_and_pass_definition_interface
+
 class RenderGraph
 {
 public:
 	explicit RenderGraph(RenderBackendContext& context) : renderBackendContext(context) {}
+
+	void AddResource(const std::string& name, Format format, Extent2D extent, ImageUsage usage, ImageLayout initialLayout, ImageLayout finalLayout);
+	void AddPass(const std::string& name, const std::vector<std::string>& inputs, const std::vector<std::string>& outputs, std::function<void(CommandBuffer)> execute);
 private:
 	// Represents an image resource used in the render graph
 	struct Resource
 	{
 		std::string name;				// Human readable name of the resource, used for debugging and referencing in the graph
-		Texture* texture;				// Actual texture resource
+		Texture texture;				// To-be allocated texture resource, created by the render graph
 		ImageLayout initialLayout;		// Expected layout of the resource when the render pass starts
 		ImageLayout finalLayout;		// Required layout of the resource when the render pass finishes
 	};
