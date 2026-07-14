@@ -44,7 +44,7 @@ void SceneGraphSample::SampleInit()
 	m_Scene.Init(renderBackend);
 	m_Scene.LoadModel(renderBackend, { "Assets/Models/sponza-gltf-pbr/sponza.glb" });
 	m_Scene.LoadModel(renderBackend, { "Assets/Models/CesiumMan/CesiumMan.glb" });
-
+    
 	m_Scene.AddDirectionalLight({ 0.8f, 0.8f, 0.8f }, { 0.0f, 1.0f, 0.0f });
 	m_Scene.AddPointLight({ -1.0f, 0.5f, 0.0f }, { 0.0f, 1.0f, 0.0f }, 1.0f);
 	m_Scene.AddPointLight({ -1.0f, 0.5f, 1.0f }, { 1.0f, 1.0f, 0.0f }, 1.0f);
