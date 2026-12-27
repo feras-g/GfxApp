@@ -30,6 +30,7 @@ struct VSOutput
 	[[vk::location(1)]] float3 CameraPosWS : POSITION1;
 	[[vk::location(2)]] float3 NormalWS : NORMAL0;
 	[[vk::location(3)]] float2 TexCoord : TEXCOORD0;
+	[[vk::location(4)]] float4 TangentWS : TANGENT0;
 };
 
 VSOutput main(VSInput input)
@@ -45,8 +46,9 @@ VSOutput main(VSInput input)
         input.Weights.w * joints[int(input.JointIndices.w)].matrix;
 
 	output.PosCS = mul(frameData.viewProjection, mul(worldMatrix, mul(skinMat, float4(input.Pos.xyz, 1.0))));
-	output.NormalWS = input.Normal;
+	output.NormalWS = mul(worldMatrix, mul(skinMat, float4(input.Normal, 0.0))).xyz;
 	output.TexCoord = input.TexCoord;
-	output.PosWS = mul(worldMatrix, float4(input.Pos.xyz, 1.0)).xyz;
+	output.TangentWS = float4(0.0, 0.0, 0.0, 0.0); // No normal mapping on skinned meshes yet
+	output.PosWS = mul(worldMatrix, mul(skinMat, float4(input.Pos.xyz, 1.0))).xyz;
 	return output;
 }

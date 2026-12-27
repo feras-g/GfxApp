@@ -51,6 +51,7 @@ struct MeshGeometryData
 	std::vector<glm::vec3> normals;
 	std::vector<glm::vec2> texcoord_0;
 	std::vector<glm::vec2> texcoord_1;
+	std::vector<glm::vec4> tangents;
 	std::vector<glm::vec4> skinWeights;
 	std::vector<glm::vec4> skinJointIndices;
 
@@ -64,6 +65,7 @@ struct MeshGeometryData
 		normals.clear();
 		texcoord_0.clear();
 		texcoord_1.clear();
+		tangents.clear();
 		skinWeights.clear();
 		skinJointIndices.clear();
 	}
@@ -407,6 +409,7 @@ void GLTFImporter::CreateMeshes(RenderBackend& renderBackend, Model& model)
 				staticMeshVertices[i].normal = geometryData.normals[i];
 				staticMeshVertices[i].texcoord_0 = geometryData.texcoord_0[i];
 				//staticMeshVertices[i].texcoord_1 = geometryData.texcoord_1[i];
+				staticMeshVertices[i].tangent = geometryData.tangents[i];
 			}
 
 			mesh.CreateFromData<StaticMeshVertex::Element>(renderBackend, name, staticMeshVertices, geometryData.indices, geometryData.triangles, geometryData.primitives);
@@ -876,6 +879,7 @@ static void CreateMeshComponent(std::shared_ptr<SceneNode> pOwnerNode, std::shar
 		geometry.normals.resize(geometry.normals.size() + primitive.vertexCount);
 		geometry.texcoord_0.resize(geometry.texcoord_0.size() + primitive.vertexCount);
 		//geometry.texcoord_1.resize(geometry.texcoord_1.size() + primitiveNode.vertexCount);
+		geometry.tangents.resize(geometry.tangents.size() + primitive.vertexCount, glm::vec4(0.0f)); /* Stays 0 if the primitive has no tangents */
 
 		if (cgltfNode.skin != nullptr)
 		{
@@ -904,6 +908,13 @@ static void CreateMeshComponent(std::shared_ptr<SceneNode> pOwnerNode, std::shar
 				for (size_t i = 0; i < attribute.data->count; i++)
 				{
 					cgltf_accessor_read_float(attribute.data, i, &geometry.normals[vertexOffset + i].x, numComponents);
+				}
+			}
+			else if (attribute.type == cgltf_attribute_type_tangent)
+			{
+				for (size_t i = 0; i < attribute.data->count; i++)
+				{
+					cgltf_accessor_read_float(attribute.data, i, &geometry.tangents[vertexOffset + i].x, numComponents);
 				}
 			}
 			else if (attribute.type == cgltf_attribute_type_texcoord)

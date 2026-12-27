@@ -40,12 +40,13 @@ struct Vertex
 
 struct StaticMeshVertex
 {
-	/* Pos + Normal + Texcoord */
+	/* Pos + Normal + Texcoord + Tangent */
 	struct Element
 	{
 		glm::vec3 position{ 0.0f, 0.0f, 0.0f};
 		glm::vec3 normal{ 0.0f, 0.0f, 0.0f };
 		glm::vec2 texcoord_0{ 0.0f, 0.0f };
+		glm::vec4 tangent{ 0.0f, 0.0f, 0.0f, 0.0f };	/* xyz: tangent, w: bitangent sign (+1/-1), 0 if the mesh has no tangents */
 	};
 
 	static inline std::array<VertexInputBindingDesc, 1> bindings
@@ -57,7 +58,7 @@ struct StaticMeshVertex
 		}
 	};
 
-	static inline std::array<VertexInputAttributeDesc, 3> attributes
+	static inline std::array<VertexInputAttributeDesc, 4> attributes
 	{
 		{
 			/* POSITION */
@@ -82,6 +83,14 @@ struct StaticMeshVertex
 				2,
 				offsetof(Element, texcoord_0),
 				Format::R32G32_SFLOAT,
+			},
+
+			/* TANGENT */
+			{
+				0,
+				3,
+				offsetof(Element, tangent),
+				Format::R32G32B32A32_SFLOAT,
 			},
 		}
 	};

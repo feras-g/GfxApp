@@ -44,17 +44,44 @@ void SceneGraphSample::SampleInit()
 	m_Scene.Init(renderBackend);
 	m_Scene.LoadModel(renderBackend, { "Assets/Models/sponza-gltf-pbr/sponza.glb" });
 	m_Scene.LoadModel(renderBackend, { "Assets/Models/CesiumMan/CesiumMan.glb" });
-    
-	m_Scene.AddDirectionalLight({ 0.8f, 0.8f, 0.8f }, { 0.0f, 1.0f, 0.0f });
-	m_Scene.AddPointLight({ -1.0f, 0.5f, 0.0f }, { 0.0f, 1.0f, 0.0f }, 1.0f);
-	m_Scene.AddPointLight({ -1.0f, 0.5f, 1.0f }, { 1.0f, 1.0f, 0.0f }, 1.0f);
-	m_Scene.AddPointLight({ 1.0f, 0.5f, 0.0f }, { 0.0f, 1.0f, 1.0f }, 2.0f);
 
-	m_Scene.AddSpotLight({ 0.0f, 0.8f, 0.0f }, { 1.0f, 0.0f, 0.0f }, {-0.5f, 1.0f, 0.0f},  0.5f, 0.6f);
-	m_Scene.AddSpotLight({ 0.0f, 0.8f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.5f, 1.0f, 0.0f},  0.5f, 0.6f);
-	m_Scene.AddSpotLight({ 0.0f, 0.8f, 0.0f }, { 0.0f, 0.0f, 1.0f }, { 0.0f, 1.0f, 0.5f},  0.5f, 0.6f);
+	/* Lights store their direction as a quaternion with w = 0, i.e. a 180 degrees rotation around that axis, applied to the default
+	 * direction +Y. Passing the half vector between +Y and the wanted direction gives the wanted direction after rotation. */
+	auto toLight = [](glm::vec3 direction) { return glm::normalize(glm::normalize(direction) + glm::vec3(0.0f, 1.0f, 0.0f)); };
+
+	/* Warm sun coming from behind the camera, and a cooler sky light to fill the opposite side of the nave */
+	m_Scene.AddDirectionalLight({ 2.7f, 2.5f, 2.15f }, toLight({ 0.6f, 0.7f, 0.5f }));
+	m_Scene.AddDirectionalLight({ 1.8f, 2.0f, 2.4f }, toLight({ 0.5f, 0.5f, -0.8f }));
+
+	m_Scene.AddPointLight({ -1.0f, 0.5f, 1.0f }, { 1.0f, 1.0f, 0.0f }, 1.0f);
+	m_Scene.AddPointLight({ -2.5f, 2.6f, 0.0f }, { 16.0f, 14.5f, 12.5f }, 15.0f);
+
+	m_Scene.AddSpotLight({ 0.0f, 2.5f, 0.0f }, { 9.0f, 0.6f, 0.3f }, {-0.5f, 1.0f, 0.0f},  0.5f, 0.6f);
+	m_Scene.AddSpotLight({ 0.0f, 2.5f, 0.0f }, { 0.3f, 5.0f, 1.0f }, { 0.5f, 1.0f, 0.0f},  0.5f, 0.6f);
+	m_Scene.AddSpotLight({ 0.0f, 2.5f, 0.0f }, { 0.4f, 1.8f, 13.0f }, { 0.0f, 1.0f, 0.5f},  0.5f, 0.6f);
 	m_Scene.AddSpotLight({ 0.0f, 0.8f, 0.0f }, { 1.0f, 1.0f, 1.0f }, { 0.0f, 1.0f, -0.5f},  0.5f, 0.6f);
 
+	/* Place the character closer to the camera, turned slightly towards it */
+	for (std::shared_ptr<SceneNode>& node : m_Scene.GetRootNode()->GetChildren())
+	{
+		if (node->GetName() == "Z_UP") /* Root node of CesiumMan */
+		{
+			const glm::quat rotation(node->m_Rotation.w, node->m_Rotation.x, node->m_Rotation.y, node->m_Rotation.z);
+			const glm::quat turned = glm::angleAxis(glm::radians(35.0f), glm::vec3(0.0f, 1.0f, 0.0f)) * rotation;
+			node->SetLocalRotation({ turned.x, turned.y, turned.z, turned.w });
+			node->SetLocalTranslation({ 0.5f, 0.0f, 0.0f });
+			UI::pSelectedNode = node; /* Show its gizmo at startup */
+		}
+	}
+
+	/* Look down the nave */
+	if (OrbitCameraController* orbit = dynamic_cast<OrbitCameraController*>(&m_pActiveCamera->GetCurrentCameraController()))
+	{
+		orbit->SetTarget({ 0.0f, 0.8f, 0.0f });
+		orbit->SetRadius(3.2f);
+		orbit->SetYaw(0.03f);
+		orbit->SetPitch(0.24f);
+	}
 
 	LOG_INFO("Initialized SceneGraphSample");
 }

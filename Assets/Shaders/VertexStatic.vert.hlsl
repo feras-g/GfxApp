@@ -12,6 +12,7 @@ struct VSInput
 	[[vk::location(0)]] float3 Pos : POSITION0;
 	[[vk::location(1)]] float3 Normal : NORMAL0;
 	[[vk::location(2)]] float2 TexCoord : TEXCOORD0;
+	[[vk::location(3)]] float4 Tangent : TANGENT0;
 	uint instanceId : SV_InstanceID;
 };
 
@@ -27,6 +28,7 @@ struct VSOutput
 	[[vk::location(1)]] float3 CameraPosWS : POSITION1;
 	[[vk::location(2)]] float3 NormalWS : NORMAL0;
 	[[vk::location(3)]] float2 TexCoord : TEXCOORD0;
+	[[vk::location(4)]] float4 TangentWS : TANGENT0;
 };
 
 VSOutput main(VSInput input)
@@ -40,5 +42,6 @@ VSOutput main(VSInput input)
 	output.CameraPosWS = frameData.cameraPosWS;
 	output.NormalWS = mul(worldMatrix, float4(input.Normal, 0.0f)).xyz;
 	output.TexCoord = input.TexCoord;
+	output.TangentWS = float4(mul(worldMatrix, float4(input.Tangent.xyz, 0.0f)).xyz, input.Tangent.w);
 	return output;
 }

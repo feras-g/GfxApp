@@ -17,6 +17,7 @@ struct PSInput
 	[[vk::location(1)]] float3 CameraPosWS : POSITION1;
 	[[vk::location(2)]] float3 NormalWS : NORMAL0;
 	[[vk::location(3)]] float2 TexCoord : TEXCOORD0;
+	[[vk::location(4)]] float4 TangentWS : TANGENT0;
 };
 
 StructuredBuffer<Material> sceneMaterials : register(t1, MESH_DESCRIPTOR_SET_INDEX);
@@ -33,6 +34,28 @@ cbuffer lightsCount : register(b1, LIGHTS_DESCRIPTOR_SET_INDEX) { uint lightsCou
 float4 SampleMaterial(int textureId, float2 texCoord)
 {
     return sceneTextures[textureId].Sample(sceneTextureSamplers[pcSubMesh.materialID], texCoord);
+}
+
+/*
+    Returns the world space normal at the shading point, perturbed by the normal map if there is one.
+    Tangents come from the glTF file : xyz is the tangent, w the sign of the bitangent (0 if the mesh has no tangents).
+*/
+float3 GetShadingNormal(PSInput input, Material mat)
+{
+    float3 N = normalize(input.NormalWS);
+
+    if (mat.normalTexId == -1 || input.TangentWS.w == 0.0)
+    {
+        return N;
+    }
+
+    // Interpolation can break the orthogonality between N and T, fix it before building the TBN basis
+    float3 T = normalize(input.TangentWS.xyz - N * dot(N, input.TangentWS.xyz));
+    float3 B = cross(N, T) * sign(input.TangentWS.w);
+
+    float3 normalTS = SampleMaterial(mat.normalTexId, input.TexCoord).xyz * 2.0 - 1.0; // [0,1] -> [-1,1]
+
+    return normalize(normalTS.x * T + normalTS.y * B + normalTS.z * N);
 }
 
 struct BRDFData
@@ -117,14 +140,13 @@ float4 main(PSInput input) : SV_TARGET
     float4 baseColor = mat.baseColorTexId == -1 ? mat.baseColorFactor : SampleMaterial(mat.baseColorTexId, input.TexCoord) * mat.baseColorFactor;
     float4 metallicRoughness = mat.metallicRoughnessTexId == -1 ? float4(0,0,0,0) : SampleMaterial(mat.metallicRoughnessTexId, input.TexCoord);
     float3 emissive = mat.emissiveTexId == -1 ? mat.emissiveFactor : SampleMaterial(mat.emissiveTexId, input.TexCoord).rgb * mat.emissiveFactor;
-    float3 normal = mat.normalTexId == -1 ? float3(0.0, 1.0, 0.0) : SampleMaterial(mat.normalTexId, input.TexCoord).rgb;
 
     BRDFData brdfData;
     brdfData.diffuseReflectance = baseColor.rgb;
     brdfData.specularReflectance = baseColor.rgb;
     brdfData.metalness = metallicRoughness.b;
     brdfData.roughness = metallicRoughness.g;
-    brdfData.N = normalize(input.NormalWS.xyz);
+    brdfData.N = GetShadingNormal(input, mat);
     brdfData.V = normalize(input.CameraPosWS.xyz - input.PosWS.xyz);
 
     float3 color = float3(0,0,0);

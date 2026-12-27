@@ -108,8 +108,10 @@ static std::unordered_map <std::type_index, VkObjectType> s_mapVkObjectToObjectT
    { std::type_index(typeid(VkPerformanceConfigurationINTEL)),	VK_OBJECT_TYPE_PERFORMANCE_CONFIGURATION_INTEL },
    { std::type_index(typeid(VkDeferredOperationKHR)),	VK_OBJECT_TYPE_DEFERRED_OPERATION_KHR },
    { std::type_index(typeid(VkIndirectCommandsLayoutNV)),	VK_OBJECT_TYPE_INDIRECT_COMMANDS_LAYOUT_NV },
+#ifdef VK_ENABLE_BETA_EXTENSIONS
    { std::type_index(typeid(VkCudaModuleNV)),	VK_OBJECT_TYPE_CUDA_MODULE_NV },
    { std::type_index(typeid(VkCudaFunctionNV)),	VK_OBJECT_TYPE_CUDA_FUNCTION_NV },
+#endif
    //{ std::type_index(typeid(VkBufferCollectionFUCHSIA)),	VK_OBJECT_TYPE_BUFFER_COLLECTION_FUCHSIA },
    { std::type_index(typeid(VkMicromapEXT)),	VK_OBJECT_TYPE_MICROMAP_EXT },
    { std::type_index(typeid(VkOpticalFlowSessionNV)),	VK_OBJECT_TYPE_OPTICAL_FLOW_SESSION_NV },
